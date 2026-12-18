@@ -18,6 +18,9 @@ packages/db/src/generated/
 .env.local
 .env.*.local
 
+# Local teacher library uploads
+apps/library/data/
+
 # Logs & OS
 *.log
 npm-debug.log*

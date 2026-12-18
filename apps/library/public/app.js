@@ -1,0 +1,534 @@
+const KIND_LABELS = {
+  video: "ویدیو",
+  pdf: "پی‌دی‌اف",
+  image: "تصویر",
+  other: "فایل",
+};
+
+const numberFormatter = new Intl.NumberFormat("fa-IR");
+const dateFormatter = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+});
+
+const state = {
+  files: [],
+  query: "",
+  kind: "all",
+  uploading: false,
+};
+
+const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+const panels = {
+  upload: document.getElementById("panel-upload"),
+  files: document.getElementById("panel-files"),
+};
+
+const uploadForm = document.getElementById("upload-form");
+const dropzone = document.getElementById("dropzone");
+const fileInput = document.getElementById("file-input");
+const pickFilesButton = document.getElementById("pick-files-button");
+const uploadButton = document.getElementById("upload-button");
+const uploadStatus = document.getElementById("upload-status");
+const uploadProgress = document.getElementById("upload-progress");
+const uploadProgressBar = document.getElementById("upload-progress-bar");
+const selectedFiles = document.getElementById("selected-files");
+const selectedFilesEmpty = document.getElementById("selected-files-empty");
+
+const searchInput = document.getElementById("search-input");
+const kindFilterRoot = document.getElementById("kind-filter-root");
+const kindFilterButton = document.getElementById("kind-filter-button");
+const kindFilterLabel = document.getElementById("kind-filter-label");
+const kindFilterMenu = document.getElementById("kind-filter-menu");
+const kindOptions = Array.from(kindFilterMenu.querySelectorAll('[role="option"]'));
+
+const fileList = document.getElementById("file-list");
+const summaryCount = document.getElementById("summary-count");
+const summarySize = document.getElementById("summary-size");
+
+const sheetBackdrop = document.getElementById("sheet-backdrop");
+const fileSheet = document.getElementById("file-sheet");
+const sheetTitle = document.getElementById("sheet-title");
+const sheetKind = document.getElementById("sheet-kind");
+const sheetSize = document.getElementById("sheet-size");
+const sheetDate = document.getElementById("sheet-date");
+const sheetDownload = document.getElementById("sheet-download");
+const sheetRename = document.getElementById("sheet-rename");
+const sheetDelete = document.getElementById("sheet-delete");
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function fileUrl(id) {
+  return `/files/${encodeURIComponent(id)}`;
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return `${numberFormatter.format(bytes)} بایت`;
+  if (bytes < 1024 * 1024) return `${numberFormatter.format(Math.round(bytes / 1024))} کیلوبایت`;
+  if (bytes < 1024 * 1024 * 1024) {
+    return `${numberFormatter.format(Math.round(bytes / (1024 * 1024)))} مگابایت`;
+  }
+  return `${numberFormatter.format((bytes / (1024 * 1024 * 1024)).toFixed(1))} گیگابایت`;
+}
+
+function formatDate(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : dateFormatter.format(date);
+}
+
+async function errorMessage(response, fallback) {
+  try {
+    const body = await response.json();
+    if (body && typeof body.error === "string") return body.error;
+  } catch {
+    // ignore non-JSON responses
+  }
+  return fallback;
+}
+
+// ── TABS ────────────────────────────────────────────────────────────────
+
+function activateTab(name) {
+  for (const tab of tabs) {
+    const active = tab.dataset.tab === name;
+    tab.setAttribute("aria-selected", String(active));
+    tab.dataset.active = String(active);
+    tab.tabIndex = active ? 0 : -1;
+  }
+  for (const [key, panel] of Object.entries(panels)) {
+    panel.hidden = key !== name;
+  }
+}
+
+for (const tab of tabs) {
+  tab.addEventListener("click", () => activateTab(tab.dataset.tab));
+  tab.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const index = tabs.indexOf(tab);
+    const direction = event.key === "ArrowLeft" ? 1 : -1;
+    const next = tabs[(index + direction + tabs.length) % tabs.length];
+    next.focus();
+    activateTab(next.dataset.tab);
+  });
+}
+
+// ── KIND FILTER (CUSTOM SELECT) ─────────────────────────────────────────
+
+function setMenuOpen(open) {
+  kindFilterMenu.hidden = !open;
+  kindFilterButton.setAttribute("aria-expanded", String(open));
+  if (open) {
+    const selected =
+      kindOptions.find((option) => option.getAttribute("aria-selected") === "true") ??
+      kindOptions[0];
+    selected?.focus();
+  }
+}
+
+function selectKind(option) {
+  state.kind = option.dataset.value;
+  kindFilterLabel.textContent = option.dataset.label ?? option.textContent.trim();
+  for (const item of kindOptions) {
+    const selected = item === option;
+    item.setAttribute("aria-selected", String(selected));
+    const check = item.querySelector("[data-check]");
+    if (check) check.hidden = !selected;
+  }
+  render();
+}
+
+kindFilterButton.addEventListener("click", () => {
+  setMenuOpen(kindFilterMenu.hidden);
+});
+
+kindFilterButton.addEventListener("keydown", (event) => {
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    setMenuOpen(true);
+  } else if (event.key === "Escape") {
+    setMenuOpen(false);
+  }
+});
+
+for (const option of kindOptions) {
+  option.addEventListener("click", () => {
+    selectKind(option);
+    setMenuOpen(false);
+    kindFilterButton.focus();
+  });
+  option.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const index = kindOptions.indexOf(option);
+      const direction = event.key === "ArrowDown" ? 1 : -1;
+      const next = kindOptions[(index + direction + kindOptions.length) % kindOptions.length];
+      next.focus();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      setMenuOpen(false);
+      kindFilterButton.focus();
+    } else if (event.key === "Tab") {
+      setMenuOpen(false);
+    }
+  });
+}
+
+document.addEventListener("click", (event) => {
+  if (!kindFilterMenu.hidden && !kindFilterRoot.contains(event.target)) {
+    setMenuOpen(false);
+  }
+});
+
+// ── FILE CARDS ──────────────────────────────────────────────────────────
+
+function splitExtension(name) {
+  const dot = name.lastIndexOf(".");
+  if (dot <= 0 || dot === name.length - 1) return { base: name, ext: "" };
+  return { base: name.slice(0, dot), ext: name.slice(dot) };
+}
+
+function displayName(name) {
+  return splitExtension(name).base;
+}
+
+let activeFile = null;
+let lastFocused = null;
+
+function openFileSheet(file) {
+  activeFile = file;
+  lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  sheetTitle.textContent = displayName(file.name);
+  sheetKind.textContent = KIND_LABELS[file.kind] ?? KIND_LABELS.other;
+  sheetSize.textContent = formatSize(file.size);
+  sheetDate.textContent = formatDate(file.createdAt);
+  sheetDownload.href = `${fileUrl(file.id)}?download=1`;
+  sheetBackdrop.classList.remove("hidden");
+  fileSheet.classList.remove("hidden");
+  fileSheet.classList.add("flex");
+  fileSheet.focus();
+}
+
+function closeFileSheet() {
+  activeFile = null;
+  sheetBackdrop.classList.add("hidden");
+  fileSheet.classList.add("hidden");
+  fileSheet.classList.remove("flex");
+  if (lastFocused && lastFocused.isConnected) lastFocused.focus();
+  lastFocused = null;
+}
+
+async function renameFile(file) {
+  const { base, ext } = splitExtension(file.name);
+  const next = prompt("نام جدید فایل:", base);
+  if (next === null) return;
+  const trimmed = next.trim();
+  if (!trimmed || trimmed === base) return;
+
+  const response = await fetch(`/api/files/${encodeURIComponent(file.id)}`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name: `${trimmed}${ext}` }),
+  });
+  if (!response.ok) {
+    alert(await errorMessage(response, "تغییر نام فایل ناموفق بود."));
+    return;
+  }
+  closeFileSheet();
+  await loadFiles();
+}
+
+async function deleteFile(file) {
+  if (!confirm(`فایل «${displayName(file.name)}» برای همیشه حذف شود؟`)) return;
+  const response = await fetch(`/api/files/${encodeURIComponent(file.id)}`, {
+    method: "DELETE",
+  });
+  if (!response.ok) {
+    alert(await errorMessage(response, "حذف فایل ناموفق بود."));
+    return;
+  }
+  closeFileSheet();
+  await loadFiles();
+}
+
+function chevronLeftIcon() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", "size-4");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", "m15 18-6-6 6-6");
+  svg.append(path);
+  return svg;
+}
+
+function renderFileCard(file) {
+  const card = el(
+    "button",
+    "group bg-card text-card-foreground hover:border-ring/40 hover:shadow-sm focus-visible:ring-ring/50 flex w-full cursor-pointer items-center gap-3 rounded-2xl border p-4 text-start transition-[border-color,box-shadow] outline-none focus-visible:ring-3",
+  );
+  card.type = "button";
+
+  const content = el("span", "flex min-w-0 flex-1 flex-col gap-3");
+  const name = el("span", "block truncate text-sm font-bold", displayName(file.name));
+  name.dir = "auto";
+  name.title = displayName(file.name);
+
+  const meta = el(
+    "span",
+    "text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs",
+  );
+  meta.append(
+    el(
+      "span",
+      "bg-secondary text-secondary-foreground rounded-md px-2 py-0.5",
+      KIND_LABELS[file.kind] ?? KIND_LABELS.other,
+    ),
+    el("span", "", formatSize(file.size)),
+    el("span", "", formatDate(file.createdAt)),
+  );
+
+  content.append(name, meta);
+
+  const arrow = el(
+    "span",
+    "bg-muted text-muted-foreground group-hover:bg-secondary group-hover:text-foreground flex size-8 shrink-0 items-center justify-center rounded-xl transition-colors",
+  );
+  arrow.append(chevronLeftIcon());
+
+  card.append(content, arrow);
+  card.addEventListener("click", () => openFileSheet(file));
+  return card;
+}
+
+sheetBackdrop.addEventListener("click", closeFileSheet);
+sheetRename.addEventListener("click", () => {
+  if (activeFile) void renameFile(activeFile);
+});
+sheetDelete.addEventListener("click", () => {
+  if (activeFile) void deleteFile(activeFile);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !fileSheet.classList.contains("hidden")) {
+    closeFileSheet();
+  }
+});
+
+function filteredFiles() {
+  const query = state.query.trim().toLowerCase();
+  return state.files.filter((file) => {
+    if (state.kind !== "all" && file.kind !== state.kind) return false;
+    return query === "" || file.name.toLowerCase().includes(query);
+  });
+}
+
+function render() {
+  const totalBytes = state.files.reduce((sum, file) => sum + file.size, 0);
+  const count = numberFormatter.format(state.files.length);
+  summaryCount.textContent = `${count} فایل`;
+  summarySize.textContent = formatSize(totalBytes);
+
+  const files = filteredFiles();
+  fileList.replaceChildren();
+
+  if (files.length === 0) {
+    const empty = el(
+      "div",
+      "border-border col-span-full flex flex-col items-center gap-2 rounded-2xl border border-dashed p-8 text-center",
+    );
+    const isFiltered = state.files.length > 0;
+    empty.append(
+      el(
+        "p",
+        "text-sm font-medium",
+        isFiltered ? "فایلی با این جست‌وجو پیدا نشد." : "هنوز فایلی آپلود نکرده‌ای.",
+      ),
+      el(
+        "p",
+        "text-muted-foreground text-xs",
+        isFiltered
+          ? "عبارت جست‌وجو یا فیلتر را تغییر بده."
+          : "از تب آپلود اولین ویدیو، آزمون یا فایل کلاس را اضافه کن.",
+      ),
+    );
+    fileList.append(empty);
+    return;
+  }
+
+  const fragment = document.createDocumentFragment();
+  for (const file of files) {
+    fragment.append(renderFileCard(file));
+  }
+  fileList.append(fragment);
+}
+
+async function loadFiles() {
+  try {
+    const response = await fetch("/api/files");
+    if (!response.ok) {
+      throw new Error(await errorMessage(response, "دریافت فایل‌ها ناموفق بود."));
+    }
+    const body = await response.json();
+    state.files = Array.isArray(body.files) ? body.files : [];
+    render();
+  } catch (error) {
+    fileList.replaceChildren(
+      el(
+        "p",
+        "text-destructive col-span-full text-sm",
+        error instanceof Error ? error.message : "خطا در دریافت فایل‌ها.",
+      ),
+    );
+  }
+}
+
+// ── UPLOAD ──────────────────────────────────────────────────────────────
+
+function selectedInputFiles() {
+  return Array.from(fileInput.files ?? []);
+}
+
+function updateSelectedFiles() {
+  const files = selectedInputFiles();
+  selectedFiles.replaceChildren();
+
+  const hasFiles = files.length > 0;
+  selectedFiles.classList.toggle("hidden", !hasFiles);
+  selectedFiles.classList.toggle("flex", hasFiles);
+  selectedFilesEmpty.hidden = hasFiles;
+  uploadButton.classList.toggle("hidden", !hasFiles);
+
+  if (!hasFiles) return;
+
+  const list = el("ul", "flex flex-col gap-2");
+  for (const file of files) {
+    const row = el(
+      "li",
+      "bg-card flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-xs",
+    );
+    const name = el("span", "min-w-0 flex-1 truncate font-medium", file.name);
+    name.dir = "auto";
+    name.title = file.name;
+    row.append(name, el("span", "text-muted-foreground shrink-0", formatSize(file.size)));
+    list.append(row);
+  }
+  selectedFiles.append(list);
+}
+
+function setUploading(uploading) {
+  state.uploading = uploading;
+  uploadButton.disabled = uploading;
+  pickFilesButton.disabled = uploading;
+  fileInput.disabled = uploading;
+  uploadProgress.classList.toggle("hidden", !uploading);
+  if (!uploading) uploadProgressBar.style.width = "0%";
+}
+
+function uploadFiles(files) {
+  return new Promise((resolve, reject) => {
+    const formData = new FormData();
+    for (const file of files) {
+      formData.append("file", file, file.name);
+    }
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/files");
+    xhr.upload.addEventListener("progress", (event) => {
+      if (!event.lengthComputable) return;
+      const percent = Math.min(100, Math.round((event.loaded / event.total) * 100));
+      uploadProgressBar.style.width = `${percent}%`;
+    });
+    xhr.addEventListener("load", () => {
+      let body = null;
+      try {
+        body = JSON.parse(xhr.responseText);
+      } catch {
+        body = null;
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(body);
+      } else {
+        reject(
+          new Error(
+            body && typeof body.error === "string" ? body.error : "بارگذاری فایل ناموفق بود.",
+          ),
+        );
+      }
+    });
+    xhr.addEventListener("error", () => reject(new Error("خطا در ارتباط با سرور.")));
+    xhr.addEventListener("abort", () => reject(new Error("بارگذاری لغو شد.")));
+    xhr.send(formData);
+  });
+}
+
+pickFilesButton.addEventListener("click", () => fileInput.click());
+fileInput.addEventListener("change", () => {
+  uploadStatus.textContent = "";
+  updateSelectedFiles();
+});
+
+dropzone.addEventListener("dragover", (event) => {
+  event.preventDefault();
+  if (!state.uploading) dropzone.dataset.dragging = "true";
+});
+dropzone.addEventListener("dragleave", (event) => {
+  if (!dropzone.contains(event.relatedTarget)) {
+    dropzone.dataset.dragging = "false";
+  }
+});
+dropzone.addEventListener("drop", (event) => {
+  event.preventDefault();
+  dropzone.dataset.dragging = "false";
+  if (state.uploading) return;
+  const dropped = event.dataTransfer?.files;
+  if (!dropped || dropped.length === 0) return;
+  try {
+    fileInput.files = dropped;
+    uploadStatus.textContent = "";
+    updateSelectedFiles();
+  } catch {
+    uploadStatus.textContent =
+      "افزودن فایل‌های کشیده‌شده ممکن نشد؛ از دکمهٔ انتخاب فایل استفاده کن.";
+  }
+});
+
+uploadForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (state.uploading) return;
+  const files = selectedInputFiles();
+  if (files.length === 0) return;
+
+  setUploading(true);
+  uploadStatus.textContent = "در حال بارگذاری…";
+  try {
+    await uploadFiles(files);
+    uploadStatus.textContent = `${numberFormatter.format(files.length)} فایل با موفقیت اضافه شد.`;
+    uploadForm.reset();
+    updateSelectedFiles();
+    await loadFiles();
+  } catch (error) {
+    uploadStatus.textContent = error instanceof Error ? error.message : "بارگذاری فایل ناموفق بود.";
+  } finally {
+    setUploading(false);
+  }
+});
+
+searchInput.addEventListener("input", () => {
+  state.query = searchInput.value;
+  render();
+});
+
+activateTab("files");
+updateSelectedFiles();
+void loadFiles();
