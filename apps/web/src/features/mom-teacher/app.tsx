@@ -1,14 +1,16 @@
 "use client";
 
 import { ClipboardCheck, ClipboardList, FileText, Users } from "lucide-react";
-import { useState } from "react";
 
 import { type AppTab, AppTabs } from "./app-tabs";
-import { ClassPanel, type ClassView } from "./class-book";
+import { ClassPanel } from "./class-book";
+import { ClassPanelSkeleton } from "./loading-skeletons";
 import { SaveStatus } from "./save-status";
+import { type ClassTab } from "./tab-param";
+import { usePersistentTab } from "./tab-state";
 import { useAppData } from "./use-app-data";
 
-type TabId = ClassView;
+type TabId = ClassTab;
 
 const TABS: readonly AppTab<TabId>[] = [
   { id: "students", label: "دانش‌آموزان", icon: Users },
@@ -17,10 +19,12 @@ const TABS: readonly AppTab<TabId>[] = [
   { id: "report", label: "کارنامه", icon: FileText },
 ];
 
-export function TeacherApp() {
+const TAB_IDS: readonly TabId[] = TABS.map((tab) => tab.id);
+
+export function TeacherApp({ initialTab }: { initialTab?: TabId }) {
   const { data, ready, update, loadError, retryLoad, saveStatus, saveError, retrySave } =
     useAppData();
-  const [activeTab, setActiveTab] = useState<TabId>("students");
+  const [activeTab, setActiveTab] = usePersistentTab(TAB_IDS, "students", initialTab);
 
   return (
     <div className="relative min-h-dvh overflow-x-clip">
@@ -52,9 +56,7 @@ export function TeacherApp() {
                 </button>
               </div>
             ) : (
-              <p className="text-muted-foreground py-10 text-center text-sm">
-                در حال آماده‌سازی کلاس معلم…
-              </p>
+              <ClassPanelSkeleton view={activeTab} />
             )
           ) : (
             <ClassPanel view={activeTab} data={data} update={update} />

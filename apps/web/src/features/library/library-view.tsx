@@ -1,6 +1,9 @@
 import { buttonVariants } from "@tarhino/ui/primitives/button";
 import { Card, CardContent } from "@tarhino/ui/primitives/card";
+import { Skeleton } from "@tarhino/ui/primitives/skeleton";
 import { Check, ChevronDown, FolderOpen, Upload, X } from "lucide-react";
+
+const SKELETON_FILES = [0, 1, 2, 3];
 
 const KIND_OPTIONS = [
   { value: "all", label: "همه" },
@@ -14,7 +17,9 @@ const KIND_OPTIONS = [
 const TAB_BASE =
   "focus-visible:ring-ring/50 data-[active=true]:bg-card data-[active=true]:text-foreground data-[active=true]:shadow-xs data-[active=false]:text-muted-foreground data-[active=false]:hover:text-foreground inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-50 md:h-10";
 
-export function LibraryView() {
+export function LibraryView({ tab = "files" }: { tab?: "files" | "upload" }) {
+  const filesActive = tab === "files";
+  const uploadActive = tab === "upload";
   return (
     <>
       <div className="relative min-h-dvh overflow-x-clip">
@@ -31,9 +36,9 @@ export function LibraryView() {
                 role="tab"
                 id="tab-files"
                 aria-controls="panel-files"
-                aria-selected="true"
+                aria-selected={filesActive}
                 data-tab="files"
-                data-active="true"
+                data-active={filesActive}
                 className={TAB_BASE}
               >
                 <FolderOpen className="size-4" aria-hidden="true" />
@@ -44,9 +49,9 @@ export function LibraryView() {
                 role="tab"
                 id="tab-upload"
                 aria-controls="panel-upload"
-                aria-selected="false"
+                aria-selected={uploadActive}
                 data-tab="upload"
-                data-active="false"
+                data-active={uploadActive}
                 className={TAB_BASE}
               >
                 <Upload className="size-4" aria-hidden="true" />
@@ -58,7 +63,7 @@ export function LibraryView() {
               id="panel-upload"
               role="tabpanel"
               aria-labelledby="tab-upload"
-              hidden
+              hidden={!uploadActive}
               className="flex flex-col gap-4"
             >
               <Card className="gap-0 p-0">
@@ -126,6 +131,7 @@ export function LibraryView() {
               id="panel-files"
               role="tabpanel"
               aria-labelledby="tab-files"
+              hidden={!filesActive}
               className="flex flex-col gap-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -133,12 +139,22 @@ export function LibraryView() {
                 <div className="flex shrink-0 items-center gap-2">
                   <span
                     id="summary-count"
-                    className="bg-muted text-muted-foreground rounded-full px-2.5 py-1 text-xs"
-                  />
+                    className="bg-muted text-muted-foreground inline-flex items-center rounded-full px-2.5 py-1 text-xs"
+                  >
+                    <Skeleton
+                      aria-hidden="true"
+                      className="bg-muted-foreground/20 h-3.5 w-10 rounded-full"
+                    />
+                  </span>
                   <span
                     id="summary-size"
-                    className="bg-muted text-muted-foreground rounded-full px-2.5 py-1 text-xs"
-                  />
+                    className="bg-muted text-muted-foreground inline-flex items-center rounded-full px-2.5 py-1 text-xs"
+                  >
+                    <Skeleton
+                      aria-hidden="true"
+                      className="bg-muted-foreground/20 h-3.5 w-14 rounded-full"
+                    />
+                  </span>
                 </div>
               </div>
 
@@ -204,7 +220,24 @@ export function LibraryView() {
                 className="grid grid-cols-1 gap-3 sm:grid-cols-2"
                 aria-live="polite"
               >
-                <p className="text-muted-foreground col-span-full text-sm">در حال بارگذاری…</p>
+                <span className="sr-only">در حال بارگذاری فایل‌ها…</span>
+                {SKELETON_FILES.map((file) => (
+                  <div
+                    key={file}
+                    aria-hidden="true"
+                    className="bg-card text-card-foreground flex w-full items-center gap-3 rounded-2xl border p-4"
+                  >
+                    <div className="flex min-w-0 flex-1 flex-col gap-3">
+                      <Skeleton className="h-4 w-3/4" />
+                      <div className="flex items-center gap-2">
+                        <Skeleton className="h-5 w-14 rounded-md" />
+                        <Skeleton className="h-3 w-12" />
+                        <Skeleton className="h-3 w-16" />
+                      </div>
+                    </div>
+                    <Skeleton className="size-8 shrink-0 rounded-xl" />
+                  </div>
+                ))}
               </div>
             </section>
           </main>
@@ -218,8 +251,8 @@ export function LibraryView() {
             <button
               type="button"
               data-tab="files"
-              data-active="true"
-              aria-current="page"
+              data-active={filesActive}
+              aria-current={filesActive ? "page" : undefined}
               className="focus-visible:ring-ring/50 data-[active=true]:bg-muted data-[active=true]:text-foreground text-muted-foreground hover:text-foreground flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2"
             >
               <FolderOpen className="size-5" aria-hidden="true" />
@@ -228,7 +261,8 @@ export function LibraryView() {
             <button
               type="button"
               data-tab="upload"
-              data-active="false"
+              data-active={uploadActive}
+              aria-current={uploadActive ? "page" : undefined}
               className="focus-visible:ring-ring/50 data-[active=true]:bg-muted data-[active=true]:text-foreground text-muted-foreground hover:text-foreground flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2"
             >
               <Upload className="size-5" aria-hidden="true" />

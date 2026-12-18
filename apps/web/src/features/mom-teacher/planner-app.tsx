@@ -1,16 +1,18 @@
 "use client";
 
 import { BookOpenCheck, CalendarDays, CalendarRange } from "lucide-react";
-import { useState } from "react";
 
 import { type AppTab, AppTabs } from "./app-tabs";
 import { LessonPlans } from "./lesson-plans";
+import { PlannerPanelSkeleton } from "./loading-skeletons";
 import { Planner } from "./planner";
 import { SaveStatus } from "./save-status";
+import { type PlannerTab } from "./tab-param";
+import { usePersistentTab } from "./tab-state";
 import { useAppData } from "./use-app-data";
 import { WeeklySchedule } from "./weekly-schedule";
 
-type TabId = "calendar" | "weekly" | "lesson";
+type TabId = PlannerTab;
 
 const TABS: readonly AppTab<TabId>[] = [
   { id: "calendar", label: "تقویم", icon: CalendarDays },
@@ -18,10 +20,12 @@ const TABS: readonly AppTab<TabId>[] = [
   { id: "lesson", label: "طرح‌درس", icon: BookOpenCheck },
 ];
 
-export function PlannerApp() {
+const TAB_IDS: readonly TabId[] = TABS.map((tab) => tab.id);
+
+export function PlannerApp({ initialTab }: { initialTab?: TabId }) {
   const { data, ready, update, loadError, retryLoad, saveStatus, saveError, retrySave } =
     useAppData();
-  const [activeTab, setActiveTab] = useState<TabId>("calendar");
+  const [activeTab, setActiveTab] = usePersistentTab(TAB_IDS, "calendar", initialTab);
 
   return (
     <div className="relative min-h-dvh overflow-x-clip">
@@ -53,9 +57,7 @@ export function PlannerApp() {
                 </button>
               </div>
             ) : (
-              <p className="text-muted-foreground py-10 text-center text-sm">
-                در حال آماده‌سازی برنامه‌ریز معلم…
-              </p>
+              <PlannerPanelSkeleton view={activeTab} />
             )
           ) : null}
           {ready && activeTab === "calendar" ? <Planner data={data} update={update} /> : null}

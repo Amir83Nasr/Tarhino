@@ -105,7 +105,18 @@ async function errorMessage(response, fallback) {
 
 // ── TABS ────────────────────────────────────────────────────────────────
 
+function syncTabUrl(name) {
+  const url = new URL(window.location.href);
+  if (name === "files") url.searchParams.delete("tab");
+  else url.searchParams.set("tab", name);
+  const next = `${url.pathname}${url.search}${url.hash}`;
+  if (next === `${window.location.pathname}${window.location.search}${window.location.hash}`)
+    return;
+  history.replaceState(history.state, "", next);
+}
+
 function activateTab(name) {
+  if (!Object.hasOwn(panels, name)) return;
   for (const tab of tabs) {
     const active = tab.dataset.tab === name;
     tab.dataset.active = String(active);
@@ -121,6 +132,7 @@ function activateTab(name) {
   for (const [key, panel] of Object.entries(panels)) {
     panel.hidden = key !== name;
   }
+  syncTabUrl(name);
 }
 
 for (const tab of tabs) {
@@ -884,6 +896,7 @@ searchInput.addEventListener("input", () => {
   render();
 });
 
-activateTab("files");
+const initialTab = new URLSearchParams(window.location.search).get("tab");
+activateTab(initialTab && Object.hasOwn(panels, initialTab) ? initialTab : "files");
 updateSelectedFiles();
 void loadFiles();
