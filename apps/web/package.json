@@ -4,23 +4,18 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun x next dev --turbopack --port 3000",
+    "dev": "bun x next dev --turbopack --port 3001 --hostname 0.0.0.0",
     "build": "bun x next build",
-    "start": "bun x next start --port 3000",
+    "start": "bun x next start --port 3001 --hostname 0.0.0.0",
     "typecheck": "bun check --no-script",
     "test": "bun test"
   },
   "dependencies": {
     "@tarhino/shared": "workspace:*",
-    "class-variance-authority": "0.7.1",
-    "clsx": "2.1.1",
-    "lucide-react": "1.89.0",
+    "@tarhino/ui": "workspace:*",
     "next": "16.5.1",
-    "next-themes": "0.4.6",
-    "radix-ui": "1.8.4",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "tailwind-merge": "3.7.3"
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.5",

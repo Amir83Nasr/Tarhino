@@ -1,10 +1,3 @@
-# Custom Fonts Directory
+# Custom Fonts
 
-Place your `.woff2` font files in this directory, then configure `apps/web/src/app/fonts.ts` using `next/font/local`.
-
-Example:
-
-- `public/fonts/CustomSans-Regular.woff2`
-- `public/fonts/CustomSans-Medium.woff2`
-- `public/fonts/CustomSans-SemiBold.woff2`
-- `public/fonts/CustomSans-Bold.woff2`
+Shared fonts live in `packages/ui/fonts/iran-yekan-x/` (`@tarhino/ui`). Next.js loads them via `next/font/local` in `apps/web/src/app/fonts.ts`; other apps serve the same files directly (see `apps/hub`).

@@ -1,26 +1,25 @@
+import "@tarhino/ui/globals.css";
+
+import { cn } from "@tarhino/ui/lib/utils";
+import { Toaster } from "@tarhino/ui/primitives/sonner";
+import { THEME_BOOTSTRAP_SCRIPT, ThemeProvider } from "@tarhino/ui/theme";
 import type { Metadata, Viewport } from "next";
 import type * as React from "react";
 
-import { fontVariablesClassName } from "@/app/fonts";
-import { ThemeProvider } from "@/components/theme-provider";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
-import "./globals.css";
+import { iranYekanX } from "./fonts";
 
 export const metadata: Metadata = {
-  title: "Tarhino",
-  description: "Tarhino mobile-first web application",
+  title: "طرحینو",
+  description: "طرحینو — وب‌اپلیکیشن موبایل‌فرست",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#212121" },
-  ],
+  interactiveWidget: "resizes-content",
+  // Apps are always dark; matches --background oklch(0.225 0.012 285).
+  themeColor: "#1b1b21",
 };
 
 export default function RootLayout({
@@ -29,15 +28,22 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={cn(fontVariablesClassName)}>
+    <html
+      lang="fa"
+      dir="rtl"
+      suppressHydrationWarning
+      className={cn("antialiased", iranYekanX.variable, "font-sans")}
+    >
       <body>
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
-          <TooltipProvider>{children}</TooltipProvider>
+        <script
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }}
+        />
+        <ThemeProvider>
+          <div id="tarhino-root" className="relative min-h-dvh">
+            {children}
+          </div>
+          <Toaster position="bottom-right" richColors closeButton />
         </ThemeProvider>
       </body>
     </html>
