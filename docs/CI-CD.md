@@ -21,4 +21,10 @@ Pipeline steps:
 4. `bun run format:check` (`bun fmt --check`)
 5. `bun run typecheck` (`bun check` across all apps and packages)
 6. `bun run test` (`bun test` across all workspaces)
-7. `bun run build` (Turborepo build of `apps/teacher-panel-api` and `apps/teacher-panel`)
+7. `bun run build` (Turborepo build of `apps/web` and `apps/shahre-riazi`)
+
+## Game Deployment Workflow
+
+[`.github/workflows/deploy-game.yml`](../.github/workflows/deploy-game.yml) builds `apps/shahre-riazi` (`dist/client`) and deploys it to GitHub Pages on pushes to `main` touching the game app. Enable **Settings → Pages → Source: GitHub Actions** once in the repository.
+
+See [`DEPLOYMENT.md`](./DEPLOYMENT.md) for the Hamravesh deployment of `apps/web`.

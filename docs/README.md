@@ -4,7 +4,8 @@ Welcome to the **Tarhino** monorepo documentation. For AI agent operational rule
 
 ## Contents
 
-- [Architecture Overview](./ARCHITECTURE.md) — Workspace structure, Turborepo pipeline, NestJS, Next.js 16.5, and Prisma 7.
+- [Architecture Overview](./ARCHITECTURE.md) — Workspace structure, Turborepo pipeline, Next.js 16 web app, APIs, and Prisma 7.
 - [Design System & Mobile-First UI](./DESIGN-SYSTEM.md) — IRANYekanX typography, RTL/mobile-first rules, OKLCH tokens, Base UI/shadcn primitives, icons, and Persian formatting.
 - [Development Workflow](./DEVELOPMENT.md) — Running with Bun, `Makefile` targets, environment variables, Prisma commands, and Lefthook.
-- [CI/CD & Git Hooks](./CI-CD.md) — GitHub Actions workflow and automated pre-commit / pre-push checks.
+- [Deployment](./DEPLOYMENT.md) — Hamravesh (Darkube + Postgres + S3) setup and game deployment on GitHub Pages.
+- [CI/CD & Git Hooks](./CI-CD.md) — GitHub Actions workflows and automated pre-commit / pre-push checks.
