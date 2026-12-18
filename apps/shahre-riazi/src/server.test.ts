@@ -1,56 +1,84 @@
-import { describe, expect, test } from "bun:test";
-import { join, resolve } from "node:path";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
-import { createHandler, resolvePublicFile } from "./server";
+import { createHandler, resolveStaticFile } from "./server";
 
-const PUBLIC_DIR = resolve(import.meta.dir, "..", "public");
-const handler = createHandler(PUBLIC_DIR);
+let clientDir: string;
+let handler: ReturnType<typeof createHandler>;
 
-describe("resolvePublicFile", () => {
-  test("resolves files inside the public directory", () => {
-    expect(resolvePublicFile("/srv/game/public", "/assets/js/app.js")).toBe(
-      join("/srv/game/public", "assets", "js", "app.js"),
+beforeAll(async () => {
+  clientDir = await mkdtemp(join(tmpdir(), "shahre-riazi-"));
+  await mkdir(join(clientDir, "assets", "audio"), { recursive: true });
+  await writeFile(
+    join(clientDir, "index.html"),
+    "<!doctype html><html lang='fa'><body>شهر ریاضی</body></html>",
+  );
+  await writeFile(join(clientDir, "app.js"), "console.log('game');");
+  await writeFile(join(clientDir, "styles.css"), "body { color: red; }");
+  await writeFile(join(clientDir, "assets", "audio", "bgm.mp3"), new Uint8Array(200).fill(7));
+  handler = createHandler(clientDir);
+});
+
+afterAll(async () => {
+  await rm(clientDir, { recursive: true, force: true });
+});
+
+describe("resolveStaticFile", () => {
+  test("resolves files inside the client directory", () => {
+    expect(resolveStaticFile("/srv/game/client", "/assets/audio/bgm.mp3")).toBe(
+      join("/srv/game/client", "assets", "audio", "bgm.mp3"),
     );
   });
 
   test("rejects path traversal and malformed input", () => {
-    expect(resolvePublicFile("/srv/game/public", "/../secret.txt")).toBeNull();
-    expect(resolvePublicFile("/srv/game/public", "/%2e%2e/secret.txt")).toBeNull();
-    expect(resolvePublicFile("/srv/game/public", "/%00.html")).toBeNull();
-    expect(resolvePublicFile("/srv/game/public", "/%E0%A4%A")).toBeNull();
+    expect(resolveStaticFile("/srv/game/client", "/../secret.txt")).toBeNull();
+    expect(resolveStaticFile("/srv/game/client", "/%2e%2e/secret.txt")).toBeNull();
+    expect(resolveStaticFile("/srv/game/client", "/%00.html")).toBeNull();
+    expect(resolveStaticFile("/srv/game/client", "/%E0%A4%A")).toBeNull();
   });
 });
 
-describe("game handler", () => {
-  test("serves the game home and world pages", async () => {
-    const home = await handler(new Request("http://localhost/"));
-    expect(home.status).toBe(200);
-    expect(home.headers.get("content-type")).toContain("text/html");
-    expect(await home.text()).toContain("شهر ریاضی");
-
-    const world = await handler(new Request("http://localhost/world.html"));
-    expect(world.status).toBe(200);
-    expect(await world.text()).toContain("شهر ریاضی");
+describe("game server", () => {
+  test("serves the SPA shell for hub and world routes", async () => {
+    for (const path of [
+      "/",
+      "/index.html",
+      "/world",
+      "/world.html",
+      "/world.html?world=multiplication",
+      "/world?world=mixed",
+    ]) {
+      const response = await handler(new Request(`http://localhost${path}`));
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-type")).toContain("text/html");
+      expect(await response.text()).toContain("شهر ریاضی");
+    }
   });
 
-  test("serves scripts and styles with correct content types", async () => {
-    const script = await handler(new Request("http://localhost/assets/js/app.js"));
+  test("serves bundled scripts and styles with correct content types", async () => {
+    const script = await handler(new Request("http://localhost/app.js"));
     expect(script.status).toBe(200);
     expect(script.headers.get("content-type")).toContain("javascript");
 
-    const styles = await handler(new Request("http://localhost/assets/css/styles.css"));
+    const styles = await handler(new Request("http://localhost/styles.css"));
     expect(styles.status).toBe(200);
     expect(styles.headers.get("content-type")).toContain("text/css");
   });
 
-  test("supports range requests for audio", async () => {
+  test("supports HEAD requests and byte ranges for audio", async () => {
+    const head = await handler(new Request("http://localhost/world.html", { method: "HEAD" }));
+    expect(head.status).toBe(200);
+    expect(await head.text()).toBe("");
+
     const response = await handler(
       new Request("http://localhost/assets/audio/bgm.mp3", {
         headers: { range: "bytes=0-99" },
       }),
     );
     expect(response.status).toBe(206);
-    expect(response.headers.get("content-range")).toMatch(/^bytes 0-99\/\d+$/);
+    expect(response.headers.get("content-range")).toBe("bytes 0-99/200");
     expect(response.headers.get("content-length")).toBe("100");
 
     const invalid = await handler(
@@ -59,9 +87,10 @@ describe("game handler", () => {
       }),
     );
     expect(invalid.status).toBe(416);
+    expect(invalid.headers.get("content-range")).toBe("bytes */200");
   });
 
-  test("returns 404 for missing files and disallowed methods", async () => {
+  test("returns 404 for missing files and 405 for disallowed methods", async () => {
     expect((await handler(new Request("http://localhost/missing"))).status).toBe(404);
     expect((await handler(new Request("http://localhost/", { method: "POST" }))).status).toBe(405);
   });

@@ -2,9 +2,11 @@ import { stat } from "node:fs/promises";
 import { join, normalize, resolve, sep } from "node:path";
 
 const DEFAULT_PORT = 3002;
-const PUBLIC_DIR = resolve(import.meta.dir, "..", "public");
+const DEFAULT_CLIENT_DIR = resolve(import.meta.dir, "..", "dist", "client");
 
-export function resolvePublicFile(publicDir: string, pathname: string): string | null {
+const PAGE_ROUTES = new Set(["/", "/index.html", "/world", "/world.html", "/world/"]);
+
+export function resolveStaticFile(clientDir: string, pathname: string): string | null {
   let decoded: string;
   try {
     decoded = decodeURIComponent(pathname);
@@ -16,7 +18,7 @@ export function resolvePublicFile(publicDir: string, pathname: string): string |
     return null;
   }
 
-  const root = normalize(publicDir);
+  const root = normalize(clientDir);
   const target = normalize(join(root, decoded.replace(/^\/+/, "")));
 
   if (target !== root && !target.startsWith(`${root}${sep}`)) {
@@ -24,6 +26,10 @@ export function resolvePublicFile(publicDir: string, pathname: string): string |
   }
 
   return target;
+}
+
+function resolveRequestPath(pathname: string): string {
+  return PAGE_ROUTES.has(pathname) ? "/index.html" : pathname;
 }
 
 function fileResponse(filePath: string, method: string, request: Request): Response {
@@ -69,7 +75,7 @@ function fileResponse(filePath: string, method: string, request: Request): Respo
   return new Response(method === "HEAD" ? null : file, { headers });
 }
 
-export function createHandler(publicDir: string) {
+export function createHandler(clientDir: string) {
   return async (request: Request): Promise<Response> => {
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response("Method Not Allowed", {
@@ -79,7 +85,7 @@ export function createHandler(publicDir: string) {
     }
 
     const pathname = new URL(request.url).pathname;
-    const target = resolvePublicFile(publicDir, pathname);
+    const target = resolveStaticFile(clientDir, resolveRequestPath(pathname));
     if (!target) {
       return new Response("Not Found", { status: 404 });
     }
@@ -114,9 +120,12 @@ export function createHandler(publicDir: string) {
 
 if (import.meta.main) {
   const port = Number.parseInt(process.env.GAME_PORT ?? "", 10) || DEFAULT_PORT;
+  const clientDir = process.env.GAME_CLIENT_DIR
+    ? resolve(process.env.GAME_CLIENT_DIR)
+    : DEFAULT_CLIENT_DIR;
   const server = Bun.serve({
     port,
-    fetch: createHandler(PUBLIC_DIR),
+    fetch: createHandler(clientDir),
   });
   console.log(`Shahr Riyazi game running on http://localhost:${server.port}`);
 }
