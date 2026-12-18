@@ -185,7 +185,7 @@ describe("descriptive evaluation", () => {
 
 describe("planner tasks", () => {
   it("adds, sorts, toggles, moves, and removes tasks", () => {
-    const base = { day: "1405-09-27", category: "class" as const };
+    const base = { day: "1405-09-27", category: "school" as const };
     let data = addTask(createEmptyData(), { ...base, title: "کار بدون ساعت" });
     data = addTask(data, { ...base, title: "کار ساعت ۸", time: "08:00" });
     data = addTask(data, {
@@ -338,7 +338,7 @@ describe("sanitizeAppData", () => {
     expect(clean.evaluations.s1?.math?.level).toBe("good");
     expect(clean.evaluations.s1?.art).toBeUndefined();
     expect(clean.tasks).toHaveLength(1);
-    expect(clean.tasks[0]).toMatchObject({ category: "class", time: "", done: true });
+    expect(clean.tasks[0]).toMatchObject({ category: "school", time: "", done: true });
     expect(clean.customHolidays).toEqual({ "1405-09-27": { reason: "برف" } });
     expect(clean.weeklySchedule).toHaveLength(1);
     expect(clean.weeklySchedule[0]).toMatchObject({ weekday: 1, title: "ریاضی", time: "08:00" });

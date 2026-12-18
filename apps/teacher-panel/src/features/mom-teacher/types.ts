@@ -61,7 +61,7 @@ export function isAttendanceStatus(value: unknown): value is AttendanceStatus {
   return ATTENDANCE_STATUSES.some((status) => status.id === value);
 }
 
-export type TaskCategory = "class" | "home" | "kids";
+export type TaskCategory = "school" | "hosseiniyeh" | "home";
 
 export interface TaskCategoryInfo {
   id: TaskCategory;
@@ -70,9 +70,9 @@ export interface TaskCategoryInfo {
 
 /** لایه‌های برنامه‌ریز معلم. */
 export const TASK_CATEGORIES: readonly TaskCategoryInfo[] = [
-  { id: "class", label: "درس و کلاس" },
-  { id: "home", label: "خانه و بچه‌ها" },
-  { id: "kids", label: "کلاس‌های فوق‌برنامه" },
+  { id: "school", label: "مدرسه" },
+  { id: "hosseiniyeh", label: "حسینیه" },
+  { id: "home", label: "خانه" },
 ];
 
 export function isTaskCategory(value: unknown): value is TaskCategory {

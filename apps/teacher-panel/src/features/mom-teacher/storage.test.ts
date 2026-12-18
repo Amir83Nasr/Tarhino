@@ -24,7 +24,7 @@ describe("local storage", () => {
   it("round-trips app data through the storage key", () => {
     const storage = memoryStorage();
     let data = addStudent(createEmptyData(), "سارا", "محمدی");
-    data = addTask(data, { title: "تکلیف ریاضی", day: "1405-09-27", category: "class" });
+    data = addTask(data, { title: "تکلیف ریاضی", day: "1405-09-27", category: "school" });
 
     saveAppData(data, storage);
     expect(storage.map.has(STORAGE_KEY)).toBe(true);
@@ -59,7 +59,7 @@ describe("local storage", () => {
 describe("backup import/export", () => {
   it("exports an envelope and restores it", () => {
     let data = addStudent(createEmptyData(), "علی", "کریمی");
-    data = addTask(data, { title: "جلسه", day: "1405-09-28", category: "kids" });
+    data = addTask(data, { title: "جلسه", day: "1405-09-28", category: "hosseiniyeh" });
     const backup = exportBackup(data, new Date("2026-12-18T00:00:00.000Z"));
     expect(backup).toContain('"app": "tarhino-mom-teacher"');
 

@@ -9,34 +9,30 @@ import {
 } from "@tarhino/ui/lib/jalali";
 import { toPersianDigits } from "@tarhino/ui/lib/number";
 import { cn } from "@tarhino/ui/lib/utils";
+import { TimePicker } from "@tarhino/ui/persian/time-picker";
 import { Button } from "@tarhino/ui/primitives/button";
 import { Card, CardContent } from "@tarhino/ui/primitives/card";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+} from "@tarhino/ui/primitives/drawer";
 import { Input } from "@tarhino/ui/primitives/input";
 import { toast } from "@tarhino/ui/primitives/sonner";
-import {
-  CalendarDays,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  CloudSnow,
-  Flag,
-  Plus,
-  Trash2,
-  X,
-} from "lucide-react";
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Flag, Plus, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 
 import {
   addTask,
   dayKey,
-  markCustomHoliday,
   moveTasksToDay,
   parseDayKey,
   removeTask,
   tasksForDay,
   todayJalaliDay,
   toggleTask,
-  unmarkCustomHoliday,
 } from "./data";
 import {
   findNextWorkingDay,
@@ -53,15 +49,15 @@ interface PlannerProps {
 }
 
 const CATEGORY_DOT: Record<TaskCategory, string> = {
-  class: "bg-sky-400",
+  school: "bg-sky-400",
+  hosseiniyeh: "bg-violet-400",
   home: "bg-rose-400",
-  kids: "bg-amber-400",
 };
 
 const CATEGORY_ACTIVE: Record<TaskCategory, string> = {
-  class: "border-sky-500/60 bg-sky-500/15 text-sky-700 dark:text-sky-300",
+  school: "border-sky-500/60 bg-sky-500/15 text-sky-700 dark:text-sky-300",
+  hosseiniyeh: "border-violet-500/60 bg-violet-500/15 text-violet-700 dark:text-violet-300",
   home: "border-rose-500/60 bg-rose-500/15 text-rose-700 dark:text-rose-300",
-  kids: "border-amber-500/60 bg-amber-500/15 text-amber-700 dark:text-amber-300",
 };
 
 function categoryLabel(category: TaskCategory): string {
@@ -78,8 +74,6 @@ export function Planner({ data, update }: PlannerProps) {
   const [selectedKey, setSelectedKey] = useState(todayKey);
 
   const selectedDay = parseDayKey(selectedKey) ?? today;
-  const holiday = getHolidayInfo(selectedDay, data.customHolidays);
-  const customHoliday = data.customHolidays[selectedKey];
   const dayTasks = tasksForDay(data, selectedKey);
   const nextWorkingDay = findNextWorkingDay(selectedDay, data.customHolidays);
   const cells = buildJalaliMonth(view);
@@ -254,8 +248,6 @@ export function Planner({ data, update }: PlannerProps) {
           dayKeyString={selectedKey}
           tasks={dayTasks}
           nextWorkingDay={nextWorkingDay}
-          holiday={holiday}
-          customHoliday={customHoliday}
           onMoveTasks={handleMoveTasks}
         />
       </div>
@@ -270,8 +262,6 @@ interface DayPanelProps {
   dayKeyString: string;
   tasks: AppData["tasks"];
   nextWorkingDay: JalaliDay;
-  holiday: ReturnType<typeof getHolidayInfo>;
-  customHoliday: AppData["customHolidays"][string] | undefined;
   onMoveTasks: () => void;
 }
 
@@ -282,37 +272,26 @@ function DayPanel({
   dayKeyString: key,
   tasks,
   nextWorkingDay,
-  holiday,
-  customHoliday,
   onMoveTasks,
 }: DayPanelProps) {
   const [title, setTitle] = useState("");
-  const [category, setCategory] = useState<TaskCategory>("class");
+  const [category, setCategory] = useState<TaskCategory>("school");
   const [time, setTime] = useState("");
-  const [holidayFormOpen, setHolidayFormOpen] = useState(false);
-  const [holidayReason, setHolidayReason] = useState("");
+  const [addOpen, setAddOpen] = useState(false);
 
   const closed = isHoliday(day, data.customHolidays);
+
+  function closeAddDrawer() {
+    setAddOpen(false);
+    setTitle("");
+    setTime("");
+  }
 
   function handleAddTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!title.trim()) return;
     update((current) => addTask(current, { title, day: key, category, time }));
-    setTitle("");
-    setTime("");
-  }
-
-  function handleMarkHoliday(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    update((current) => markCustomHoliday(current, key, holidayReason));
-    setHolidayReason("");
-    setHolidayFormOpen(false);
-    toast.success("تعطیلی ناگهانی ثبت شد.");
-  }
-
-  function handleUnmarkHoliday() {
-    update((current) => unmarkCustomHoliday(current, key));
-    toast.success("تعطیلی ناگهانی حذف شد.");
+    closeAddDrawer();
   }
 
   return (
@@ -323,133 +302,18 @@ function DayPanel({
           <p className="text-muted-foreground text-xs">{getWeekdayName(day)}</p>
         </div>
 
-        {holiday ? (
-          <div
-            className={cn(
-              "flex flex-col gap-2 rounded-2xl border px-3 py-3 text-xs leading-6",
-              holiday.kind === "official" &&
-                "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300",
-              holiday.kind === "custom" &&
-                "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-              holiday.kind === "friday" && "bg-muted text-muted-foreground border-border",
-            )}
+        {closed && tasks.length > 0 ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="self-start"
+            onClick={onMoveTasks}
           >
-            <p className="font-medium">
-              {holiday.kind === "official"
-                ? `تعطیل رسمی: ${holiday.label}`
-                : holiday.kind === "custom"
-                  ? `تعطیلی ناگهانی: ${holiday.label}`
-                  : "جمعه؛ تعطیل هفتگی"}
-            </p>
-            {closed && tasks.length > 0 ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="self-start"
-                onClick={onMoveTasks}
-              >
-                <Flag className="size-4" aria-hidden="true" />
-                انتقال {toPersianDigits(tasks.length)} کار به {formatJalaliLong(nextWorkingDay)}
-              </Button>
-            ) : null}
-          </div>
-        ) : (
-          <p className="text-muted-foreground text-xs leading-6">
-            این روز تعطیل نیست؛ کارهای درس، خانه و کلاس‌های فوق‌برنامه را این‌جا بنویس.
-          </p>
-        )}
-
-        <div className="flex flex-wrap items-center gap-2">
-          {!customHoliday ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setHolidayFormOpen((open) => !open)}
-            >
-              <CloudSnow className="size-4" aria-hidden="true" />
-              ثبت تعطیلی ناگهانی
-            </Button>
-          ) : (
-            <Button type="button" variant="ghost" size="sm" onClick={handleUnmarkHoliday}>
-              <X className="size-4" aria-hidden="true" />
-              حذف تعطیلی ناگهانی
-            </Button>
-          )}
-        </div>
-
-        {holidayFormOpen && !customHoliday ? (
-          <form onSubmit={handleMarkHoliday} className="flex flex-col gap-2">
-            <Input
-              value={holidayReason}
-              onChange={(event) => setHolidayReason(event.target.value)}
-              placeholder="علت تعطیلی (مثلاً آلودگی هوا یا بارش برف)"
-              aria-label="علت تعطیلی ناگهانی"
-              autoFocus
-            />
-            <div className="flex gap-2">
-              <Button type="submit" size="sm">
-                ثبت تعطیلی
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setHolidayFormOpen(false);
-                  setHolidayReason("");
-                }}
-              >
-                انصراف
-              </Button>
-            </div>
-          </form>
+            <Flag className="size-4" aria-hidden="true" />
+            انتقال {toPersianDigits(tasks.length)} کار به {formatJalaliLong(nextWorkingDay)}
+          </Button>
         ) : null}
-
-        <form onSubmit={handleAddTask} className="flex flex-col gap-2">
-          <Input
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            placeholder="کار جدید برای این روز…"
-            aria-label="عنوان کار جدید"
-          />
-          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="دسته‌ی کار">
-            {TASK_CATEGORIES.map((item) => {
-              const active = category === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setCategory(item.id)}
-                  className={cn(
-                    "focus-visible:ring-ring/50 h-11 rounded-xl border px-1.5 text-[11px] leading-tight font-medium transition-colors outline-none focus-visible:ring-3 sm:text-xs",
-                    active
-                      ? CATEGORY_ACTIVE[item.id]
-                      : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
-                  )}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
-          <div className="flex items-center gap-2">
-            <Input
-              type="time"
-              value={time}
-              onChange={(event) => setTime(event.target.value)}
-              aria-label="ساعت کار (اختیاری)"
-              dir="ltr"
-              className="w-32 shrink-0"
-            />
-            <Button type="submit" className="flex-1" disabled={!title.trim()}>
-              <Plus className="size-4" aria-hidden="true" />
-              افزودن
-            </Button>
-          </div>
-        </form>
 
         <div className="flex flex-col gap-2">
           {tasks.length === 0 ? (
@@ -457,7 +321,7 @@ function DayPanel({
               className="px-4 py-8"
               icon={<CalendarDays className="size-6" aria-hidden="true" />}
               title="کاری برای این روز نیست"
-              hint="کار جدید را از فرم بالا اضافه کن."
+              hint="با دکمه‌ی + پایین صفحه، کار جدید برای این روز اضافه کن."
             />
           ) : (
             tasks.map((task) => (
@@ -519,6 +383,78 @@ function DayPanel({
           )}
         </div>
       </CardContent>
+
+      <Button
+        type="button"
+        size="icon"
+        aria-label="افزودن کار جدید"
+        onClick={() => setAddOpen(true)}
+        className="fixed inset-e-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 size-14 rounded-full shadow-lg md:inset-e-6 md:bottom-6 print:hidden"
+      >
+        <Plus className="size-6" aria-hidden="true" />
+      </Button>
+
+      <Drawer
+        open={addOpen}
+        onOpenChange={(open) => {
+          if (open) {
+            setAddOpen(true);
+          } else {
+            closeAddDrawer();
+          }
+        }}
+        showSwipeHandle
+      >
+        <DrawerContent>
+          <DrawerHeader>
+            <DrawerTitle>افزودن کار جدید</DrawerTitle>
+            <DrawerDescription>برای {formatJalaliLong(day)}</DrawerDescription>
+          </DrawerHeader>
+          <form onSubmit={handleAddTask} className="flex flex-col gap-3">
+            <Input
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder="کار جدید برای این روز…"
+              aria-label="عنوان کار جدید"
+              autoComplete="off"
+              autoFocus
+            />
+            <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="دسته‌ی کار">
+              {TASK_CATEGORIES.map((item) => {
+                const active = category === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setCategory(item.id)}
+                    className={cn(
+                      "focus-visible:ring-ring/50 h-11 rounded-xl border px-1.5 text-[11px] leading-tight font-medium transition-colors outline-none focus-visible:ring-3 sm:text-xs",
+                      active
+                        ? CATEGORY_ACTIVE[item.id]
+                        : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
+                    )}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-col gap-2">
+              <TimePicker
+                value={time}
+                onChange={setTime}
+                aria-label="ساعت کار (اختیاری)"
+                className="w-full"
+              />
+              <Button type="submit" className="w-full" disabled={!title.trim()}>
+                <Plus className="size-4" aria-hidden="true" />
+                افزودن
+              </Button>
+            </div>
+          </form>
+        </DrawerContent>
+      </Drawer>
     </Card>
   );
 }

@@ -7,11 +7,26 @@ import { cn } from "@tarhino/ui/lib/utils";
 import { Badge } from "@tarhino/ui/primitives/badge";
 import { Button } from "@tarhino/ui/primitives/button";
 import { Card, CardContent } from "@tarhino/ui/primitives/card";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+} from "@tarhino/ui/primitives/drawer";
 import { Input } from "@tarhino/ui/primitives/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@tarhino/ui/primitives/select";
 import { toast } from "@tarhino/ui/primitives/sonner";
 import { Textarea } from "@tarhino/ui/primitives/textarea";
-import { BookOpenCheck, Printer, Sparkles, Trash2 } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { BookOpenCheck, ChevronLeft, Plus, Printer, Save, Sparkles, Trash2 } from "lucide-react";
+import { type FormEvent, Fragment, useState } from "react";
 
 import { removeLessonPlan, saveLessonPlan } from "./data";
 import {
@@ -31,15 +46,24 @@ interface LessonPlansProps {
   update: (updater: (current: AppData) => AppData) => void;
 }
 
+const SUBJECT_ITEMS = SUBJECTS.map((subject) => ({ label: subject.name, value: subject.id }));
+
 export function LessonPlans({ data, update }: LessonPlansProps) {
   const [subjectId, setSubjectId] = useState<SubjectId>("farsi");
   const [topic, setTopic] = useState("");
   const [duration, setDuration] = useState<number>(DEFAULT_DURATION_MINUTES);
   const [topicError, setTopicError] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
   const [draft, setDraft] = useState<LessonPlan | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   const suggestions = getSubjectTopics(subjectId);
+
+  function closeAddDrawer() {
+    setAddOpen(false);
+    setTopic("");
+    setTopicError(false);
+  }
 
   function handleGenerate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,22 +73,18 @@ export function LessonPlans({ data, update }: LessonPlansProps) {
     }
     setTopicError(false);
     setDraft(generateLessonPlan({ subjectId, topic, durationMinutes: duration }));
-    scrollToDraft();
-  }
-
-  function scrollToDraft() {
-    if (typeof window === "undefined") return;
-    window.requestAnimationFrame(() => {
-      document
-        .getElementById("lesson-draft")
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
+    setPendingDeleteId(null);
+    closeAddDrawer();
   }
 
   function openPlan(plan: LessonPlan) {
     setDraft({ ...plan });
     setPendingDeleteId(null);
-    scrollToDraft();
+  }
+
+  function closePlanDrawer() {
+    setDraft(null);
+    setPendingDeleteId(null);
   }
 
   function handleSaveDraft() {
@@ -81,8 +101,7 @@ export function LessonPlans({ data, update }: LessonPlansProps) {
 
   function confirmDelete(id: string) {
     update((current) => removeLessonPlan(current, id));
-    setPendingDeleteId(null);
-    if (draft?.id === id) setDraft(null);
+    closePlanDrawer();
     toast.success("طرح‌درس حذف شد.");
   }
 
@@ -90,33 +109,104 @@ export function LessonPlans({ data, update }: LessonPlansProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card className="gap-0 p-0 print:hidden">
-        <CardContent className="p-4 sm:p-5">
-          <form onSubmit={handleGenerate} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-              <h2 className="text-sm font-bold">درس</h2>
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-                {SUBJECTS.map((subject) => {
-                  const active = subjectId === subject.id;
-                  return (
-                    <button
-                      key={subject.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setSubjectId(subject.id)}
-                      className={cn(
-                        "focus-visible:ring-ring/50 h-11 rounded-xl border px-2 text-xs font-medium transition-colors outline-none focus-visible:ring-3 sm:text-sm",
-                        active
-                          ? "bg-primary text-primary-foreground border-transparent"
-                          : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
-                      )}
+      <section className="flex flex-col gap-3 print:hidden" aria-labelledby="saved-plans-title">
+        <div className="flex items-center justify-between gap-2">
+          <h2 id="saved-plans-title" className="text-base font-bold">
+            طرح‌درس‌های ذخیره‌شده
+          </h2>
+          <Badge variant="secondary">{toPersianDigits(data.lessonPlans.length)} طرح‌درس</Badge>
+        </div>
+
+        {data.lessonPlans.length === 0 ? (
+          <EmptyState
+            icon={<BookOpenCheck className="size-7" aria-hidden="true" />}
+            title="هنوز طرح‌درسی ذخیره نشده است"
+            hint="با دکمه‌ی + پایین صفحه، درس و موضوع را انتخاب کن تا طرح‌درس ساخته شود؛ بعد می‌توانی ویرایش، ذخیره و چاپش کنی."
+          />
+        ) : (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {data.lessonPlans.map((plan) => (
+              <Card key={plan.id} size="sm" className="gap-0 p-0">
+                <CardContent className="p-0">
+                  <button
+                    type="button"
+                    onClick={() => openPlan(plan)}
+                    aria-label={`جزئیات و عملیات طرح‌درس ${plan.topic}`}
+                    className="group hover:border-ring/40 focus-visible:ring-ring/50 flex w-full cursor-pointer items-center gap-3 rounded-2xl p-3 text-start transition-[border-color] outline-none focus-visible:ring-3 sm:p-3.5"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="bg-secondary text-secondary-foreground flex size-9 shrink-0 items-center justify-center rounded-xl"
                     >
-                      {subject.name}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+                      <BookOpenCheck className="size-4" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">{plan.topic}</span>
+                      <span className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
+                        <span>{getSubjectName(plan.subjectId)}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{toPersianDigits(plan.durationMinutes)} دقیقه</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{formatPersianDate(plan.updatedAt)}</span>
+                      </span>
+                    </span>
+                    <span className="bg-muted text-muted-foreground group-hover:bg-secondary group-hover:text-foreground flex size-8 shrink-0 items-center justify-center rounded-xl transition-colors">
+                      <ChevronLeft className="size-4" aria-hidden="true" />
+                    </span>
+                  </button>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <Button
+        type="button"
+        size="icon"
+        aria-label="ساخت طرح‌درس جدید"
+        onClick={() => setAddOpen(true)}
+        className="fixed inset-e-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 size-14 rounded-full shadow-lg md:inset-e-6 md:bottom-6 print:hidden"
+      >
+        <Plus className="size-6" aria-hidden="true" />
+      </Button>
+
+      <Drawer
+        open={addOpen}
+        onOpenChange={(open) => {
+          if (open) {
+            setAddOpen(true);
+          } else {
+            closeAddDrawer();
+          }
+        }}
+        showSwipeHandle
+      >
+        <DrawerContent className="print:hidden">
+          <DrawerHeader>
+            <DrawerTitle>طرح‌درس جدید</DrawerTitle>
+            <DrawerDescription>درس، موضوع و مدت زمان را انتخاب کن.</DrawerDescription>
+          </DrawerHeader>
+          <form onSubmit={handleGenerate} className="flex flex-col gap-3">
+            <Select
+              items={SUBJECT_ITEMS}
+              value={subjectId}
+              onValueChange={(value) => {
+                const next = SUBJECTS.find((subject) => subject.id === value);
+                if (next) setSubjectId(next.id);
+              }}
+            >
+              <SelectTrigger aria-label="درس">
+                <SelectValue placeholder="انتخاب درس…" />
+              </SelectTrigger>
+              <SelectContent>
+                {SUBJECTS.map((subject) => (
+                  <SelectItem key={subject.id} value={subject.id}>
+                    {subject.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
             <div className="flex flex-col gap-2">
               <label htmlFor="lesson-topic" className="text-sm font-bold">
@@ -131,6 +221,7 @@ export function LessonPlans({ data, update }: LessonPlansProps) {
                 }}
                 placeholder="مثلاً کسرها، روخوانی درس، مشاهده و پیش‌بینی…"
                 aria-invalid={topicError}
+                autoComplete="off"
               />
               {topicError ? (
                 <p role="alert" className="text-destructive text-xs">
@@ -166,7 +257,7 @@ export function LessonPlans({ data, update }: LessonPlansProps) {
                       aria-pressed={active}
                       onClick={() => setDuration(option)}
                       className={cn(
-                        "focus-visible:ring-ring/50 h-11 min-w-20 rounded-xl border px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-3 sm:text-sm",
+                        "focus-visible:ring-ring/50 h-11 min-w-20 flex-1 rounded-xl border px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-3 sm:text-sm",
                         active
                           ? "bg-primary text-primary-foreground border-transparent"
                           : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -179,23 +270,53 @@ export function LessonPlans({ data, update }: LessonPlansProps) {
               </div>
             </div>
 
-            <Button type="submit" className="self-start">
+            <Button type="submit" className="w-full">
               <Sparkles className="size-4" aria-hidden="true" />
               ساخت طرح‌درس
             </Button>
           </form>
-        </CardContent>
-      </Card>
+        </DrawerContent>
+      </Drawer>
 
-      {draft ? (
-        <div id="lesson-draft" className="flex flex-col gap-4">
-          <Card className="gap-0 p-0 print:hidden">
-            <CardContent className="flex flex-col gap-4 p-4 sm:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-base font-bold">ویرایش طرح‌درس</h2>
-                  <Badge variant="secondary">{getSubjectName(draft.subjectId)}</Badge>
-                </div>
+      <Drawer
+        open={draft !== null}
+        onOpenChange={(open) => {
+          if (!open) closePlanDrawer();
+        }}
+        showSwipeHandle
+      >
+        <DrawerContent className="print:hidden">
+          {draft ? (
+            <Fragment key={draft.id}>
+              <DrawerHeader>
+                <DrawerTitle className="w-full truncate text-start">
+                  {draft.topic.trim() || "طرح‌درس جدید"}
+                </DrawerTitle>
+                <DrawerDescription className="w-full text-start">
+                  {getSubjectName(draft.subjectId)} · {toPersianDigits(draft.durationMinutes)} دقیقه
+                  {data.lessonPlans.some((plan) => plan.id === draft.id)
+                    ? ` · ${formatPersianDate(draft.updatedAt)}`
+                    : null}
+                </DrawerDescription>
+              </DrawerHeader>
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="draft-topic" className="text-muted-foreground text-xs">
+                  موضوع درس
+                </label>
+                <Input
+                  id="draft-topic"
+                  dir="rtl"
+                  defaultValue={draft.topic}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setDraft((current) => (current ? { ...current, topic: value } : current));
+                  }}
+                />
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <span className="text-muted-foreground text-xs">مدت زمان</span>
                 <div className="flex flex-wrap gap-1.5" role="group" aria-label="مدت زمان">
                   {DURATION_OPTIONS.map((option) => {
                     const active = draft.durationMinutes === option;
@@ -210,7 +331,7 @@ export function LessonPlans({ data, update }: LessonPlansProps) {
                           )
                         }
                         className={cn(
-                          "h-10 rounded-xl border px-2.5 text-xs font-medium transition-colors",
+                          "h-10 rounded-xl border px-3 text-xs font-medium transition-colors",
                           active
                             ? "bg-primary text-primary-foreground border-transparent"
                             : "border-border bg-background text-muted-foreground hover:bg-muted",
@@ -223,34 +344,21 @@ export function LessonPlans({ data, update }: LessonPlansProps) {
                 </div>
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="draft-topic" className="text-muted-foreground text-xs">
-                  موضوع درس
-                </label>
-                <Input
-                  id="draft-topic"
-                  value={draft.topic}
-                  onChange={(event) =>
-                    setDraft((current) =>
-                      current ? { ...current, topic: event.target.value } : current,
-                    )
-                  }
-                />
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-3">
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="draft-objectives" className="text-muted-foreground text-xs">
                     اهداف یادگیری (هر خط یک هدف)
                   </label>
                   <Textarea
                     id="draft-objectives"
-                    value={draft.objectives}
-                    onChange={(event) =>
+                    dir="rtl"
+                    defaultValue={draft.objectives}
+                    onChange={(event) => {
+                      const value = event.target.value;
                       setDraft((current) =>
-                        current ? { ...current, objectives: event.target.value } : current,
-                      )
-                    }
+                        current ? { ...current, objectives: value } : current,
+                      );
+                    }}
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
@@ -259,12 +367,12 @@ export function LessonPlans({ data, update }: LessonPlansProps) {
                   </label>
                   <Textarea
                     id="draft-materials"
-                    value={draft.materials}
-                    onChange={(event) =>
-                      setDraft((current) =>
-                        current ? { ...current, materials: event.target.value } : current,
-                      )
-                    }
+                    dir="rtl"
+                    defaultValue={draft.materials}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setDraft((current) => (current ? { ...current, materials: value } : current));
+                    }}
                   />
                 </div>
               </div>
@@ -282,118 +390,81 @@ export function LessonPlans({ data, update }: LessonPlansProps) {
                     </div>
                     <Textarea
                       id={`draft-${segment.field}`}
-                      value={draft[segment.field]}
-                      onChange={(event) =>
+                      dir="rtl"
+                      defaultValue={draft[segment.field]}
+                      onChange={(event) => {
+                        const value = event.target.value;
                         setDraft((current) =>
-                          current ? { ...current, [segment.field]: event.target.value } : current,
-                        )
-                      }
+                          current ? { ...current, [segment.field]: value } : current,
+                        );
+                      }}
                     />
                   </div>
                 ))}
               </div>
 
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" onClick={handleSaveDraft}>
-                  ذخیره‌ی طرح‌درس
-                </Button>
-                <Button type="button" variant="outline" onClick={() => window.print()}>
-                  <Printer className="size-4" aria-hidden="true" />
-                  چاپ طرح‌درس
-                </Button>
-                <Button type="button" variant="ghost" onClick={() => setDraft(null)}>
-                  بستن ویرایش
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+              {pendingDeleteId === draft.id ? (
+                <div className="border-destructive/40 bg-destructive/10 flex flex-col gap-2 rounded-xl border p-3 text-xs leading-6">
+                  <p>طرح‌درس «{draft.topic}» حذف شود؟</p>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="destructive"
+                      onClick={() => confirmDelete(draft.id)}
+                    >
+                      حذف قطعی
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setPendingDeleteId(null)}
+                    >
+                      انصراف
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
 
-          <div className="flex flex-col gap-2">
-            <h2 className="text-muted-foreground text-sm font-bold print:hidden">پیش‌نمایش چاپ</h2>
-            <LessonPlanSheet data={data} plan={draft} />
-          </div>
+              <DrawerFooter>
+                {pendingDeleteId !== draft.id ? (
+                  <>
+                    <Button type="button" className="w-full" onClick={handleSaveDraft}>
+                      <Save className="size-4" aria-hidden="true" />
+                      ذخیره‌ی طرح‌درس
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full"
+                      onClick={() => window.print()}
+                    >
+                      <Printer className="size-4" aria-hidden="true" />
+                      چاپ طرح‌درس
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      className="w-full"
+                      onClick={() => setPendingDeleteId(draft.id)}
+                    >
+                      <Trash2 className="size-4" aria-hidden="true" />
+                      حذف طرح‌درس
+                    </Button>
+                  </>
+                ) : null}
+              </DrawerFooter>
+            </Fragment>
+          ) : null}
+        </DrawerContent>
+      </Drawer>
+
+      {draft ? (
+        <div className="hidden print:block">
+          <LessonPlanSheet data={data} plan={draft} />
         </div>
       ) : null}
-
-      <section className="flex flex-col gap-3 print:hidden" aria-labelledby="saved-plans-title">
-        <div className="flex items-center justify-between gap-2">
-          <h2 id="saved-plans-title" className="text-base font-bold">
-            طرح‌درس‌های ذخیره‌شده
-          </h2>
-          <Badge variant="secondary">{toPersianDigits(data.lessonPlans.length)} طرح‌درس</Badge>
-        </div>
-
-        {data.lessonPlans.length === 0 ? (
-          <EmptyState
-            icon={<BookOpenCheck className="size-7" aria-hidden="true" />}
-            title="هنوز طرح‌درسی ذخیره نشده است"
-            hint="درس و موضوع را انتخاب کن تا پیش‌نویس طرح‌درس‌ات ساخته شود؛ بعد می‌توانی ویرایش، ذخیره و چاپش کنی."
-          />
-        ) : (
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {data.lessonPlans.map((plan) => (
-              <Card key={plan.id} size="sm" className="gap-0 p-0">
-                <CardContent className="flex flex-col gap-3 p-4">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="secondary">{getSubjectName(plan.subjectId)}</Badge>
-                    <span className="text-muted-foreground text-[11px]">
-                      {toPersianDigits(plan.durationMinutes)} دقیقه
-                    </span>
-                    <span className="text-muted-foreground ms-auto text-[11px]">
-                      {formatPersianDate(plan.updatedAt)}
-                    </span>
-                  </div>
-                  <p className="text-sm font-semibold">{plan.topic}</p>
-                  {pendingDeleteId === plan.id ? (
-                    <div className="border-destructive/40 bg-destructive/10 flex flex-col gap-2 rounded-xl border p-3 text-xs leading-6">
-                      <p>طرح‌درس «{plan.topic}» حذف شود؟</p>
-                      <div className="flex gap-2">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="destructive"
-                          onClick={() => confirmDelete(plan.id)}
-                        >
-                          حذف قطعی
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setPendingDeleteId(null)}
-                        >
-                          انصراف
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => openPlan(plan)}
-                      >
-                        <Printer className="size-4" aria-hidden="true" />
-                        مشاهده و چاپ
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`حذف طرح‌درس ${plan.topic}`}
-                        onClick={() => setPendingDeleteId(plan.id)}
-                      >
-                        <Trash2 className="size-4" aria-hidden="true" />
-                      </Button>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-      </section>
     </div>
   );
 }

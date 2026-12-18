@@ -329,6 +329,19 @@ export function getEvaluationProgress(
 
 // ── PLANNER ──────────────────────────────────────────────────────────────
 
+const LEGACY_TASK_CATEGORIES: Record<string, TaskCategory> = {
+  class: "school",
+  kids: "school",
+};
+
+function normalizeTaskCategory(value: unknown): TaskCategory {
+  if (TASK_CATEGORIES.some((item) => item.id === value)) return value as TaskCategory;
+  if (typeof value === "string" && value in LEGACY_TASK_CATEGORIES) {
+    return LEGACY_TASK_CATEGORIES[value] as TaskCategory;
+  }
+  return "school";
+}
+
 export interface AddTaskInput {
   title: string;
   day: string;
@@ -560,9 +573,7 @@ export function sanitizeAppData(value: unknown): AppData {
       const title = asString(entry.title).trim();
       const day = asString(entry.day);
       if (!title || !parseDayKey(day)) continue;
-      const category = TASK_CATEGORIES.some((item) => item.id === entry.category)
-        ? (entry.category as TaskCategory)
-        : "class";
+      const category = normalizeTaskCategory(entry.category);
       const time = asString(entry.time);
       tasks.push({
         id: asId(entry.id),

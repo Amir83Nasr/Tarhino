@@ -28,9 +28,7 @@ describe("PlannerPage", () => {
     );
     expect(html).toContain("برنامه‌ی هفتگی کلاس");
     expect(html).toContain("زنگی ثبت نشده است");
-    expect(html).toContain('aria-label="درس"');
-    expect(html).toContain("ریاضی");
-    expect(html).toContain("سلامت و تربیت بدنی");
+    expect(html).toContain('aria-label="افزودن به برنامه‌ی هفتگی"');
     expect(html).not.toContain("پنجشنبه");
   });
 });
