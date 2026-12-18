@@ -8,8 +8,8 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "bun x turbo run dev",
-    "dev:web": "bun x turbo run dev --filter=@tarhino/web",
+    "dev": "bun run db:push && bun x turbo run dev",
+    "dev:web": "bun run db:push && bun x turbo run dev --filter=@tarhino/web",
     "dev:game": "bun x turbo run dev --filter=@tarhino/shahre-riazi",
     "build": "bun x turbo run build",
     "format": "bun fmt --no-script",

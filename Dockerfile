@@ -14,4 +14,4 @@ EXPOSE 3000
 
 WORKDIR /app/apps/web
 
-CMD ["bun", "x", "next", "start", "--hostname", "0.0.0.0"]
+CMD ["sh", "/app/docker-entrypoint.sh"]
