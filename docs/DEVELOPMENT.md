@@ -5,7 +5,7 @@
 ## Prerequisites
 
 - **Bun** `>= 1.4.0`
-- **PostgreSQL 19** for cloud backup and library metadata (bundled Docker Compose service, or a local instance on `localhost:5432`)
+- **PostgreSQL 19** for teacher panel data and library metadata (bundled Docker Compose service, or a local instance on `localhost:5432`)
 - **S3-compatible object storage** (e.g. a local MinIO or Hamravesh bucket) for library file uploads
 - **Make** (optional, for `Makefile` shortcuts; on Windows with MSYS2 use `mingw32-make`)
 
@@ -13,13 +13,12 @@
 
 ```bash
 cp .env.example .env
-# Fill APP_PASSWORD_HASH and AUTH_SECRET in the root .env:
-bun run --filter @tarhino/web auth:hash "your-dev-password"
+# Set APP_PASSWORD in the root .env (AUTH_SECRET is optional; derived from the password when unset).
 # Optional: fill S3_* for object storage; if left empty, uploads are stored in <repo>/data locally
 make db-up          # start PostgreSQL 19 in Docker
 bun install
 bun run db:generate
-make db-push        # create backups / library_files tables
+make db-push        # create teacher_data / library_files tables (production does this automatically on start)
 bun run prepare
 bun run dev
 ```
@@ -48,7 +47,7 @@ make dev
 
 ### Testing the PWA
 
-The installable PWA lives in `apps/web/public/` (`manifest.webmanifest`, `sw.js`, `icons/*`). Open <http://localhost:3000> after logging in and use the browser's install prompt (or DevTools → Application → Manifest) to verify the installed name `Tarhino` and icons. To check offline fallback, load the hub once, switch DevTools → Network → Offline, and reload. «کلاس معلم» and «برنامه‌ریز معلم» share data in `localStorage` under `tarhino.mom-teacher.v1`; cloud backups use `tarhino.sync-code.v1` and `tarhino.sync-meta.v1`.
+The installable PWA lives in `apps/web/public/` (`manifest.webmanifest`, `sw.js`, `icons/*`). Open <http://localhost:3000> after logging in and use the browser's install prompt (or DevTools → Application → Manifest) to verify the installed name `Tarhino` and icons. To check the app-shell fallback, load the hub once, switch DevTools → Network → Offline, and reload. «کلاس معلم» and «برنامه‌ریز معلم» store their data in PostgreSQL via `/api/teacher-data` and are shared across devices.
 
 ## Local Database (PostgreSQL 19)
 
@@ -66,23 +65,23 @@ Data lives in the `tarhino-db-data` Docker volume; run `docker compose down -v` 
 
 ## Key Commands
 
-| Action                               | Bun Command                                      | Make Target         |
-| ------------------------------------ | ------------------------------------------------ | ------------------- |
-| Start web app + game                 | `bun run dev`                                    | `make dev`          |
-| Start web app only                   | `bun run dev:web`                                | `make dev-web`      |
-| Start game only                      | `bun run dev:game`                               | `make dev-game`     |
-| Generate login hash + secret         | `bun run --filter @tarhino/web auth:hash "pass"` | —                   |
-| Format files (`bun fmt`)             | `bun run format`                                 | `make format`       |
-| Check formatting (`bun fmt --check`) | `bun run format:check`                           | `make format-check` |
-| Typecheck workspace (`bun check`)    | `bun run typecheck`                              | `make typecheck`    |
-| Format check + Typecheck             | `bun run check`                                  | `make check`        |
-| Run all tests (`bun test`)           | `bun run test`                                   | `make test`         |
-| Production build                     | `bun run build`                                  | `make build`        |
-| Generate Prisma Client               | `bun run db:generate`                            | `make db-generate`  |
-| Run Prisma migrations                | `bun run db:migrate`                             | `make db-migrate`   |
-| Push Prisma schema to database       | `bun run db:push`                                | `make db-push`      |
-| Open Prisma Studio                   | `bun run db:studio`                              | `make db-studio`    |
-| Full local CI check                  | `bun run check && bun run test && bun run build` | `make ci`           |
+| Action                                 | Bun Command                                      | Make Target         |
+| -------------------------------------- | ------------------------------------------------ | ------------------- |
+| Start web app + game                   | `bun run dev`                                    | `make dev`          |
+| Start web app only                     | `bun run dev:web`                                | `make dev-web`      |
+| Start game only                        | `bun run dev:game`                               | `make dev-game`     |
+| Generate legacy password hash + secret | `bun run --filter @tarhino/web auth:hash "pass"` | —                   |
+| Format files (`bun fmt`)               | `bun run format`                                 | `make format`       |
+| Check formatting (`bun fmt --check`)   | `bun run format:check`                           | `make format-check` |
+| Typecheck workspace (`bun check`)      | `bun run typecheck`                              | `make typecheck`    |
+| Format check + Typecheck               | `bun run check`                                  | `make check`        |
+| Run all tests (`bun test`)             | `bun run test`                                   | `make test`         |
+| Production build                       | `bun run build`                                  | `make build`        |
+| Generate Prisma Client                 | `bun run db:generate`                            | `make db-generate`  |
+| Run Prisma migrations                  | `bun run db:migrate`                             | `make db-migrate`   |
+| Push Prisma schema to database         | `bun run db:push`                                | `make db-push`      |
+| Open Prisma Studio                     | `bun run db:studio`                              | `make db-studio`    |
+| Full local CI check                    | `bun run check && bun run test && bun run build` | `make ci`           |
 
 ## Adding `shadcn/ui` Components
 

@@ -33,17 +33,17 @@ Tarhino uses **Bun workspaces** orchestrated by **Turborepo** (`turbo.json`).
 
 ## Authentication (`src/lib/auth.ts`, `src/proxy.ts`, `/api/auth/*`)
 
-- Single shared password: `APP_PASSWORD_HASH` (PBKDF2-SHA256, 210k iterations) verified in `/api/auth/login`; failures are rate-limited in memory (5 attempts / 10 min per IP). The login form is part of the hub (`/`); the session cookie then unlocks all sections with no per-section login.
+- Single shared password: `APP_PASSWORD` (plain env var, constant-time compared) or legacy `APP_PASSWORD_HASH` (PBKDF2-SHA256, 210k iterations) verified in `/api/auth/login`; failures are rate-limited in memory (5 attempts / 10 min per IP). The login form is part of the hub (`/`); the session cookie then unlocks all sections with no per-section login.
 - Successful login sets an HMAC-SHA256-signed `HttpOnly` cookie (`tarhino_session`, 30 days, `SameSite=Lax`, `Secure` in production).
 - `src/proxy.ts` (Next.js 16 proxy convention) checks the cookie for every protected page and API route; unauthenticated API calls get `401 JSON`, pages redirect to `/?next=…` (hub login).
 - Public paths: `/`, `/login`, `/api/auth/login`, PWA assets (`manifest.webmanifest`, `sw.js`, `favicon.ico`, `/icons/*`), and Next static assets (`/_next/*`). Library blobs are served through the protected `/files/[id]` route.
 
-## Teacher Panel Data & Cloud Backup
+## Teacher Panel Data
 
-- Primary storage is `localStorage` key `tarhino.mom-teacher.v1` (`src/features/mom-teacher/storage.ts`); `/class` and `/planner` share it. No accounts, OTP, or third-party cloud.
-- Automatic backup: a sync code (`tarhino.sync-code.v1`, format `XXXX-XXXX-XXXX`) is generated per device; changes are debounced (`use-app-data.ts`) and `PUT` to `/api/backup` after each change. On load, remote snapshots are compared using `tarhino.sync-meta.v1` (`lastSyncedAt`): empty devices restore the remote snapshot, newer remote snapshots win, otherwise local data is pushed.
-- API: `GET /api/backup?code=…` returns `{ backup: { code, data, updatedAt } }` or `404`; `PUT /api/backup` upserts `{ code, data }` (code `^[A-Z0-9-]{8,64}$`, payload ≤ 2MB) into the `backups` table.
-- Domain logic stays pure and unit-tested: `data.ts`, `holidays.ts`, `lesson-plan.ts`, `storage.ts`, `sync.ts`.
+- PostgreSQL is the single source of truth: the `teacher_data` table holds one row (`id = 1`) with the whole `AppData` JSON (`payload`), a monotonically increasing `version`, and `updatedAt`. `/class` and `/planner` share it, so every device sees the same data. No accounts, OTP, or third-party cloud.
+- API (`/api/teacher-data`): `GET` returns `{ data, version, updatedAt }` (`data: null, version: 0` before the first save); `PUT` takes `{ baseVersion, data }`, sanitizes with `sanitizeAppData`, enforces ≤ 2MB, and bumps `version` only when `baseVersion` matches. A stale version returns `409` with the latest `{ data, version, updatedAt }`.
+- Client (`use-app-data.ts` + `teacher-data.ts`): loads on mount, applies `update(updater)` optimistically, debounces `PUT` (500ms), rebases queued updaters onto the server document on `409` and retries, surfaces save errors with retry, and refreshes from the server on focus/visibility change and every 20s when idle. A one-time migration uploads legacy `localStorage` data (`tarhino.mom-teacher.v1`) and removes the key.
+- Domain logic stays pure and unit-tested: `data.ts`, `holidays.ts`, `lesson-plan.ts`, `teacher-data.ts`.
 
 ## Teacher Library & Object Storage
 

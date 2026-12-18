@@ -9,18 +9,13 @@ Tarhino deploys as **two artifacts**:
 
 ## 1. Prepare Environment Variables
 
-Generate the login secrets on your machine:
-
-```bash
-bun run --filter @tarhino/web auth:hash "your-strong-password"
-```
-
-This prints `APP_PASSWORD_HASH` and `AUTH_SECRET`. Required runtime variables for `apps/web`:
+Set the shared login password as plain text in `APP_PASSWORD`. `AUTH_SECRET` (session cookie signing) is optional: when unset it is derived from `APP_PASSWORD`; set a random string to keep sessions valid across password changes. Required runtime variables for `apps/web`:
 
 | Variable                                    | Description                                                                                                    |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `APP_PASSWORD_HASH`                         | PBKDF2 hash of the shared login password (from `auth:hash`)                                                    |
-| `AUTH_SECRET`                               | Random secret used to sign session cookies                                                                     |
+| `APP_PASSWORD`                              | Shared login password (plain text; required)                                                                   |
+| `AUTH_SECRET`                               | Optional random secret used to sign session cookies (derived from `APP_PASSWORD` when unset)                   |
+| `APP_PASSWORD_HASH`                         | Optional legacy PBKDF2 hash (from `auth:hash`), used only when `APP_PASSWORD` is unset                         |
 | `DATABASE_URL`                              | PostgreSQL connection string (Hamravesh DBaaS or any Postgres 19)                                              |
 | `S3_ENDPOINT`                               | S3-compatible endpoint URL (e.g. Hamravesh Object Storage)                                                     |
 | `S3_REGION`                                 | Region used for SigV4 signing (default `us-east-1`; use the bucket's region)                                   |
@@ -36,13 +31,9 @@ This prints `APP_PASSWORD_HASH` and `AUTH_SECRET`. Required runtime variables fo
 
 ## 2. Database Schema
 
-Create the tables against the production database once (and after schema changes):
+The production image applies the Prisma schema automatically on every container start (`docker-entrypoint.sh` runs `prisma db push` before starting Next.js), so no manual step is needed after setting `DATABASE_URL`. The script retries up to 5 times while the database is starting and aborts the container if the schema cannot be applied.
 
-```bash
-DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DB?schema=public" bun run db:push
-```
-
-Tables created: `backups` (teacher panel snapshots) and `library_files` (library metadata).
+Tables managed: `teacher_data` (teacher panel document), `library_files` (library metadata), `system_settings`, and the legacy `backups` table (kept untouched). For local development you can still run `bun run db:push` manually.
 
 ## 3. Deploy `apps/web` on Hamravesh (Darkube)
 
@@ -51,8 +42,7 @@ Tables created: `backups` (teacher panel snapshots) and `library_files` (library
 3. Create a managed **PostgreSQL** database on Hamravesh and copy its connection string into `DATABASE_URL`.
 4. Create an **Object Storage** bucket, generate an Access Key / Secret Key, and set the `S3_*` variables (endpoint, region, bucket, keys, path-style as required by the console).
 5. Set the app port to `3000` (or match the injected `PORT`) and attach a custom domain with SSL.
-6. After the first deploy, open a shell/one-off job (or run locally) to apply `bun run db:push` with the production `DATABASE_URL`.
-7. Run `bun run --filter @tarhino/web auth:hash "<password>"` again if you rotate the password, then update `APP_PASSWORD_HASH`.
+6. To rotate the password, update `APP_PASSWORD` and restart the app. Existing sessions stay valid unless `AUTH_SECRET` also changes.
 
 Local Docker check:
 
@@ -71,6 +61,6 @@ The game client uses relative asset paths, so it works under the repository subp
 
 ## 5. Data Safety Notes
 
-- Teacher panel data is stored in the browser (`localStorage`) and automatically backed up to PostgreSQL via `/api/backup`; each device shows its sync code in **تنظیمات** and can restore on another device/browser by entering the code.
+- Teacher panel data is stored directly in PostgreSQL (`teacher_data`) via `/api/teacher-data`, shared across all devices and updated live; no manual backup/sync code is needed. On first load, any legacy `localStorage` data in the browser is migrated automatically once.
 - Library blobs live in object storage; metadata in PostgreSQL. Back up the bucket and database together.
 - Every page and API is protected by the password login. The game on GitHub Pages is intentionally public.

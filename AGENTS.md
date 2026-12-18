@@ -16,9 +16,9 @@ This file provides essential project rules, architecture boundaries, and workflo
   - `/planner` — «برنامه‌ریز معلم» (تقویم جلالی، برنامه‌ی هفتگی کلاس، طرح‌درس ۱۵ دقیقه‌ای)
   - `/library` — «کتابخانه معلم» (آپلود، پیش‌نمایش و دانلود ویدیو/PDF/فایل کلاس؛ فایل‌ها در S3)
   - `/` — وقتی وارد نشده باشی فرم ورود را نشان می‌دهد؛ ورود با یک رمز عبور مشترک (کوکی امضاشده‌ی HttpOnly) و همه‌ی بخش‌ها و APIها پشت `src/proxy.ts` محافظت می‌شوند (بدون ورود جداگانه برای هر بخش). اپ روی پورت `3000` اجرا می‌شود
-  - `/api/*` — Route Handlers (همگام‌سازی ابری داده‌ی معلم و API کتابخانه)
+  - `/api/*` — Route Handlers (داده‌ی معلم و API کتابخانه)
 - **Shahr Riyazi Game (`apps/shahre-riazi`):** Standalone React 19 SPA bundled by Bun (`src/client/`, built to `dist/client/`) and served by a Bun server (`src/server.ts`) on port `3002`; the built client is also directly deployable to any static host (GitHub Pages via `.github/workflows/deploy-game.yml`)
-- **Database (`packages/db`):** PostgreSQL 19 + Prisma `7.10.1` (`prisma.config.ts` + `@prisma/adapter-pg`) — stores `backups` (teacher panel snapshots) and `library_files` metadata
+- **Database (`packages/db`):** PostgreSQL 19 + Prisma `7.10.1` (`prisma.config.ts` + `@prisma/adapter-pg`) — stores `teacher_data` (teacher panel document) and `library_files` metadata
 - **Object Storage:** S3-compatible (e.g. Hamravesh Object Storage) for teacher library blobs, accessed with SigV4 presigned URLs (`apps/web/src/lib/s3.ts`); no `@aws-sdk` dependency
 - **Shared Contracts (`packages/shared`):** Shared TypeScript types and helpers
 - **Shared UI & Design System (`packages/ui`):** `@tarhino/ui` — IRANYekanX fonts, OKLCH design tokens (`globals.css`), shadcn/base-ui primitives, layout/feedback/Persian components, theme scripts, and the Tarhino `Logo`
@@ -64,15 +64,15 @@ Tarhino/
    - **Custom Font:** **IRANYekanX** lives in `packages/ui/fonts/iran-yekan-x/`. The Next app loads it via `next/font/local` (`--font-sans`). Do not substitute another Persian font.
    - **Theme & logo:** use `ThemeProvider`/`ThemeToggle` and the shared `<Logo />` component; do not reimplement theme or brand markup per app.
 5. **Auth & Security (`apps/web`):**
-   - Login is a single shared password stored only as a PBKDF2 hash in `APP_PASSWORD_HASH`; never hardcode or commit passwords or `AUTH_SECRET`. Generate both with `bun run --filter @tarhino/web auth:hash "<password>"`.
+   - Login is a single shared password set as plain text in `APP_PASSWORD` (preferred); `APP_PASSWORD_HASH` (PBKDF2, generated with `bun run --filter @tarhino/web auth:hash "<password>"`) remains supported as a legacy fallback. `AUTH_SECRET` signs session cookies and is derived from the password when unset. Never hardcode or commit passwords or secrets.
    - Sessions are HMAC-signed `HttpOnly` cookies (`lib/auth.ts`, Web Crypto only). `src/proxy.ts` (Next 16 proxy) protects every protected page and API route except `isPublicPath` entries (`/`, `/login`, `/api/auth/login`, PWA assets); unauthenticated pages redirect to the hub `/` which renders the login form. New public routes must be added there deliberately.
    - Public PWA files and fonts are served without auth; never expose user data there.
-6. **Offline-First «کلاس معلم» و «برنامه‌ریز معلم» (`apps/web/src/features/mom-teacher`):**
-   - Primary data lives in the browser (`localStorage` key `tarhino.mom-teacher.v1`) behind `storage.ts`; `/class` and `/planner` share it. No accounts, phone numbers/OTP, or third-party cloud services.
-   - Changes are automatically backed up to PostgreSQL via `/api/backup` keyed by a sync code (`tarhino.sync-code.v1`), debounced in `use-app-data.ts` and conflict-checked on load; sync runs automatically in the background (no settings UI).
+6. **«کلاس معلم» و «برنامه‌ریز معلم» (`apps/web/src/features/mom-teacher`):**
+   - PostgreSQL is the single source of truth: one JSON document in `teacher_data` (`id = 1`, `payload`, `version`), shared by `/class` and `/planner` and across all devices. No accounts, phone numbers/OTP, or third-party cloud services.
+   - `use-app-data.ts` loads via `GET /api/teacher-data`, applies changes optimistically, debounces `PUT /api/teacher-data` with `baseVersion`, rebases queued updaters on `409` conflicts, and refreshes on focus/visibility/polling. On first load, legacy `localStorage` data (`tarhino.mom-teacher.v1`) is migrated once and the key removed.
    - Keep the app's `src/app/print.css` for report-card and lesson-plan printing.
    - PWA assets and branding live in `apps/web/public/` (`manifest.webmanifest`, `sw.js`, `favicon.ico`, `icons/*`, installed name `Tarhino`). Do not add manifests, service workers, favicons, or PWA icons to other apps. The service worker must never cache `/api/*` or `/files/*` responses.
-   - Feature code lives under `src/features/`; domain helpers (`data.ts`, `holidays.ts`, `lesson-plan.ts`, `sync.ts`, `library-file.ts`, `lib/auth.ts`, `lib/s3.ts`) stay pure and unit-tested, and UI reuses the shared Jalali/Persian helpers from `@tarhino/ui/lib/*`.
+   - Feature code lives under `src/features/`; domain helpers (`data.ts`, `holidays.ts`, `lesson-plan.ts`, `teacher-data.ts`, `library-file.ts`, `lib/auth.ts`, `lib/s3.ts`) stay pure and unit-tested, and UI reuses the shared Jalali/Persian helpers from `@tarhino/ui/lib/*`.
 7. **Teacher Library (`apps/web/src/features/library`, `/library`):**
    - File metadata lives in PostgreSQL (`library_files`); blobs live in S3-compatible object storage. Browser uploads go directly to S3 with a short-lived presigned `PUT` URL (`/api/files/presign`), never through the Next.js server. When `S3_*` is unset in local dev, blobs are stored under `<repo>/data/library/<uuid>` with uploads to `/api/files/upload` and streaming from `/files/[id]`.
    - All object keys are generated server-side (`library/<uuid>`); never trust client-supplied keys or names (sanitize with `sanitizeName`).
