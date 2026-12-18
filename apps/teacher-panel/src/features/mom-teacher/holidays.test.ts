@@ -1,0 +1,110 @@
+import { describe, expect, it } from "bun:test";
+
+import { dayKey, parseDayKey } from "./data";
+import {
+  addDays,
+  findNextWorkingDay,
+  formatJalaliLong,
+  getHolidayInfo,
+  getLunarHolidaysForYear,
+  getWeekdayName,
+  isFriday,
+  isHoliday,
+} from "./holidays";
+
+describe("Jalali calendar helpers", () => {
+  it("maps weekdays starting from Saturday", () => {
+    expect(getWeekdayName({ year: 1405, month: 1, day: 1 })).toBe("شنبه");
+    expect(getWeekdayName({ year: 1405, month: 1, day: 7 })).toBe("جمعه");
+    expect(isFriday({ year: 1405, month: 1, day: 7 })).toBe(true);
+    expect(isFriday({ year: 1405, month: 1, day: 6 })).toBe(false);
+  });
+
+  it("adds days across month and year boundaries", () => {
+    expect(addDays({ year: 1404, month: 12, day: 29 }, 1)).toEqual({
+      year: 1405,
+      month: 1,
+      day: 1,
+    });
+    expect(addDays({ year: 1405, month: 1, day: 1 }, -1)).toEqual({
+      year: 1404,
+      month: 12,
+      day: 29,
+    });
+  });
+
+  it("formats long Jalali dates with Persian digits", () => {
+    expect(formatJalaliLong({ year: 1405, month: 9, day: 27 })).toBe("۲۷ آذر ۱۴۰۵");
+  });
+});
+
+describe("official holidays", () => {
+  it("knows fixed solar holidays", () => {
+    expect(getHolidayInfo({ year: 1405, month: 1, day: 1 })).toMatchObject({
+      kind: "official",
+      source: "solar",
+      label: "جشن نوروز",
+    });
+    expect(getHolidayInfo({ year: 1405, month: 1, day: 13 })?.label).toBe("روز طبیعت");
+    expect(getHolidayInfo({ year: 1405, month: 11, day: 22 })?.label).toBe("پیروزی انقلاب اسلامی");
+    expect(getHolidayInfo({ year: 1404, month: 12, day: 29 })?.label).toBe(
+      "روز ملی شدن صنعت نفت ایران",
+    );
+  });
+
+  it("marks Fridays as the weekly holiday", () => {
+    const friday = { year: 1405, month: 1, day: 7 };
+    expect(getHolidayInfo(friday)).toMatchObject({ kind: "friday", label: "جمعه" });
+    expect(isHoliday(friday)).toBe(true);
+    expect(getHolidayInfo({ year: 1405, month: 1, day: 8 })).toBeNull();
+  });
+
+  it("computes lunar holidays when the browser provides a Hijri calendar", () => {
+    const lunar = getLunarHolidaysForYear(1405);
+    if (lunar.size === 0) return;
+    let checked = false;
+    for (const [key, label] of lunar) {
+      const day = parseDayKey(key);
+      if (!day) continue;
+      const info = getHolidayInfo(day);
+      if (info?.source === "solar") continue;
+      expect(info).toMatchObject({ kind: "official", source: "lunar", label });
+      checked = true;
+      break;
+    }
+    expect(checked).toBe(true);
+  });
+
+  it("lets a sudden holiday override a regular day", () => {
+    const day = { year: 1405, month: 2, day: 10 };
+    const key = dayKey(day);
+    const custom = { [key]: { reason: "آلودگی هوا" } };
+    expect(getHolidayInfo(day, custom)).toMatchObject({
+      kind: "custom",
+      source: "custom",
+      label: "آلودگی هوا",
+    });
+    expect(isHoliday(day, custom)).toBe(true);
+    // Official holidays keep their official label even when a custom entry exists.
+    const nowruz = { year: 1405, month: 1, day: 1 };
+    expect(getHolidayInfo(nowruz, { [dayKey(nowruz)]: { reason: "x" } })?.kind).toBe("official");
+  });
+});
+
+describe("next working day", () => {
+  it("skips Fridays and custom holidays", () => {
+    const start = { year: 1405, month: 5, day: 10 };
+    const custom = {
+      "1405-05-11": { reason: "تعطیل" },
+      "1405-05-12": { reason: "تعطیل" },
+      "1405-05-13": { reason: "تعطیل" },
+      "1405-05-14": { reason: "تعطیل" },
+      "1405-05-15": { reason: "تعطیل" },
+      "1405-05-16": { reason: "تعطیل" },
+    };
+    const next = findNextWorkingDay(start, custom);
+    expect(next.month).toBe(5);
+    expect(next.day).toBeGreaterThan(16);
+    expect(isHoliday(next, custom)).toBe(false);
+  });
+});

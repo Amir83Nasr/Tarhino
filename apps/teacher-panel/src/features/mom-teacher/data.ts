@@ -1,0 +1,503 @@
+import { jalaliMonthLength, toJalaliParts } from "@tarhino/ui/lib/jalali";
+
+import {
+  type AppData,
+  ATTENDANCE_STATUSES,
+  type AttendanceStatus,
+  EVALUATION_LEVELS,
+  type EvaluationLevel,
+  type EvaluationRecord,
+  type JalaliDay,
+  type LessonPlan,
+  type PlannerTask,
+  type Profile,
+  type Student,
+  SUBJECTS,
+  TASK_CATEGORIES,
+  type TaskCategory,
+} from "./types";
+
+const pad2 = (value: number) => String(value).padStart(2, "0");
+
+export function createId(): string {
+  if (typeof globalThis.crypto?.randomUUID === "function") {
+    return globalThis.crypto.randomUUID();
+  }
+  return `id-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function normalizeName(raw: string): string {
+  return raw.replace(/\s+/g, " ").trim().slice(0, 80);
+}
+
+/** کلید پایدار روز جلالی؛ تاریخ میلادی نیست. */
+export function dayKey(day: JalaliDay): string {
+  return `${day.year}-${pad2(day.month)}-${pad2(day.day)}`;
+}
+
+export function parseDayKey(key: string): JalaliDay | null {
+  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(key);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (!Number.isInteger(year) || year < 1200 || year > 1600) return null;
+  if (!Number.isInteger(month) || month < 1 || month > 12) return null;
+  if (!Number.isInteger(day) || day < 1 || day > jalaliMonthLength(year, month)) return null;
+  return { year, month, day };
+}
+
+export function todayJalaliDay(): JalaliDay {
+  return toJalaliParts(new Date());
+}
+
+export function createEmptyData(): AppData {
+  return {
+    version: 1,
+    profile: { teacherName: "", className: "کلاس سوم", schoolName: "" },
+    students: [],
+    attendance: {},
+    evaluations: {},
+    tasks: [],
+    customHolidays: {},
+    lessonPlans: [],
+  };
+}
+
+// ── PROFILE ──────────────────────────────────────────────────────────────
+
+export function updateProfile(data: AppData, patch: Partial<Profile>): AppData {
+  return {
+    ...data,
+    profile: {
+      teacherName: patch.teacherName ?? data.profile.teacherName,
+      className: patch.className ?? data.profile.className,
+      schoolName: patch.schoolName ?? data.profile.schoolName,
+    },
+  };
+}
+
+// ── STUDENTS ─────────────────────────────────────────────────────────────
+
+export function addStudent(data: AppData, name: string): AppData {
+  const normalized = normalizeName(name);
+  if (!normalized) return data;
+  const student: Student = {
+    id: createId(),
+    name: normalized,
+    createdAt: new Date().toISOString(),
+  };
+  return { ...data, students: [...data.students, student] };
+}
+
+export function renameStudent(data: AppData, id: string, name: string): AppData {
+  const normalized = normalizeName(name);
+  if (!normalized) return data;
+  return {
+    ...data,
+    students: data.students.map((student) =>
+      student.id === id ? { ...student, name: normalized } : student,
+    ),
+  };
+}
+
+export function removeStudent(data: AppData, id: string): AppData {
+  const attendance: AppData["attendance"] = {};
+  for (const [key, record] of Object.entries(data.attendance)) {
+    const next = { ...record };
+    delete next[id];
+    if (Object.keys(next).length > 0) attendance[key] = next;
+  }
+  const evaluations = { ...data.evaluations };
+  delete evaluations[id];
+  return {
+    ...data,
+    students: data.students.filter((student) => student.id !== id),
+    attendance,
+    evaluations,
+  };
+}
+
+// ── ATTENDANCE ───────────────────────────────────────────────────────────
+
+export function setAttendance(
+  data: AppData,
+  key: string,
+  studentId: string,
+  status: AttendanceStatus | null,
+): AppData {
+  const record = { ...(data.attendance[key] ?? {}) };
+  if (status === null) {
+    delete record[studentId];
+  } else {
+    record[studentId] = status;
+  }
+  const attendance = { ...data.attendance };
+  if (Object.keys(record).length === 0) {
+    delete attendance[key];
+  } else {
+    attendance[key] = record;
+  }
+  return { ...data, attendance };
+}
+
+export function markAllPresent(data: AppData, key: string): AppData {
+  if (data.students.length === 0) return data;
+  const record: Record<string, AttendanceStatus> = {};
+  for (const student of data.students) {
+    record[student.id] = "present";
+  }
+  return { ...data, attendance: { ...data.attendance, [key]: record } };
+}
+
+export interface AttendanceSummary {
+  present: number;
+  absent: number;
+  late: number;
+  unmarked: number;
+  total: number;
+}
+
+export function getAttendanceSummary(data: AppData, key: string): AttendanceSummary {
+  const record = data.attendance[key] ?? {};
+  const summary: AttendanceSummary = {
+    present: 0,
+    absent: 0,
+    late: 0,
+    unmarked: 0,
+    total: data.students.length,
+  };
+  for (const student of data.students) {
+    const status = record[student.id];
+    if (status === "present") summary.present += 1;
+    else if (status === "absent") summary.absent += 1;
+    else if (status === "late") summary.late += 1;
+    else summary.unmarked += 1;
+  }
+  return summary;
+}
+
+export interface AttendanceTotals {
+  present: number;
+  absent: number;
+  late: number;
+}
+
+export function getStudentAttendanceTotals(data: AppData, studentId: string): AttendanceTotals {
+  const totals: AttendanceTotals = { present: 0, absent: 0, late: 0 };
+  for (const record of Object.values(data.attendance)) {
+    const status = record[studentId];
+    if (status === "present") totals.present += 1;
+    else if (status === "absent") totals.absent += 1;
+    else if (status === "late") totals.late += 1;
+  }
+  return totals;
+}
+
+// ── DESCRIPTIVE EVALUATION ───────────────────────────────────────────────
+
+function writeEvaluation(
+  data: AppData,
+  studentId: string,
+  subjectId: string,
+  update: (current: EvaluationRecord) => EvaluationRecord,
+): AppData {
+  if (!data.students.some((student) => student.id === studentId)) return data;
+  const studentRecord = { ...(data.evaluations[studentId] ?? {}) };
+  const current = studentRecord[subjectId] ?? { level: null, note: "", updatedAt: "" };
+  const next = update(current);
+  if (next.level === null && next.note.trim() === "") {
+    delete studentRecord[subjectId];
+  } else {
+    studentRecord[subjectId] = {
+      ...next,
+      note: next.note.trim(),
+      updatedAt: new Date().toISOString(),
+    };
+  }
+  const evaluations = { ...data.evaluations };
+  if (Object.keys(studentRecord).length === 0) {
+    delete evaluations[studentId];
+  } else {
+    evaluations[studentId] = studentRecord;
+  }
+  return { ...data, evaluations };
+}
+
+export function setEvaluationLevel(
+  data: AppData,
+  studentId: string,
+  subjectId: string,
+  level: EvaluationLevel | null,
+): AppData {
+  return writeEvaluation(data, studentId, subjectId, (current) => ({ ...current, level }));
+}
+
+export function setEvaluationNote(
+  data: AppData,
+  studentId: string,
+  subjectId: string,
+  note: string,
+): AppData {
+  return writeEvaluation(data, studentId, subjectId, (current) => ({
+    ...current,
+    note: note.slice(0, 400),
+  }));
+}
+
+export function getEvaluation(
+  data: AppData,
+  studentId: string,
+  subjectId: string,
+): EvaluationRecord | undefined {
+  return data.evaluations[studentId]?.[subjectId];
+}
+
+export function getEvaluationProgress(
+  data: AppData,
+  studentId: string,
+): { rated: number; total: number } {
+  const record = data.evaluations[studentId] ?? {};
+  const rated = SUBJECTS.filter((subject) => Boolean(record[subject.id]?.level)).length;
+  return { rated, total: SUBJECTS.length };
+}
+
+// ── PLANNER ──────────────────────────────────────────────────────────────
+
+export interface AddTaskInput {
+  title: string;
+  day: string;
+  category: TaskCategory;
+  time?: string;
+}
+
+export function addTask(data: AppData, input: AddTaskInput): AppData {
+  const title = input.title.replace(/\s+/g, " ").trim().slice(0, 120);
+  if (!title) return data;
+  if (!parseDayKey(input.day)) return data;
+  const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(input.time ?? "") ? (input.time ?? "") : "";
+  const task: PlannerTask = {
+    id: createId(),
+    title,
+    day: input.day,
+    category: input.category,
+    time,
+    done: false,
+    createdAt: new Date().toISOString(),
+  };
+  return { ...data, tasks: [...data.tasks, task] };
+}
+
+export function toggleTask(data: AppData, id: string): AppData {
+  return {
+    ...data,
+    tasks: data.tasks.map((task) => (task.id === id ? { ...task, done: !task.done } : task)),
+  };
+}
+
+export function removeTask(data: AppData, id: string): AppData {
+  return { ...data, tasks: data.tasks.filter((task) => task.id !== id) };
+}
+
+export function tasksForDay(data: AppData, key: string): PlannerTask[] {
+  return data.tasks
+    .filter((task) => task.day === key)
+    .slice()
+    .sort((a, b) => {
+      const timeA = a.time || "99:99";
+      const timeB = b.time || "99:99";
+      return timeA.localeCompare(timeB) || a.createdAt.localeCompare(b.createdAt);
+    });
+}
+
+/** همهٔ کارهای یک روز را به روز دیگری منتقل می‌کند (برای تعطیلی ناگهانی). */
+export function moveTasksToDay(data: AppData, fromKey: string, toKey: string): AppData {
+  if (fromKey === toKey || !parseDayKey(toKey)) return data;
+  let changed = false;
+  const tasks = data.tasks.map((task) => {
+    if (task.day !== fromKey) return task;
+    changed = true;
+    return { ...task, day: toKey };
+  });
+  return changed ? { ...data, tasks } : data;
+}
+
+export function markCustomHoliday(data: AppData, key: string, reason: string): AppData {
+  if (!parseDayKey(key)) return data;
+  const label = reason.replace(/\s+/g, " ").trim().slice(0, 80) || "تعطیلی ناگهانی";
+  return { ...data, customHolidays: { ...data.customHolidays, [key]: { reason: label } } };
+}
+
+export function unmarkCustomHoliday(data: AppData, key: string): AppData {
+  if (!(key in data.customHolidays)) return data;
+  const customHolidays = { ...data.customHolidays };
+  delete customHolidays[key];
+  return { ...data, customHolidays };
+}
+
+// ── LESSON PLANS ─────────────────────────────────────────────────────────
+
+export function saveLessonPlan(data: AppData, plan: LessonPlan): AppData {
+  const exists = data.lessonPlans.some((item) => item.id === plan.id);
+  const saved: LessonPlan = { ...plan, updatedAt: new Date().toISOString() };
+  return {
+    ...data,
+    lessonPlans: exists
+      ? data.lessonPlans.map((item) => (item.id === plan.id ? saved : item))
+      : [saved, ...data.lessonPlans],
+  };
+}
+
+export function removeLessonPlan(data: AppData, id: string): AppData {
+  return { ...data, lessonPlans: data.lessonPlans.filter((plan) => plan.id !== id) };
+}
+
+// ── PERSISTENCE SAFETY ───────────────────────────────────────────────────
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function asString(value: unknown, fallback = ""): string {
+  return typeof value === "string" ? value : fallback;
+}
+
+function asId(value: unknown): string {
+  return typeof value === "string" && value.trim() ? value.trim() : createId();
+}
+
+function isSubjectId(value: unknown): value is LessonPlan["subjectId"] {
+  return SUBJECTS.some((subject) => subject.id === value);
+}
+
+/** داده‌های ذخیره‌شده یا فایل پشتیبان را به شکل معتبر و امن برمی‌گرداند. */
+export function sanitizeAppData(value: unknown): AppData {
+  const empty = createEmptyData();
+  if (!isRecord(value)) return empty;
+
+  const rawProfile = isRecord(value.profile) ? value.profile : {};
+  const profile: Profile = {
+    teacherName: asString(rawProfile.teacherName),
+    className: asString(rawProfile.className, empty.profile.className) || empty.profile.className,
+    schoolName: asString(rawProfile.schoolName),
+  };
+
+  const students: Student[] = [];
+  if (Array.isArray(value.students)) {
+    for (const entry of value.students) {
+      if (!isRecord(entry)) continue;
+      const name = normalizeName(asString(entry.name));
+      if (!name) continue;
+      students.push({
+        id: asId(entry.id),
+        name,
+        createdAt: asString(entry.createdAt, new Date().toISOString()),
+      });
+    }
+  }
+
+  const attendance: AppData["attendance"] = {};
+  if (isRecord(value.attendance)) {
+    for (const [key, record] of Object.entries(value.attendance)) {
+      if (!parseDayKey(key) || !isRecord(record)) continue;
+      const clean: Record<string, AttendanceStatus> = {};
+      for (const [studentId, status] of Object.entries(record)) {
+        if (ATTENDANCE_STATUSES.some((item) => item.id === status)) {
+          clean[studentId] = status as AttendanceStatus;
+        }
+      }
+      if (Object.keys(clean).length > 0) attendance[key] = clean;
+    }
+  }
+
+  const evaluations: AppData["evaluations"] = {};
+  if (isRecord(value.evaluations)) {
+    for (const [studentId, subjects] of Object.entries(value.evaluations)) {
+      if (!isRecord(subjects)) continue;
+      const clean: Record<string, EvaluationRecord> = {};
+      for (const [subjectId, record] of Object.entries(subjects)) {
+        if (!isRecord(record)) continue;
+        const level = EVALUATION_LEVELS.some((item) => item.id === record.level)
+          ? (record.level as EvaluationLevel)
+          : null;
+        const note = asString(record.note);
+        if (level === null && note.trim() === "") continue;
+        clean[subjectId] = {
+          level,
+          note,
+          updatedAt: asString(record.updatedAt, new Date().toISOString()),
+        };
+      }
+      if (Object.keys(clean).length > 0) evaluations[studentId] = clean;
+    }
+  }
+
+  const tasks: PlannerTask[] = [];
+  if (Array.isArray(value.tasks)) {
+    for (const entry of value.tasks) {
+      if (!isRecord(entry)) continue;
+      const title = asString(entry.title).trim();
+      const day = asString(entry.day);
+      if (!title || !parseDayKey(day)) continue;
+      const category = TASK_CATEGORIES.some((item) => item.id === entry.category)
+        ? (entry.category as TaskCategory)
+        : "class";
+      const time = asString(entry.time);
+      tasks.push({
+        id: asId(entry.id),
+        title,
+        day,
+        category,
+        time: /^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : "",
+        done: entry.done === true,
+        createdAt: asString(entry.createdAt, new Date().toISOString()),
+      });
+    }
+  }
+
+  const customHolidays: AppData["customHolidays"] = {};
+  if (isRecord(value.customHolidays)) {
+    for (const [key, entry] of Object.entries(value.customHolidays)) {
+      if (!parseDayKey(key)) continue;
+      const reason = isRecord(entry) ? asString(entry.reason) : asString(entry);
+      customHolidays[key] = { reason: reason.trim() || "تعطیلی ناگهانی" };
+    }
+  }
+
+  const lessonPlans: LessonPlan[] = [];
+  if (Array.isArray(value.lessonPlans)) {
+    for (const entry of value.lessonPlans) {
+      if (!isRecord(entry) || !isSubjectId(entry.subjectId)) continue;
+      const topic = asString(entry.topic).trim();
+      if (!topic) continue;
+      const duration = Number(entry.durationMinutes);
+      lessonPlans.push({
+        id: asId(entry.id),
+        subjectId: entry.subjectId,
+        topic,
+        durationMinutes:
+          Number.isFinite(duration) && duration >= 5 && duration <= 120 ? Math.round(duration) : 15,
+        objectives: asString(entry.objectives),
+        materials: asString(entry.materials),
+        opening: asString(entry.opening),
+        presentation: asString(entry.presentation),
+        activity: asString(entry.activity),
+        closing: asString(entry.closing),
+        assessment: asString(entry.assessment),
+        createdAt: asString(entry.createdAt, new Date().toISOString()),
+        updatedAt: asString(entry.updatedAt, new Date().toISOString()),
+      });
+    }
+  }
+
+  return {
+    version: 1,
+    profile,
+    students,
+    attendance,
+    evaluations,
+    tasks,
+    customHolidays,
+    lessonPlans,
+  };
+}
