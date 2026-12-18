@@ -73,7 +73,9 @@ describe("library handler", () => {
     expect(html).toContain('id="summary-size"');
     expect(html).toContain('aria-modal="true"');
     expect(html).not.toContain("<select");
-    expect(html).not.toContain("preview-dialog");
+    expect(html).toContain('id="sheet-open"');
+    expect(html).toContain('id="preview-dialog"');
+    expect(html).toContain('id="preview-close"');
     expect(html).toContain('href="/styles.css"');
     expect(html).toContain('src="/app.js"');
 

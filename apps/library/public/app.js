@@ -53,9 +53,20 @@ const sheetTitle = document.getElementById("sheet-title");
 const sheetKind = document.getElementById("sheet-kind");
 const sheetSize = document.getElementById("sheet-size");
 const sheetDate = document.getElementById("sheet-date");
+const sheetOpen = document.getElementById("sheet-open");
+const sheetNoPreview = document.getElementById("sheet-no-preview");
 const sheetDownload = document.getElementById("sheet-download");
 const sheetRename = document.getElementById("sheet-rename");
 const sheetDelete = document.getElementById("sheet-delete");
+
+const previewBackdrop = document.getElementById("preview-backdrop");
+const previewDialog = document.getElementById("preview-dialog");
+const previewTitle = document.getElementById("preview-title");
+const previewMeta = document.getElementById("preview-meta");
+const previewClose = document.getElementById("preview-close");
+const previewBody = document.getElementById("preview-body");
+const previewFooter = document.getElementById("preview-footer");
+const previewNewTab = document.getElementById("preview-newtab");
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -209,6 +220,9 @@ function openFileSheet(file) {
   sheetSize.textContent = formatSize(file.size);
   sheetDate.textContent = formatDate(file.createdAt);
   sheetDownload.href = `${fileUrl(file.id)}?download=1`;
+  const canPreview = previewType(file) !== null;
+  sheetOpen.hidden = !canPreview;
+  sheetNoPreview.classList.toggle("hidden", canPreview);
   sheetBackdrop.classList.remove("hidden");
   fileSheet.classList.remove("hidden");
   fileSheet.classList.add("flex");
@@ -216,12 +230,134 @@ function openFileSheet(file) {
 }
 
 function closeFileSheet() {
+  closePreview();
   activeFile = null;
   sheetBackdrop.classList.add("hidden");
   fileSheet.classList.add("hidden");
   fileSheet.classList.remove("flex");
   if (lastFocused && lastFocused.isConnected) lastFocused.focus();
   lastFocused = null;
+}
+
+// ── IN-PAGE PREVIEW ─────────────────────────────────────────────────────
+
+const EXTENSION_PREVIEW = {
+  mp4: "video",
+  m4v: "video",
+  webm: "video",
+  mov: "video",
+  mkv: "video",
+  avi: "video",
+  mp3: "audio",
+  m4a: "audio",
+  aac: "audio",
+  wav: "audio",
+  ogg: "audio",
+  oga: "audio",
+  opus: "audio",
+  flac: "audio",
+  pdf: "pdf",
+  png: "image",
+  jpg: "image",
+  jpeg: "image",
+  gif: "image",
+  webp: "image",
+  bmp: "image",
+  svg: "image",
+};
+
+function previewType(file) {
+  const mime = (file.mime || "").toLowerCase();
+  if (mime.startsWith("video/")) return "video";
+  if (mime.startsWith("audio/")) return "audio";
+  if (mime === "application/pdf") return "pdf";
+  if (mime.startsWith("image/")) return "image";
+  if (["video", "audio", "pdf", "image"].includes(file.kind)) return file.kind;
+  const ext = splitExtension(file.name).ext.slice(1).toLowerCase();
+  return EXTENSION_PREVIEW[ext] ?? null;
+}
+
+let previewReturnFocus = null;
+
+function buildPreviewBody(type, file) {
+  const url = fileUrl(file.id);
+  previewBody.replaceChildren();
+
+  if (type === "video") {
+    const video = document.createElement("video");
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = "metadata";
+    video.src = url;
+    video.className = "max-h-full max-w-full";
+    video.setAttribute("aria-label", file.name);
+    previewBody.append(video);
+    return;
+  }
+
+  if (type === "audio") {
+    const wrap = el("div", "flex w-full max-w-md flex-col items-center gap-4 px-5 text-center");
+    const label = el("p", "text-sm font-medium text-white", displayName(file.name));
+    label.dir = "auto";
+    const audio = document.createElement("audio");
+    audio.controls = true;
+    audio.autoplay = true;
+    audio.preload = "metadata";
+    audio.src = url;
+    audio.className = "w-full";
+    audio.setAttribute("aria-label", file.name);
+    wrap.append(label, audio);
+    previewBody.append(wrap);
+    return;
+  }
+
+  if (type === "image") {
+    const img = document.createElement("img");
+    img.src = url;
+    img.alt = file.name;
+    img.className = "max-h-full max-w-full object-contain";
+    previewBody.append(img);
+    return;
+  }
+
+  if (type === "pdf") {
+    const frame = document.createElement("iframe");
+    frame.src = `${url}#view=FitH`;
+    frame.title = file.name;
+    frame.className = "h-full w-full border-0 bg-white";
+    previewBody.append(frame);
+  }
+}
+
+function openPreview(file) {
+  const type = previewType(file);
+  if (!type) return;
+  previewReturnFocus =
+    document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  previewTitle.textContent = displayName(file.name);
+  previewTitle.title = file.name;
+  previewMeta.textContent = `${KIND_LABELS[type] ?? ""} · ${formatSize(file.size)}`;
+  previewNewTab.href = fileUrl(file.id);
+  previewFooter.classList.toggle("hidden", type !== "pdf");
+  previewFooter.classList.toggle("flex", type === "pdf");
+  buildPreviewBody(type, file);
+  previewBackdrop.classList.remove("hidden");
+  previewDialog.classList.remove("hidden");
+  previewDialog.classList.add("flex");
+  previewClose.focus();
+}
+
+function closePreview() {
+  if (previewDialog.classList.contains("hidden")) return;
+  for (const media of previewBody.querySelectorAll("video, audio")) {
+    media.pause();
+  }
+  previewBody.replaceChildren();
+  previewBackdrop.classList.add("hidden");
+  previewDialog.classList.add("hidden");
+  previewDialog.classList.remove("flex");
+  if (previewReturnFocus && previewReturnFocus.isConnected) previewReturnFocus.focus();
+  previewReturnFocus = null;
 }
 
 async function renameFile(file) {
@@ -313,6 +449,11 @@ function renderFileCard(file) {
 }
 
 sheetBackdrop.addEventListener("click", closeFileSheet);
+sheetOpen.addEventListener("click", () => {
+  if (activeFile) openPreview(activeFile);
+});
+previewBackdrop.addEventListener("click", closePreview);
+previewClose.addEventListener("click", closePreview);
 sheetRename.addEventListener("click", () => {
   if (activeFile) void renameFile(activeFile);
 });
@@ -320,7 +461,10 @@ sheetDelete.addEventListener("click", () => {
   if (activeFile) void deleteFile(activeFile);
 });
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !fileSheet.classList.contains("hidden")) {
+  if (event.key !== "Escape") return;
+  if (!previewDialog.classList.contains("hidden")) {
+    closePreview();
+  } else if (!fileSheet.classList.contains("hidden")) {
     closeFileSheet();
   }
 });

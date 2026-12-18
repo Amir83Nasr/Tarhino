@@ -1,7 +1,7 @@
 import { buttonVariants } from "@tarhino/ui/primitives/button";
 import { Card, CardContent } from "@tarhino/ui/primitives/card";
 import { THEME_BOOTSTRAP_SCRIPT } from "@tarhino/ui/theme";
-import { Check, ChevronDown, FolderOpen, Upload } from "lucide-react";
+import { Check, ChevronDown, FolderOpen, Upload, X } from "lucide-react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const KIND_OPTIONS = [
@@ -239,6 +239,53 @@ function LibraryDocument() {
           </div>
         </div>
 
+        <div id="preview-backdrop" className="fixed inset-0 z-60 hidden bg-black/70" />
+        <div
+          id="preview-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="preview-title"
+          tabIndex={-1}
+          className="bg-background text-foreground border-border fixed inset-0 z-70 hidden flex-col outline-none sm:inset-3 sm:mx-auto sm:max-w-5xl sm:rounded-3xl sm:border"
+        >
+          <div className="border-border flex shrink-0 items-center justify-between gap-3 border-b px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3 sm:pt-3">
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <h2 id="preview-title" dir="auto" className="truncate text-sm font-bold" />
+              <p id="preview-meta" className="text-muted-foreground truncate text-xs" />
+            </div>
+            <button
+              type="button"
+              id="preview-close"
+              aria-label="بستن پیش‌نمایش"
+              className={buttonVariants({
+                variant: "ghost",
+                size: "icon",
+                className: "size-11 shrink-0 sm:size-9",
+              })}
+            >
+              <X className="size-5" aria-hidden="true" />
+            </button>
+          </div>
+          <div
+            id="preview-body"
+            className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-black"
+          />
+          <div
+            id="preview-footer"
+            className="border-border hidden shrink-0 items-center justify-between gap-3 border-t px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3"
+          >
+            <a
+              id="preview-newtab"
+              href="#"
+              target="_blank"
+              rel="noopener"
+              className={buttonVariants({ variant: "outline", size: "default" })}
+            >
+              باز کردن در زبانهٔ جدید
+            </a>
+          </div>
+        </div>
+
         <div id="sheet-backdrop" className="fixed inset-0 z-40 hidden bg-black/50" />
         <div
           id="file-sheet"
@@ -266,6 +313,16 @@ function LibraryDocument() {
             </div>
           </div>
           <div className="flex flex-col gap-2">
+            <button
+              type="button"
+              id="sheet-open"
+              className={buttonVariants({ size: "default", className: "w-full" })}
+            >
+              باز کردن فایل
+            </button>
+            <p id="sheet-no-preview" className="text-muted-foreground hidden text-xs leading-6">
+              پیش‌نمایش این نوع فایل در مرورگر ممکن نیست؛ برای مشاهده آن را دانلود کن.
+            </p>
             <a
               id="sheet-download"
               href="#"
