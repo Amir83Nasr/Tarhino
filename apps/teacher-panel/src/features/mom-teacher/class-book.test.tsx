@@ -29,3 +29,18 @@ describe("ClassPanel students view", () => {
     expect(html).toContain(">۳<");
   });
 });
+
+describe("ClassPanel attendance view", () => {
+  it("renders the floating weekly print button and a weekly attendance sheet", () => {
+    let data = createEmptyData();
+    data = addStudent(data, "شهریار", "فدایی");
+
+    const html = renderToStaticMarkup(
+      <ClassPanel view="attendance" data={data} update={() => {}} />,
+    );
+
+    expect(html).toContain('aria-label="چاپ لیست حضور و غیاب هفته‌ی اخیر"');
+    expect(html).toContain("لیست حضور و غیاب هفتگی");
+    expect(html).toContain("نام دانش‌آموز");
+  });
+});

@@ -4,7 +4,7 @@
 
 ## اجرا در مونوریپو
 
-از ریشهٔ پروژه:
+از ریشه‌ی پروژه:
 
 ```bash
 bun run dev:game
@@ -20,7 +20,7 @@ bun run --filter @tarhino/shahre-riazi build
 bun run --filter @tarhino/shahre-riazi start
 ```
 
-فایل‌های استاتیک بازی در `public/` قرار دارند و می‌توان آن‌ها را مستقیم در هر هاست استاتیک (مثل GitHub Pages) هم منتشر کرد. نسخهٔ آنلاین فعلی:
+فایل‌های استاتیک بازی در `public/` قرار دارند و می‌توان آن‌ها را مستقیم در هر هاست استاتیک (مثل GitHub Pages) هم منتشر کرد. نسخه‌ی آنلاین فعلی:
 <https://naji78nasrollahi.github.io/shahre-riazi/>
 
 ## ساختار
@@ -29,7 +29,7 @@ bun run --filter @tarhino/shahre-riazi start
 - `public/world.html` — شهر ریاضی
 - `public/assets/css/` — استایل‌ها
 - `public/assets/js/` — منطق بازی، صدا و شخصیت‌ها
-- `public/assets/audio/` — آهنگ پس‌زمینهٔ بازی
+- `public/assets/audio/` — آهنگ پس‌زمینه‌ی بازی
 - `src/server.ts` — سرور استاتیک Bun با پشتیبانی از درخواست‌های Range برای صدا
 
 ## اعتبارها

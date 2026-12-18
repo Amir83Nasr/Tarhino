@@ -49,9 +49,11 @@ import {
   todayJalaliDay,
 } from "./data";
 import {
+  addDays,
   formatJalaliLong,
   getHolidayInfo,
   getWeekdayName,
+  isWeekendDay,
   nearestSchoolDay,
   stepSchoolDay,
 } from "./holidays";
@@ -220,7 +222,7 @@ function StudentsPanel({ data, update }: ClassBookProps) {
         size="icon"
         aria-label="افزودن دانش‌آموز"
         onClick={() => setAddOpen(true)}
-        className="fixed end-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 size-14 rounded-full shadow-lg md:end-6 md:bottom-6 print:hidden"
+        className="fixed inset-e-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 size-14 rounded-full shadow-lg md:inset-e-6 md:bottom-6 print:hidden"
       >
         <Plus className="size-6" aria-hidden="true" />
       </Button>
@@ -446,146 +448,261 @@ function AttendancePanel({ data, update }: ClassBookProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card className="gap-0 p-0">
-        <CardContent className="flex flex-col gap-4 p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1">
+      <div className="flex flex-col gap-4 print:hidden">
+        <Card className="gap-0 p-0">
+          <CardContent className="flex flex-col gap-4 p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label="روز قبل"
+                  onClick={() => shiftDay(-1)}
+                >
+                  <ChevronRight className="size-4" aria-hidden="true" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label="روز بعد"
+                  onClick={() => shiftDay(1)}
+                >
+                  <ChevronLeft className="size-4" aria-hidden="true" />
+                </Button>
+              </div>
+              <div className="min-w-0 text-center">
+                <p className="text-sm font-bold">{formatJalaliLong(day)}</p>
+                <p className="text-muted-foreground text-xs">{getWeekdayName(day)}</p>
+              </div>
               <Button
                 type="button"
                 variant="outline"
-                size="icon"
-                aria-label="روز قبل"
-                onClick={() => shiftDay(-1)}
+                size="sm"
+                disabled={selectedKey === todayKey}
+                onClick={() => setSelectedKey(todayKey)}
               >
-                <ChevronRight className="size-4" aria-hidden="true" />
+                امروز
               </Button>
+            </div>
+
+            {holiday ? (
+              <div
+                className={cn(
+                  "flex flex-col gap-1 rounded-2xl border px-3 py-2.5 text-xs leading-6",
+                  holiday.kind === "official" &&
+                    "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300",
+                  holiday.kind === "custom" &&
+                    "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+                  holiday.kind === "friday" && "bg-muted text-muted-foreground border-border",
+                )}
+              >
+                <p className="font-medium">
+                  {holiday.kind === "official"
+                    ? `تعطیل رسمی: ${holiday.label}`
+                    : holiday.kind === "custom"
+                      ? `تعطیلی ناگهانی: ${holiday.label}`
+                      : "جمعه؛ تعطیل هفتگی"}
+                </p>
+                <p>اگر کلاس برگزار شد، می‌توانی حضور و غیاب همین روز را ثبت کنی.</p>
+              </div>
+            ) : null}
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <Badge variant="success">حاضر {toPersianDigits(summary.present)}</Badge>
+                <Badge variant="destructive">غایب {toPersianDigits(summary.absent)}</Badge>
+                <Badge variant="outline">ثبت‌نشده {toPersianDigits(summary.unmarked)}</Badge>
+              </div>
               <Button
                 type="button"
                 variant="outline"
-                size="icon"
-                aria-label="روز بعد"
-                onClick={() => shiftDay(1)}
+                size="sm"
+                disabled={data.students.length === 0 || summary.unmarked === 0}
+                onClick={() => {
+                  update((current) => markAllPresent(current, selectedKey));
+                  toast.success("حضور همه‌ی دانش‌آموزان برای این روز ثبت شد.");
+                }}
               >
-                <ChevronLeft className="size-4" aria-hidden="true" />
+                همه حاضر
               </Button>
             </div>
-            <div className="min-w-0 text-center">
-              <p className="text-sm font-bold">{formatJalaliLong(day)}</p>
-              <p className="text-muted-foreground text-xs">{getWeekdayName(day)}</p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={selectedKey === todayKey}
-              onClick={() => setSelectedKey(todayKey)}
-            >
-              امروز
-            </Button>
+          </CardContent>
+        </Card>
+
+        {data.students.length === 0 ? (
+          <EmptyState
+            icon={<UserPlus className="size-7" aria-hidden="true" />}
+            title="فهرست دانش‌آموزان خالی است"
+            hint="ابتدا در بخش «دانش‌آموزان» نام بچه‌های کلاس را اضافه کن."
+          />
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            {sortStudents(data.students).map((student, index) => {
+              const fullName = getStudentFullName(student);
+              const status = data.attendance[selectedKey]?.[student.id] ?? null;
+              return (
+                <Card key={student.id} size="sm" className="gap-0 p-0">
+                  <CardContent className="flex items-center gap-2 px-3 py-2 sm:gap-3 sm:px-3.5 sm:py-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="bg-secondary text-secondary-foreground flex size-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold tabular-nums"
+                    >
+                      {toPersianDigits(index + 1)}
+                    </span>
+                    <p className="min-w-0 flex-1 truncate text-sm font-semibold">{fullName}</p>
+                    <div className="grid shrink-0 grid-cols-2 gap-1">
+                      {ATTENDANCE_STATUSES.map((info) => {
+                        const active = status === info.id;
+                        return (
+                          <button
+                            key={info.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() =>
+                              update((current) =>
+                                setAttendance(
+                                  current,
+                                  selectedKey,
+                                  student.id,
+                                  active ? null : info.id,
+                                ),
+                              )
+                            }
+                            className={cn(
+                              "focus-visible:ring-ring/50 h-10 w-16 rounded-xl border text-xs font-medium transition-colors outline-none focus-visible:ring-3 sm:h-8 sm:w-16",
+                              active
+                                ? ATTENDANCE_ACTIVE[info.id]
+                                : "border-border bg-background text-muted-foreground hover:bg-muted",
+                            )}
+                          >
+                            {info.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
+        )}
+      </div>
 
-          {holiday ? (
-            <div
-              className={cn(
-                "flex flex-col gap-1 rounded-2xl border px-3 py-2.5 text-xs leading-6",
-                holiday.kind === "official" &&
-                  "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300",
-                holiday.kind === "custom" &&
-                  "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-                holiday.kind === "friday" && "bg-muted text-muted-foreground border-border",
-              )}
-            >
-              <p className="font-medium">
-                {holiday.kind === "official"
-                  ? `تعطیل رسمی: ${holiday.label}`
-                  : holiday.kind === "custom"
-                    ? `تعطیلی ناگهانی: ${holiday.label}`
-                    : "جمعه؛ تعطیل هفتگی"}
-              </p>
-              <p>اگر کلاس برگزار شد، می‌توانی حضور و غیاب همین روز را ثبت کنی.</p>
-            </div>
-          ) : null}
+      {data.students.length > 0 ? (
+        <Button
+          type="button"
+          size="icon"
+          aria-label="چاپ لیست حضور و غیاب هفته‌ی اخیر"
+          onClick={() => window.print()}
+          className="fixed inset-e-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 size-14 rounded-full shadow-lg md:inset-e-6 md:bottom-6 print:hidden"
+        >
+          <Printer className="size-6" aria-hidden="true" />
+        </Button>
+      ) : null}
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5 text-xs">
-              <Badge variant="success">حاضر {toPersianDigits(summary.present)}</Badge>
-              <Badge variant="destructive">غایب {toPersianDigits(summary.absent)}</Badge>
-              <Badge variant="outline">ثبت‌نشده {toPersianDigits(summary.unmarked)}</Badge>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={data.students.length === 0 || summary.unmarked === 0}
-              onClick={() => {
-                update((current) => markAllPresent(current, selectedKey));
-                toast.success("حضور همه‌ی دانش‌آموزان برای این روز ثبت شد.");
-              }}
-            >
-              همه حاضر
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {data.students.length === 0 ? (
-        <EmptyState
-          icon={<UserPlus className="size-7" aria-hidden="true" />}
-          title="فهرست دانش‌آموزان خالی است"
-          hint="ابتدا در بخش «دانش‌آموزان» نام بچه‌های کلاس را اضافه کن."
-        />
-      ) : (
-        <div className="flex flex-col gap-1.5">
-          {sortStudents(data.students).map((student, index) => {
-            const fullName = getStudentFullName(student);
-            const status = data.attendance[selectedKey]?.[student.id] ?? null;
-            return (
-              <Card key={student.id} size="sm" className="gap-0 p-0">
-                <CardContent className="flex items-center gap-2 px-3 py-2 sm:gap-3 sm:px-3.5 sm:py-2.5">
-                  <span
-                    aria-hidden="true"
-                    className="bg-secondary text-secondary-foreground flex size-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold tabular-nums"
-                  >
-                    {toPersianDigits(index + 1)}
-                  </span>
-                  <p className="min-w-0 flex-1 truncate text-sm font-semibold">{fullName}</p>
-                  <div className="grid shrink-0 grid-cols-2 gap-1">
-                    {ATTENDANCE_STATUSES.map((info) => {
-                      const active = status === info.id;
-                      return (
-                        <button
-                          key={info.id}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() =>
-                            update((current) =>
-                              setAttendance(
-                                current,
-                                selectedKey,
-                                student.id,
-                                active ? null : info.id,
-                              ),
-                            )
-                          }
-                          className={cn(
-                            "focus-visible:ring-ring/50 h-10 w-16 rounded-xl border text-xs font-medium transition-colors outline-none focus-visible:ring-3 sm:h-8 sm:w-16",
-                            active
-                              ? ATTENDANCE_ACTIVE[info.id]
-                              : "border-border bg-background text-muted-foreground hover:bg-muted",
-                          )}
-                        >
-                          {info.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      )}
+      <WeeklyAttendanceSheet data={data} />
     </div>
+  );
+}
+
+function WeeklyAttendanceSheet({ data }: { data: AppData }) {
+  const today = todayJalaliDay();
+  const days = Array.from({ length: 7 }, (_, index) => addDays(today, index - 6)).filter(
+    (day) => !isWeekendDay(day),
+  );
+  const students = sortStudents(data.students);
+  const firstDay = days[0];
+  const lastDay = days[days.length - 1];
+
+  return (
+    <article className="bg-card text-card-foreground mx-auto hidden w-full max-w-2xl flex-col gap-4 rounded-2xl border p-5 sm:p-6 print:flex print:max-w-none print:rounded-none print:border-0 print:p-0">
+      <header className="flex flex-col gap-1 border-b pb-4">
+        {data.profile.schoolName ? (
+          <p className="text-muted-foreground text-xs">{data.profile.schoolName}</p>
+        ) : null}
+        <h2 className="text-xl font-bold tracking-tight">لیست حضور و غیاب هفتگی</h2>
+        <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs">
+          <span>کلاس: {data.profile.className || "کلاس سوم"}</span>
+          {data.profile.teacherName ? <span>معلم: {data.profile.teacherName}</span> : null}
+          <span>
+            بازه‌ی زمانی:{" "}
+            {firstDay && lastDay
+              ? `${formatJalaliLong(firstDay)} تا ${formatJalaliLong(lastDay)}`
+              : ""}
+          </span>
+        </div>
+      </header>
+
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-xs">
+          <thead>
+            <tr className="border-b">
+              <th className="px-2 py-2 text-start font-medium">نام دانش‌آموز</th>
+              {days.map((day) => {
+                const holiday = getHolidayInfo(day, data.customHolidays);
+                return (
+                  <th key={dayKey(day)} className="px-1.5 py-2 text-center font-medium">
+                    <span className="block">{getWeekdayName(day)}</span>
+                    <span className="text-muted-foreground block text-[10px] font-normal">
+                      {formatJalaliLong(day)}
+                    </span>
+                    {holiday ? (
+                      <span className="text-muted-foreground block text-[10px] font-normal">
+                        {holiday.kind === "official"
+                          ? `تعطیل رسمی: ${holiday.label}`
+                          : `تعطیل: ${holiday.label}`}
+                      </span>
+                    ) : null}
+                  </th>
+                );
+              })}
+              <th className="px-1.5 py-2 text-center font-medium">غیبت</th>
+            </tr>
+          </thead>
+          <tbody>
+            {students.map((student) => {
+              const fullName = getStudentFullName(student);
+              const absents = days.filter(
+                (day) => data.attendance[dayKey(day)]?.[student.id] === "absent",
+              ).length;
+              return (
+                <tr key={student.id} className="border-b last:border-b-0">
+                  <td className="px-2 py-2 font-medium whitespace-nowrap">{fullName}</td>
+                  {days.map((day) => {
+                    const key = dayKey(day);
+                    const holiday = getHolidayInfo(day, data.customHolidays);
+                    const status = data.attendance[key]?.[student.id] ?? null;
+                    return (
+                      <td key={key} className="px-1.5 py-2 text-center">
+                        {holiday ? (
+                          <span className="text-muted-foreground">تعطیل</span>
+                        ) : status === "present" ? (
+                          "حاضر"
+                        ) : status === "absent" ? (
+                          <span className="font-semibold">غایب</span>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </td>
+                    );
+                  })}
+                  <td className="px-1.5 py-2 text-center font-semibold">
+                    {toPersianDigits(absents)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <footer className="text-muted-foreground flex items-center justify-between border-t pt-4 text-xs">
+        <span>امضای معلم</span>
+        <span>{formatJalaliLong(today)}</span>
+      </footer>
+    </article>
   );
 }
 
@@ -777,7 +894,7 @@ function ReportPanel({ data }: { data: AppData }) {
         size="icon"
         aria-label="چاپ کارنامه"
         onClick={() => window.print()}
-        className="fixed end-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 size-14 rounded-full shadow-lg md:end-6 md:bottom-6 print:hidden"
+        className="fixed inset-e-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 size-14 rounded-full shadow-lg md:inset-e-6 md:bottom-6 print:hidden"
       >
         <Printer className="size-6" aria-hidden="true" />
       </Button>
