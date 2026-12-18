@@ -1,10 +1,12 @@
 /*
  * IRANYekanX webfont faces for apps that serve the shared font files directly
- * (e.g. the Bun-rendered hub at /fonts/*). Next.js apps load the same files
- * through `next/font/local`, which overrides `--font-sans` on <html>.
+ * (e.g. the Bun-rendered hub at /fonts/*). The family name is intentionally
+ * distinct from next/font/local's auto-generated family, whose matching is
+ * case-insensitive: otherwise the unused /fonts/* faces would collide with
+ * and be fetched alongside Next's hashed fonts.
  */
 @font-face {
-  font-family: "IRANYekanX";
+  font-family: "Tarhino Sans";
   src: url("/fonts/IRANYekanX-Light.woff2") format("woff2");
   font-weight: 300;
   font-style: normal;
@@ -12,7 +14,7 @@
 }
 
 @font-face {
-  font-family: "IRANYekanX";
+  font-family: "Tarhino Sans";
   src: url("/fonts/IRANYekanX-Regular.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
@@ -20,7 +22,7 @@
 }
 
 @font-face {
-  font-family: "IRANYekanX";
+  font-family: "Tarhino Sans";
   src: url("/fonts/IRANYekanX-Medium.woff2") format("woff2");
   font-weight: 500;
   font-style: normal;
@@ -28,7 +30,7 @@
 }
 
 @font-face {
-  font-family: "IRANYekanX";
+  font-family: "Tarhino Sans";
   src: url("/fonts/IRANYekanX-DemiBold.woff2") format("woff2");
   font-weight: 600;
   font-style: normal;
@@ -36,7 +38,7 @@
 }
 
 @font-face {
-  font-family: "IRANYekanX";
+  font-family: "Tarhino Sans";
   src: url("/fonts/IRANYekanX-Bold.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
@@ -44,7 +46,7 @@
 }
 
 @font-face {
-  font-family: "IRANYekanX";
+  font-family: "Tarhino Sans";
   src: url("/fonts/IRANYekanX-ExtraBold.woff2") format("woff2");
   font-weight: 800;
   font-style: normal;

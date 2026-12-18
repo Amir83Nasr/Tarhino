@@ -41,10 +41,11 @@ export function getProjects(env: Record<string, string | undefined> = process.en
   return [
     {
       id: "teacher-panel",
-      title: "پنل معلم",
-      badge: "مدیریت کلاس",
-      description: "پنل مدیریت معلم؛ سامانه‌ای برای کارهای کلاس و دانش‌آموزان.",
-      cta: "ورود به پنل معلم",
+      title: "مامان‌معلم",
+      badge: "دفتر و برنامه‌ریز",
+      description:
+        "دفتر معلم، حضور و غیاب، ارزشیابی توصیفی، برنامه‌ریز جلالی و طرح‌درس پایهٔ سوم؛ آفلاین و روی همین دستگاه.",
+      cta: "ورود به مامان‌معلم",
       href: env.TEACHER_PANEL_URL ?? DEFAULT_TEACHER_PANEL_URL,
       icon: "teacher",
     },

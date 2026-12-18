@@ -72,12 +72,14 @@ describe("hub handler", () => {
     expect(html).toContain('href="https://tarhino.example.com"');
     expect(html).toContain('href="https://game.example.com"');
     expect(html).toContain('href="https://library.example.com"');
+    expect(html).toContain("مامان‌معلم");
     expect(html).toContain("شهر ریاضی");
     expect(html).toContain("کتابخانه معلم");
     expect(html).toContain("<title>طرحینو</title>");
     expect(html).not.toContain("data-theme-toggle");
     expect(html).not.toContain("Tarhino Hub");
     expect(html).toContain('href="/styles.css"');
+    expect(html).toContain('href="/favicon.ico"');
     expect(html).not.toContain("{{PROJECTS}}");
   });
 
@@ -114,13 +116,23 @@ describe("hub handler", () => {
     expect(styles.headers.get("content-type")).toContain("text/css");
     const css = await styles.text();
     expect(css).toContain("IRANYekanX");
-    expect(css).toMatch(/--font-sans:\s*"IRANYekanX"/);
+    expect(css).toMatch(/--font-sans:\s*"Tarhino Sans"/);
+    expect(css).toMatch(/@font-face\{font-family:"?Tarhino Sans"?;/);
     expect(css).toContain("--background");
 
     const font = await handler(new Request("http://localhost/fonts/IRANYekanX-Regular.woff2"));
     expect(font.status).toBe(200);
     expect(font.headers.get("content-type")).toBe("font/woff2");
     expect((await font.arrayBuffer()).byteLength).toBeGreaterThan(1000);
+
+    const favicon = await handler(new Request("http://localhost/favicon.ico"));
+    expect(favicon.status).toBe(200);
+    expect(favicon.headers.get("content-type")).toContain("image/");
+
+    const icon = await handler(new Request("http://localhost/icons/icon-192.png"));
+    expect(icon.status).toBe(200);
+    expect(icon.headers.get("content-type")).toBe("image/png");
+    expect((await icon.arrayBuffer()).byteLength).toBeGreaterThan(1000);
 
     expect((await handler(new Request("http://localhost/fonts/../package.json"))).status).toBe(404);
     expect((await handler(new Request("http://localhost/game/"))).status).toBe(404);

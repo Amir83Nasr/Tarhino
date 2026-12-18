@@ -13,7 +13,7 @@
  * whose unlayered class rule wins over this layered theme default.
  */
 @theme {
-  --font-sans: "IRANYekanX", Tahoma, Arial, sans-serif;
+  --font-sans: "Tarhino Sans", Tahoma, Arial, sans-serif;
 }
 
 @theme inline {

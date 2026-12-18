@@ -59,6 +59,10 @@ function HubDocument({ projects }: { projects: HubProject[] }) {
         <meta name="theme-color" content="#1b1b21" />
         <meta name="description" content="هاب پروژه‌های طرحینو" />
         <title>طرحینو</title>
+        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+        <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png" />
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
         <link rel="stylesheet" href="/styles.css" />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
       </head>
