@@ -2,9 +2,10 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import {
   createSessionToken,
+  getAuthConfig,
   SESSION_COOKIE,
   SESSION_TTL_SECONDS,
-  verifyPassword,
+  verifyConfiguredPassword,
 } from "@/lib/auth";
 
 const MAX_ATTEMPTS = 5;
@@ -50,10 +51,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "درخواست نامعتبر است." }, { status: 400 });
   }
 
-  const hash = process.env.APP_PASSWORD_HASH;
-  const secret = process.env.AUTH_SECRET;
-  if (!hash || !secret) {
-    console.error("Login is not configured: set APP_PASSWORD_HASH and AUTH_SECRET.");
+  const config = await getAuthConfig();
+  if ((!config.password && !config.passwordHash) || !config.secret) {
+    console.error("Login is not configured: set APP_PASSWORD (or APP_PASSWORD_HASH).");
     return NextResponse.json(
       { error: "ورود هنوز پیکربندی نشده است. با مدیر سرور تماس بگیرید." },
       { status: 503 },
@@ -61,7 +61,9 @@ export async function POST(request: NextRequest) {
   }
 
   const valid =
-    typeof password === "string" && password.length > 0 && (await verifyPassword(password, hash));
+    typeof password === "string" &&
+    password.length > 0 &&
+    (await verifyConfiguredPassword(password, config));
 
   if (!valid) {
     const nextState =
@@ -73,7 +75,7 @@ export async function POST(request: NextRequest) {
   }
 
   store.delete(key);
-  const token = await createSessionToken(secret, SESSION_TTL_SECONDS, now);
+  const token = await createSessionToken(config.secret, SESSION_TTL_SECONDS, now);
   const response = NextResponse.json({ ok: true });
   response.cookies.set({
     name: SESSION_COOKIE,

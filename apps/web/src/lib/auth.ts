@@ -57,6 +57,51 @@ async function pbkdf2(password: string, salt: Uint8Array, iterations: number): P
   return new Uint8Array(bits);
 }
 
+export interface AuthConfig {
+  /** Plain shared password from `APP_PASSWORD` (preferred). */
+  password?: string;
+  /** Legacy PBKDF2 hash from `APP_PASSWORD_HASH`. */
+  passwordHash?: string;
+  /** Session signing secret; derived from the password when `AUTH_SECRET` is unset. */
+  secret: string;
+}
+
+async function sha256(value: string): Promise<Uint8Array> {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
+  return new Uint8Array(digest);
+}
+
+/** Constant-time comparison of a plain password against the configured value. */
+export async function verifyPlainPassword(password: string, expected: string): Promise<boolean> {
+  if (!password || !expected) return false;
+  const [actual, wanted] = await Promise.all([sha256(password), sha256(expected)]);
+  return timingSafeEqual(actual, wanted);
+}
+
+/** Reads login/session configuration from the environment. */
+export async function getAuthConfig(
+  env: Record<string, string | undefined> = process.env,
+): Promise<AuthConfig> {
+  const password = env.APP_PASSWORD?.trim() || undefined;
+  const passwordHash = env.APP_PASSWORD_HASH?.trim() || undefined;
+  const configuredSecret = env.AUTH_SECRET?.trim();
+  if (!password && !passwordHash) {
+    return { password, passwordHash, secret: configuredSecret ?? "" };
+  }
+  const secret =
+    configuredSecret || bytesToBase64Url(await sha256(`tarhino-auth:${password ?? passwordHash}`));
+  return { password, passwordHash, secret };
+}
+
+export async function verifyConfiguredPassword(
+  password: string,
+  config: AuthConfig,
+): Promise<boolean> {
+  if (config.password) return verifyPlainPassword(password, config.password);
+  if (config.passwordHash) return verifyPassword(password, config.passwordHash);
+  return false;
+}
+
 export async function hashPassword(password: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const hash = await pbkdf2(password, salt, PASSWORD_ITERATIONS);

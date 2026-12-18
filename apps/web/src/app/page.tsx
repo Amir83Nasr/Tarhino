@@ -3,7 +3,7 @@ import { cookies, headers } from "next/headers";
 import { LoginForm } from "@/features/auth/login-form";
 import { HubContent } from "@/features/hub/hub-content";
 import { getProjects } from "@/features/hub/projects";
-import { SESSION_COOKIE, verifySessionToken } from "@/lib/auth";
+import { getAuthConfig, SESSION_COOKIE, verifySessionToken } from "@/lib/auth";
 
 export default async function HubPage({
   searchParams,
@@ -12,7 +12,7 @@ export default async function HubPage({
 }) {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
-  const secret = process.env.AUTH_SECRET;
+  const { secret } = await getAuthConfig();
   const authorized = Boolean(secret && token && (await verifySessionToken(token, secret)));
 
   if (!authorized) {

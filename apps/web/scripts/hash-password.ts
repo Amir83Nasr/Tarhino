@@ -1,4 +1,5 @@
-// Generates the env values required for login:
+// Legacy helper: generates a PBKDF2 hash and random session secret.
+// Plain `APP_PASSWORD` is the preferred setup; this remains for APP_PASSWORD_HASH.
 //   bun run auth:hash "your-password"
 import { hashPassword } from "../src/lib/auth";
 

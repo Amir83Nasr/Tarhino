@@ -2,9 +2,12 @@ import { describe, expect, it } from "bun:test";
 
 import {
   createSessionToken,
+  getAuthConfig,
   hashPassword,
   isPublicPath,
+  verifyConfiguredPassword,
   verifyPassword,
+  verifyPlainPassword,
   verifySessionToken,
 } from "./auth";
 
@@ -19,6 +22,35 @@ describe("password hashing", () => {
   it("rejects malformed stored hashes", async () => {
     expect(await verifyPassword("secret-pass", "not-a-hash")).toBe(false);
     expect(await verifyPassword("secret-pass", "pbkdf2$abc$salt$hash")).toBe(false);
+  });
+});
+
+describe("plain password config", () => {
+  it("accepts the configured APP_PASSWORD and rejects others", async () => {
+    const config = await getAuthConfig({ APP_PASSWORD: "plain-pass" });
+    expect(config.secret).not.toBe("");
+    expect(await verifyConfiguredPassword("plain-pass", config)).toBe(true);
+    expect(await verifyConfiguredPassword("wrong-pass", config)).toBe(false);
+    expect(await verifyPlainPassword("plain-pass", "plain-pass")).toBe(true);
+  });
+
+  it("prefers APP_PASSWORD over APP_PASSWORD_HASH and supports the legacy hash alone", async () => {
+    const hash = await hashPassword("hashed-pass");
+    const both = await getAuthConfig({ APP_PASSWORD: "plain-pass", APP_PASSWORD_HASH: hash });
+    expect(await verifyConfiguredPassword("plain-pass", both)).toBe(true);
+    expect(await verifyConfiguredPassword("hashed-pass", both)).toBe(false);
+
+    const legacy = await getAuthConfig({ APP_PASSWORD_HASH: hash });
+    expect(await verifyConfiguredPassword("hashed-pass", legacy)).toBe(true);
+    expect(legacy.secret).not.toBe("");
+  });
+
+  it("uses an explicit AUTH_SECRET and returns an empty secret when nothing is configured", async () => {
+    const config = await getAuthConfig({ APP_PASSWORD: "plain-pass", AUTH_SECRET: "fixed-secret" });
+    expect(config.secret).toBe("fixed-secret");
+    const empty = await getAuthConfig({});
+    expect(empty.secret).toBe("");
+    expect(await verifyConfiguredPassword("anything", empty)).toBe(false);
   });
 });
 

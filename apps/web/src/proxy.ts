@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-import { isPublicPath, SESSION_COOKIE, verifySessionToken } from "./lib/auth";
+import { getAuthConfig, isPublicPath, SESSION_COOKIE, verifySessionToken } from "./lib/auth";
 
 export default async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -8,7 +8,7 @@ export default async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const secret = process.env.AUTH_SECRET;
+  const { secret } = await getAuthConfig();
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const authorized = Boolean(secret && token && (await verifySessionToken(token, secret)));
 
