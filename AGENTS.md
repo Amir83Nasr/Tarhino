@@ -10,7 +10,7 @@ This file provides essential project rules, architecture boundaries, and workflo
 
 - **Package Manager, Task Runner, & Test Runner:** `bun` (`bun@1.4.5`)
 - **Monorepo Orchestrator:** `turbo` (`turbo@2.11.14`)
-- **Teacher Panel (`apps/teacher-panel`):** Next.js `16.5.1` (App Router, Turbopack), React `19.3.1`, Tailwind CSS v4, `shadcn/ui` + `@base-ui/react`, `lucide-react`
+- **Teacher Panel (`apps/teacher-panel`):** Next.js `16.5.1` (App Router, Turbopack), React `19.3.1`, Tailwind CSS v4, `shadcn/ui` + `@base-ui/react`, `lucide-react` — «مامان‌معلم» offline-first PWA (دفتر معلم ۳، برنامه‌ریز جلالی، طرح‌درس ۱۵ دقیقه‌ای) with local browser storage
 - **Teacher Panel API (`apps/teacher-panel-api`):** NestJS `12.6.3` running on Bun
 - **Shahr Riyazi Game (`apps/shahre-riazi`):** Standalone static game (HTML/CSS/JS) served by a Bun static server on port `3002`
 - **Project Hub (`apps/hub`):** Bun hub page linking to each project via env-configured URLs (`TEACHER_PANEL_URL`, `SHAHRE_RIAZI_URL`, `TEACHER_LIBRARY_URL`)
@@ -59,13 +59,17 @@ Tarhino/
    - **RTL & Persian-first:** root layout is `lang="fa" dir="rtl"`; use logical utilities (`ms-`/`me-`/`ps-`/`pe-`/`start-`/`end-`) and proper Persian orthography (ZWNJ `U+200C`, `ی`/`ک`, no standalone hamza). Format numbers/dates/currency only via `packages/ui/src/lib/` helpers and `<Price />`/`<TomanGlyph />` (IRANYekanX Toman ligature).
    - **Chaharsooq design language:** preserve the neutral OKLCH light/dark tokens in `packages/ui/src/styles/globals.css` (stepped dark elevation, `rounded-2xl` controls, hairline borders, grid pattern) and the mobile glass/overlay header + offcanvas sidebar patterns.
    - **Use `shadcn/ui` (`base-vega`) + `@base-ui/react`:** add new UI primitives to `packages/ui/src/components/primitives/` via `bunx shadcn add <component>` from `apps/teacher-panel` (aliases point at `@tarhino/ui`); share overlays through `dialog`/`sheet`/`drawer`/`responsive-dialog` primitives, never per-feature overrides. Icons use `lucide-react` only.
-   - **Custom Font:** **IRANYekanX** lives in `packages/ui/fonts/iran-yekan-x/`. Next apps load it via `next/font/local` (`--font-sans`); Bun-rendered apps serve `/fonts/*` from the package and use the shared `@font-face` rules. Do not substitute another Persian font.
+   - **Custom Font:** **IRANYekanX** lives in `packages/ui/fonts/iran-yekan-x/`. Next apps load it via `next/font/local` (`--font-sans`); Bun-rendered apps serve `/fonts/*` from the package and use the shared `@font-face` rules under the internal family `Tarhino Sans` (kept distinct from next/font's `iranYekanX` to avoid case-insensitive family collision). Do not substitute another Persian font.
    - **Theme & logo:** use `ThemeProvider`/`ThemeToggle` (Next apps) or the shared `THEME_BOOTSTRAP_SCRIPT`/`THEME_TOGGLE_SCRIPT` (non-Next apps), and the shared `<Logo />` component; do not reimplement theme or brand markup per app.
 5. **NestJS Backend Rules (`apps/teacher-panel-api`):**
    - Keep modules domain-scoped under `apps/teacher-panel-api/src/<module>/`.
    - Validate inputs with `ValidationPipe` (`whitelist: true`, `forbidNonWhitelisted: true`) and return errors through `GlobalExceptionFilter` (`ApiErrorResponse`).
    - Do not modify `experimentalDecorators` or `emitDecoratorMetadata` in `apps/teacher-panel-api/tsconfig.json`.
-6. **Documentation Naming:** Markdown documentation filenames must be UPPERCASE (e.g. `README.md`, `ARCHITECTURE.md`, `DESIGN-SYSTEM.md`), and links must be updated to match.
+6. **Offline-First «مامان‌معلم» (`apps/teacher-panel`):**
+   - All user data lives in the browser (`localStorage` key `tarhino.mom-teacher.v1`) behind `src/features/mom-teacher/storage.ts`; never require accounts, phone numbers/OTP, or external cloud services for student data. JSON backup export/import is the only sync path.
+   - Keep the app installable and usable offline: `public/manifest.webmanifest`, `public/icons/*`, `public/sw.js` (registered in production builds only), and the app's `src/app/print.css` for report-card and lesson-plan printing.
+   - Feature code lives under `src/features/mom-teacher/`; domain helpers (`data.ts`, `holidays.ts`, `lesson-plan.ts`) stay pure and unit-tested, and UI reuses the shared Jalali/Persian helpers from `@tarhino/ui/lib/*`.
+7. **Documentation Naming:** Markdown documentation filenames must be UPPERCASE (e.g. `README.md`, `ARCHITECTURE.md`, `DESIGN-SYSTEM.md`), and links must be updated to match.
 
 ---
 

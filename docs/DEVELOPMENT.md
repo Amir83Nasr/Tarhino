@@ -39,6 +39,10 @@ make dev
 
 `apps/teacher-panel` also adds loopback hosts (`127.0.0.1`, `[::1]`), `*.local`, and the machine's current LAN IPv4 addresses to Next.js `allowedDevOrigins`, so the Turbopack HMR WebSocket keeps working when opened via `127.0.0.1` or from another device. Restart the dev server if the machine's LAN IP changes.
 
+### Testing the PWA offline mode
+
+The service worker (`apps/teacher-panel/public/sw.js`) only registers in production builds, so verify offline mode with `bun run build` followed by `bun --filter @tarhino/teacher-panel start` (`:3001`): load the app once, then switch the browser offline (DevTools → Network → Offline) and reload. «مامان‌معلم» data lives in `localStorage` under `tarhino.mom-teacher.v1`; clear it from the in-app settings sheet or DevTools to reset the device.
+
 ## Local Database (PostgreSQL 19)
 
 Development uses `postgres:19` through `compose.yaml`: the container listens on `localhost:5432` with `postgres` / `postgres` and the `tarhino` database, matching `.env.example`.

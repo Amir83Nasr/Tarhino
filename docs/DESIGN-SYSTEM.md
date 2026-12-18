@@ -16,7 +16,7 @@ The Tarhino design system follows the **Chaharsooq** admin-panel design language
 
 ## Typography & RTL
 
-- **UI font:** **IRANYekanX** (`packages/ui/fonts/iran-yekan-x/IRANYekanX-{Light,Regular,Medium,DemiBold,Bold,ExtraBold}.woff2`, weights `300`–`800`). Next.js loads it via `next/font/local` in `apps/teacher-panel/src/app/fonts.ts` (`--font-sans`); other apps use the shared `@font-face` rules and fallback `IRANYekanX`. Root documents use `lang="fa" dir="rtl"`.
+- **UI font:** **IRANYekanX** (`packages/ui/fonts/iran-yekan-x/IRANYekanX-{Light,Regular,Medium,DemiBold,Bold,ExtraBold}.woff2`, weights `300`–`800`). Next.js loads it via `next/font/local` in `apps/teacher-panel/src/app/fonts.ts` (`--font-sans`); other apps use the shared `@font-face` rules under the internal family name `Tarhino Sans` served from `/fonts/*`. The shared family name is deliberately distinct from next/font's `iranYekanX` because CSS font-family matching is case-insensitive and the two @font-face sets would otherwise collide and fetch `/fonts/*` in Next apps. Root documents use `lang="fa" dir="rtl"`.
 - Do not substitute another Persian font while IRANYekanX is available.
 - Design for RTL, not just text alignment: use logical utilities (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`, `text-start`, `border-s/e`) and avoid LTR hacks. Check drawers, dialogs, dropdowns, navigation, icons, and tables in RTL.
 - Persian copy must use ZWNJ (`U+200C`) for suffixes (`قیمت‌گذاری`, `لینک‌ها`) and Persian letters `ی`/`ک`; never add a standalone hamza (`U+0654`) to words like `محاسبه` or `مشاهده`.
