@@ -224,10 +224,29 @@ let sheetOpenFrame = null;
 const sheetHandle = document.getElementById("sheet-handle");
 const sheetHeader = document.getElementById("sheet-header");
 
+let historyBackGuard = 0;
+
+function modalHistoryState() {
+  return history.state && history.state.tarhinoLibraryModal
+    ? history.state.tarhinoLibraryModal
+    : null;
+}
+
+function pushModalHistory(name) {
+  history.pushState({ tarhinoLibraryModal: name }, "");
+}
+
+function dismissModalHistory(name) {
+  if (modalHistoryState() !== name) return;
+  historyBackGuard += 1;
+  history.back();
+}
+
 function openFileSheet(file) {
   window.clearTimeout(sheetCloseTimer);
   if (sheetOpenFrame !== null) cancelAnimationFrame(sheetOpenFrame);
   activeFile = file;
+  pushModalHistory("sheet");
   lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   sheetTitle.textContent = displayName(file.name);
   sheetKind.textContent = KIND_LABELS[file.kind] ?? KIND_LABELS.other;
@@ -254,13 +273,14 @@ function openFileSheet(file) {
   fileSheet.focus();
 }
 
-function closeFileSheet() {
+function closeFileSheet(fromHistory = false) {
   if (!activeFile && fileSheet.classList.contains("hidden")) return;
   if (sheetOpenFrame !== null) {
     cancelAnimationFrame(sheetOpenFrame);
     sheetOpenFrame = null;
   }
-  closePreview();
+  closePreview(fromHistory);
+  if (!fromHistory) dismissModalHistory("sheet");
   activeFile = null;
   sheetBackdrop.removeAttribute("data-open");
   fileSheet.removeAttribute("data-open");
@@ -428,14 +448,16 @@ function openPreview(file) {
   previewFooter.classList.toggle("hidden", type !== "pdf");
   previewFooter.classList.toggle("flex", type === "pdf");
   buildPreviewBody(type, file);
+  pushModalHistory("preview");
   previewBackdrop.classList.remove("hidden");
   previewDialog.classList.remove("hidden");
   previewDialog.classList.add("flex");
   previewClose.focus();
 }
 
-function closePreview() {
+function closePreview(fromHistory = false) {
   if (previewDialog.classList.contains("hidden")) return;
+  if (!fromHistory) dismissModalHistory("preview");
   for (const media of previewBody.querySelectorAll("video, audio")) {
     media.pause();
   }
@@ -535,12 +557,12 @@ function renderFileCard(file) {
   return card;
 }
 
-sheetBackdrop.addEventListener("click", closeFileSheet);
+sheetBackdrop.addEventListener("click", () => closeFileSheet());
 sheetOpen.addEventListener("click", () => {
   if (activeFile) openPreview(activeFile);
 });
-previewBackdrop.addEventListener("click", closePreview);
-previewClose.addEventListener("click", closePreview);
+previewBackdrop.addEventListener("click", () => closePreview());
+previewClose.addEventListener("click", () => closePreview());
 sheetRename.addEventListener("click", () => {
   if (activeFile) void renameFile(activeFile);
 });
@@ -553,6 +575,17 @@ document.addEventListener("keydown", (event) => {
     closePreview();
   } else if (!fileSheet.classList.contains("hidden")) {
     closeFileSheet();
+  }
+});
+window.addEventListener("popstate", () => {
+  if (historyBackGuard > 0) {
+    historyBackGuard -= 1;
+    return;
+  }
+  if (!previewDialog.classList.contains("hidden")) {
+    closePreview(true);
+  } else if (!fileSheet.classList.contains("hidden")) {
+    closeFileSheet(true);
   }
 });
 

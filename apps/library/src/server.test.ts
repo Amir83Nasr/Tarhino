@@ -82,7 +82,9 @@ describe("library handler", () => {
 
     const script = await handler(new Request("http://localhost/app.js"));
     expect(script.status).toBe(200);
-    expect(await script.text()).toContain("/api/files");
+    const scriptText = await script.text();
+    expect(scriptText).toContain("/api/files");
+    expect(scriptText).toContain("popstate");
 
     const styles = await handler(new Request("http://localhost/styles.css"));
     expect(styles.status).toBe(200);
