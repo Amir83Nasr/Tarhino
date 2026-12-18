@@ -3,13 +3,21 @@ import { Badge } from "@tarhino/ui/primitives/badge";
 import { buttonVariants } from "@tarhino/ui/primitives/button";
 import { Card, CardContent } from "@tarhino/ui/primitives/card";
 import { THEME_BOOTSTRAP_SCRIPT } from "@tarhino/ui/theme";
-import { ArrowLeft, Gamepad2, GraduationCap, Library, type LucideIcon } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  Gamepad2,
+  GraduationCap,
+  Library,
+  type LucideIcon,
+} from "lucide-react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { HubProject } from "./projects";
 
 const ICONS: Record<HubProject["icon"], LucideIcon> = {
   teacher: GraduationCap,
+  planner: CalendarDays,
   game: Gamepad2,
   library: Library,
 };
@@ -57,8 +65,14 @@ function HubDocument({ projects }: { projects: HubProject[] }) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <meta name="theme-color" content="#1b1b21" />
+        <meta name="application-name" content="Tarhino" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Tarhino" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="description" content="هاب پروژه‌های طرحینو" />
         <title>طرحینو</title>
+        <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
         <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png" />
@@ -82,6 +96,11 @@ function HubDocument({ projects }: { projects: HubProject[] }) {
             </main>
           </div>
         </div>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {}); }); }`,
+          }}
+        />
       </body>
     </html>
   );

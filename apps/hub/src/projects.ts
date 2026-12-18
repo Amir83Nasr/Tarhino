@@ -1,4 +1,4 @@
-export type ProjectIcon = "teacher" | "game" | "library";
+export type ProjectIcon = "teacher" | "planner" | "game" | "library";
 
 export interface HubProject {
   id: string;
@@ -11,6 +11,7 @@ export interface HubProject {
 }
 
 export const DEFAULT_TEACHER_PANEL_URL = "http://localhost:3001";
+export const DEFAULT_TEACHER_PLANNER_URL = "http://localhost:3001/planner";
 export const DEFAULT_GAME_URL = "http://localhost:3002";
 export const DEFAULT_LIBRARY_URL = "http://localhost:3003";
 
@@ -41,13 +42,23 @@ export function getProjects(env: Record<string, string | undefined> = process.en
   return [
     {
       id: "teacher-panel",
-      title: "مامان‌معلم",
-      badge: "دفتر و برنامه‌ریز",
+      title: "کلاس معلم",
+      badge: "دفتر کلاس",
       description:
-        "دفتر معلم، حضور و غیاب، ارزشیابی توصیفی، برنامه‌ریز جلالی و طرح‌درس پایهٔ سوم؛ آفلاین و روی همین دستگاه.",
-      cta: "ورود به مامان‌معلم",
+        "دانش‌آموزان، حضور و غیاب، ارزشیابی توصیفی و کارنامه‌ی پایه‌ی سوم؛ آفلاین و روی همین دستگاه.",
+      cta: "ورود به کلاس معلم",
       href: env.TEACHER_PANEL_URL ?? DEFAULT_TEACHER_PANEL_URL,
       icon: "teacher",
+    },
+    {
+      id: "teacher-planner",
+      title: "برنامه‌ریز معلم",
+      badge: "تقویم، برنامه و طرح‌درس",
+      description:
+        "تقویم جلالی، کارهای روزانه، برنامه‌ی هفتگی کلاس و طرح‌درس ۱۵ دقیقه‌ای؛ آفلاین و روی همین دستگاه.",
+      cta: "ورود به برنامه‌ریز",
+      href: env.TEACHER_PLANNER_URL ?? DEFAULT_TEACHER_PLANNER_URL,
+      icon: "planner",
     },
     {
       id: "library",

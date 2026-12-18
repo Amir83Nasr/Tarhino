@@ -107,6 +107,24 @@ export function createHandler(publicDir: string, projects: HubProject[]) {
       return serveFile(request, fontFile, "font/woff2", "public, max-age=31536000, immutable");
     }
 
+    if (pathname === "/manifest.webmanifest") {
+      return serveFile(
+        request,
+        join(publicDir, "manifest.webmanifest"),
+        "application/manifest+json; charset=utf-8",
+        "no-cache",
+      );
+    }
+
+    if (pathname === "/sw.js") {
+      return serveFile(
+        request,
+        join(publicDir, "sw.js"),
+        "text/javascript; charset=utf-8",
+        "no-cache",
+      );
+    }
+
     const target = resolvePublicFile(publicDir, pathname);
     if (!target) {
       return new Response("Not Found", { status: 404 });
