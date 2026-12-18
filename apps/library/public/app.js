@@ -20,7 +20,7 @@ const state = {
   uploading: false,
 };
 
-const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+const tabs = Array.from(document.querySelectorAll("[data-tab]"));
 const panels = {
   upload: document.getElementById("panel-upload"),
   files: document.getElementById("panel-files"),
@@ -108,9 +108,15 @@ async function errorMessage(response, fallback) {
 function activateTab(name) {
   for (const tab of tabs) {
     const active = tab.dataset.tab === name;
-    tab.setAttribute("aria-selected", String(active));
     tab.dataset.active = String(active);
-    tab.tabIndex = active ? 0 : -1;
+    if (tab.getAttribute("role") === "tab") {
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
+    } else if (active) {
+      tab.setAttribute("aria-current", "page");
+    } else {
+      tab.removeAttribute("aria-current");
+    }
   }
   for (const [key, panel] of Object.entries(panels)) {
     panel.hidden = key !== name;
@@ -120,6 +126,7 @@ function activateTab(name) {
 for (const tab of tabs) {
   tab.addEventListener("click", () => activateTab(tab.dataset.tab));
   tab.addEventListener("keydown", (event) => {
+    if (tab.getAttribute("role") !== "tab") return;
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
     const index = tabs.indexOf(tab);
@@ -211,8 +218,15 @@ function displayName(name) {
 
 let activeFile = null;
 let lastFocused = null;
+let sheetCloseTimer = null;
+let sheetOpenFrame = null;
+
+const sheetHandle = document.getElementById("sheet-handle");
+const sheetHeader = document.getElementById("sheet-header");
 
 function openFileSheet(file) {
+  window.clearTimeout(sheetCloseTimer);
+  if (sheetOpenFrame !== null) cancelAnimationFrame(sheetOpenFrame);
   activeFile = file;
   lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   sheetTitle.textContent = displayName(file.name);
@@ -226,17 +240,90 @@ function openFileSheet(file) {
   sheetBackdrop.classList.remove("hidden");
   fileSheet.classList.remove("hidden");
   fileSheet.classList.add("flex");
+  fileSheet.style.transform = "";
+  fileSheet.style.transitionDuration = "";
+  sheetBackdrop.style.opacity = "";
+  sheetBackdrop.style.transitionDuration = "";
+  void fileSheet.offsetWidth;
+  sheetOpenFrame = requestAnimationFrame(() => {
+    sheetOpenFrame = null;
+    if (!activeFile) return;
+    sheetBackdrop.setAttribute("data-open", "");
+    fileSheet.setAttribute("data-open", "");
+  });
   fileSheet.focus();
 }
 
 function closeFileSheet() {
+  if (!activeFile && fileSheet.classList.contains("hidden")) return;
+  if (sheetOpenFrame !== null) {
+    cancelAnimationFrame(sheetOpenFrame);
+    sheetOpenFrame = null;
+  }
   closePreview();
   activeFile = null;
-  sheetBackdrop.classList.add("hidden");
-  fileSheet.classList.add("hidden");
-  fileSheet.classList.remove("flex");
+  sheetBackdrop.removeAttribute("data-open");
+  fileSheet.removeAttribute("data-open");
+  fileSheet.style.transform = "";
+  fileSheet.style.transitionDuration = "";
+  sheetBackdrop.style.opacity = "";
+  sheetBackdrop.style.transitionDuration = "";
+  window.clearTimeout(sheetCloseTimer);
+  sheetCloseTimer = window.setTimeout(() => {
+    sheetBackdrop.classList.add("hidden");
+    fileSheet.classList.add("hidden");
+    fileSheet.classList.remove("flex");
+    fileSheet.style.transform = "";
+  }, 460);
   if (lastFocused && lastFocused.isConnected) lastFocused.focus();
   lastFocused = null;
+}
+
+let sheetDragStartY = null;
+let sheetDragStartTime = 0;
+let sheetDragDistance = 0;
+let sheetDragPointer = null;
+
+function beginSheetDrag(event) {
+  if (fileSheet.classList.contains("hidden")) return;
+  if (event.pointerType === "mouse" && event.button !== 0) return;
+  sheetDragStartY = event.clientY;
+  sheetDragStartTime = event.timeStamp;
+  sheetDragDistance = 0;
+  sheetDragPointer = event.pointerId;
+  event.currentTarget.setPointerCapture(event.pointerId);
+  sheetBackdrop.style.transitionDuration = "0ms";
+  fileSheet.style.transitionDuration = "0ms";
+}
+
+function moveSheetDrag(event) {
+  if (sheetDragStartY === null || event.pointerId !== sheetDragPointer) return;
+  const rawDistance = event.clientY - sheetDragStartY;
+  sheetDragDistance = rawDistance > 0 ? rawDistance : rawDistance * 0.25;
+  fileSheet.style.transform = `translateY(${sheetDragDistance}px)`;
+  const progress = Math.min(1, Math.max(0, sheetDragDistance) / 300);
+  sheetBackdrop.style.opacity = String(1 - progress);
+}
+
+function endSheetDrag(event) {
+  if (sheetDragStartY === null || event.pointerId !== sheetDragPointer) return;
+  const elapsed = Math.max(1, event.timeStamp - sheetDragStartTime);
+  const velocity = sheetDragDistance / elapsed;
+  const shouldClose = sheetDragDistance > 80 || velocity > 0.5;
+  sheetDragStartY = null;
+  sheetDragPointer = null;
+  sheetBackdrop.style.transitionDuration = "";
+  sheetBackdrop.style.opacity = "";
+  fileSheet.style.transitionDuration = "";
+  fileSheet.style.transform = "";
+  if (shouldClose) closeFileSheet();
+}
+
+for (const region of [sheetHandle, sheetHeader]) {
+  region.addEventListener("pointerdown", beginSheetDrag);
+  region.addEventListener("pointermove", moveSheetDrag);
+  region.addEventListener("pointerup", endSheetDrag);
+  region.addEventListener("pointercancel", endSheetDrag);
 }
 
 // ── IN-PAGE PREVIEW ─────────────────────────────────────────────────────
@@ -650,7 +737,7 @@ dropzone.addEventListener("drop", (event) => {
     updateSelectedFiles();
   } catch {
     uploadStatus.textContent =
-      "افزودن فایل‌های کشیده‌شده ممکن نشد؛ از دکمهٔ انتخاب فایل استفاده کن.";
+      "افزودن فایل‌های کشیده‌شده ممکن نشد؛ از دکمه‌ی انتخاب فایل استفاده کن.";
   }
 });
 

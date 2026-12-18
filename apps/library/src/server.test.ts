@@ -61,6 +61,7 @@ describe("library handler", () => {
     expect(html).toContain('role="tablist"');
     expect(html).toContain('id="tab-upload"');
     expect(html).toContain('id="tab-files"');
+    expect(html).toContain('aria-label="ناوبری اصلی"');
     expect(html).toContain("انتخاب فایل");
     expect(html).toContain('id="file-sheet"');
     expect(html).toContain('data-tab="files"');

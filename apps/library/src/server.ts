@@ -241,14 +241,14 @@ export function createHandler(
     if (apiFileMatch) {
       const id = decodeSegment(apiFileMatch[1] ?? "");
       if (!id) {
-        return errorResponse("شناسهٔ فایل نامعتبر است.", 400);
+        return errorResponse("شناسه‌ی فایل نامعتبر است.", 400);
       }
       if (method === "PATCH") {
         let body: unknown;
         try {
           body = await request.json();
         } catch {
-          return errorResponse("بدنهٔ درخواست نامعتبر است.", 400);
+          return errorResponse("بدنه‌ی درخواست نامعتبر است.", 400);
         }
         const name = (body as { name?: unknown } | null)?.name;
         if (typeof name !== "string" || name.trim() === "") {

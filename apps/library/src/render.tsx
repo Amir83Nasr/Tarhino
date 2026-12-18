@@ -37,12 +37,12 @@ function LibraryDocument() {
             aria-hidden="true"
             className="bg-grid-pattern pointer-events-none absolute inset-0"
           />
-          <div className="relative mx-auto flex min-h-dvh w-full max-w-4xl flex-col px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6">
+          <div className="relative mx-auto flex min-h-dvh w-full max-w-4xl flex-col px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-6 md:pb-8">
             <main className="flex-1">
               <div
                 role="tablist"
                 aria-label="بخش‌های کتابخانه"
-                className="bg-muted mb-5 grid grid-cols-2 gap-1 rounded-2xl p-1 sm:mb-6 sm:inline-flex sm:w-auto"
+                className="bg-muted mb-5 hidden gap-1 rounded-2xl p-1 md:mb-6 md:grid md:grid-cols-2"
               >
                 <button
                   type="button"
@@ -102,7 +102,9 @@ function LibraryDocument() {
                         </span>
                         <div className="flex flex-col gap-1">
                           <p className="text-sm font-medium">فایل را این‌جا بکش و رها کن</p>
-                          <p className="text-muted-foreground text-xs">یا از دکمهٔ زیر انتخاب کن</p>
+                          <p className="text-muted-foreground text-xs">
+                            یا از دکمه‌ی زیر انتخاب کن
+                          </p>
                         </div>
                         <input
                           id="file-input"
@@ -237,6 +239,33 @@ function LibraryDocument() {
               </section>
             </main>
           </div>
+
+          <nav
+            aria-label="ناوبری اصلی"
+            className="bg-popover/95 text-popover-foreground fixed inset-x-0 bottom-0 z-40 border-t backdrop-blur-md md:hidden"
+          >
+            <div className="mx-auto grid max-w-md grid-cols-2 gap-1 px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))]">
+              <button
+                type="button"
+                data-tab="files"
+                data-active="true"
+                aria-current="page"
+                className="focus-visible:ring-ring/50 data-[active=true]:bg-muted data-[active=true]:text-foreground text-muted-foreground hover:text-foreground flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2"
+              >
+                <FolderOpen className="size-5" aria-hidden="true" />
+                فایل‌های من
+              </button>
+              <button
+                type="button"
+                data-tab="upload"
+                data-active="false"
+                className="focus-visible:ring-ring/50 data-[active=true]:bg-muted data-[active=true]:text-foreground text-muted-foreground hover:text-foreground flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2"
+              >
+                <Upload className="size-5" aria-hidden="true" />
+                آپلود
+              </button>
+            </div>
+          </nav>
         </div>
 
         <div id="preview-backdrop" className="fixed inset-0 z-60 hidden bg-black/70" />
@@ -281,28 +310,37 @@ function LibraryDocument() {
               rel="noopener"
               className={buttonVariants({ variant: "outline", size: "default" })}
             >
-              باز کردن در زبانهٔ جدید
+              باز کردن در زبانه‌ی جدید
             </a>
           </div>
         </div>
 
-        <div id="sheet-backdrop" className="fixed inset-0 z-40 hidden bg-black/50" />
+        <div
+          id="sheet-backdrop"
+          className="fixed inset-0 z-50 hidden bg-black/10 opacity-0 backdrop-blur-xs transition-opacity duration-450 ease-[cubic-bezier(0.32,0.72,0,1)] select-none data-open:opacity-100 supports-backdrop-filter:backdrop-blur-xs"
+        />
         <div
           id="file-sheet"
           role="dialog"
           aria-modal="true"
           aria-labelledby="sheet-title"
           tabIndex={-1}
-          className="bg-popover text-popover-foreground border-border fixed inset-x-0 bottom-0 z-50 mx-auto hidden max-h-[85dvh] w-full max-w-lg flex-col gap-4 rounded-t-3xl border border-b-0 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-lg"
+          className="bg-popover text-popover-foreground fixed inset-x-0 bottom-0 z-50 hidden max-h-[calc(100dvh-6rem)] w-full translate-y-[calc(100%+2px)] flex-col rounded-t-4xl border-t text-sm transition-[translate,transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none data-open:translate-y-0"
         >
           <div
+            id="sheet-handle"
             aria-hidden="true"
-            className="bg-muted-foreground/30 mx-auto h-1.5 w-10 shrink-0 rounded-full"
-          />
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-1 flex-col gap-2">
-              <h2 id="sheet-title" dir="auto" className="truncate text-base font-bold" />
-              <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
+            className="group/drawer-handle relative z-10 mb-2 flex h-4 w-full shrink-0 cursor-grab touch-none items-end justify-center active:cursor-grabbing"
+          >
+            <span className="bg-muted block h-1.5 w-25 shrink-0 rounded-full" />
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain rounded-[inherit] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] select-text">
+            <div
+              id="sheet-header"
+              className="bg-card text-card-foreground ring-foreground/10 flex shrink-0 touch-none flex-col items-center gap-2 rounded-2xl border p-4 text-center ring-1"
+            >
+              <h2 id="sheet-title" dir="auto" className="w-full truncate text-base font-bold" />
+              <div className="text-muted-foreground flex flex-wrap items-center justify-center gap-2 text-xs">
                 <span
                   id="sheet-kind"
                   className="bg-secondary text-secondary-foreground rounded-md px-2 py-0.5"
@@ -311,47 +349,47 @@ function LibraryDocument() {
                 <span id="sheet-date" />
               </div>
             </div>
-          </div>
-          <div className="flex flex-col gap-2">
-            <button
-              type="button"
-              id="sheet-open"
-              className={buttonVariants({ size: "default", className: "w-full" })}
-            >
-              باز کردن فایل
-            </button>
-            <p id="sheet-no-preview" className="text-muted-foreground hidden text-xs leading-6">
-              پیش‌نمایش این نوع فایل در مرورگر ممکن نیست؛ برای مشاهده آن را دانلود کن.
-            </p>
-            <a
-              id="sheet-download"
-              href="#"
-              className={buttonVariants({ size: "default", className: "w-full" })}
-            >
-              دانلود
-            </a>
-            <button
-              type="button"
-              id="sheet-rename"
-              className={buttonVariants({
-                variant: "outline",
-                size: "default",
-                className: "w-full",
-              })}
-            >
-              تغییر نام
-            </button>
-            <button
-              type="button"
-              id="sheet-delete"
-              className={buttonVariants({
-                variant: "destructive",
-                size: "default",
-                className: "w-full",
-              })}
-            >
-              حذف
-            </button>
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                id="sheet-open"
+                className={buttonVariants({ size: "default", className: "w-full" })}
+              >
+                باز کردن فایل
+              </button>
+              <p id="sheet-no-preview" className="text-muted-foreground hidden text-xs leading-6">
+                پیش‌نمایش این نوع فایل در مرورگر ممکن نیست؛ برای مشاهده آن را دانلود کن.
+              </p>
+              <a
+                id="sheet-download"
+                href="#"
+                className={buttonVariants({ size: "default", className: "w-full" })}
+              >
+                دانلود
+              </a>
+              <button
+                type="button"
+                id="sheet-rename"
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "default",
+                  className: "w-full",
+                })}
+              >
+                تغییر نام
+              </button>
+              <button
+                type="button"
+                id="sheet-delete"
+                className={buttonVariants({
+                  variant: "destructive",
+                  size: "default",
+                  className: "w-full",
+                })}
+              >
+                حذف
+              </button>
+            </div>
           </div>
         </div>
 
