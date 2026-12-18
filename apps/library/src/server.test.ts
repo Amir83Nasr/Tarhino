@@ -31,6 +31,10 @@ function uploadRequest(files: File[]): Request {
 describe("store helpers", () => {
   test("detects file kinds from MIME type and extension", () => {
     expect(kindFromMime("video/mp4", "lesson.mp4")).toBe("video");
+    expect(kindFromMime("audio/mpeg", "song.mp3")).toBe("audio");
+    expect(kindFromMime("audio/mp4", "recording.m4a")).toBe("audio");
+    expect(kindFromMime("", "آهنگ.mp3")).toBe("audio");
+    expect(kindFromMime("audio/x-wav", "class.wav")).toBe("audio");
     expect(kindFromMime("application/pdf", "exam.pdf")).toBe("pdf");
     expect(kindFromMime("", "exam.PDF")).toBe("pdf");
     expect(kindFromMime("image/png", "board.png")).toBe("image");

@@ -1,5 +1,6 @@
 const KIND_LABELS = {
   video: "ویدیو",
+  audio: "صوتی",
   pdf: "پی‌دی‌اف",
   image: "تصویر",
   other: "فایل",
@@ -34,7 +35,6 @@ const uploadStatus = document.getElementById("upload-status");
 const uploadProgress = document.getElementById("upload-progress");
 const uploadProgressBar = document.getElementById("upload-progress-bar");
 const selectedFiles = document.getElementById("selected-files");
-const selectedFilesEmpty = document.getElementById("selected-files-empty");
 
 const searchInput = document.getElementById("search-input");
 const kindFilterRoot = document.getElementById("kind-filter-root");
@@ -406,21 +406,28 @@ function updateSelectedFiles() {
   const hasFiles = files.length > 0;
   selectedFiles.classList.toggle("hidden", !hasFiles);
   selectedFiles.classList.toggle("flex", hasFiles);
-  selectedFilesEmpty.hidden = hasFiles;
-  uploadButton.classList.toggle("hidden", !hasFiles);
+  uploadButton.hidden = !hasFiles;
 
   if (!hasFiles) return;
 
   const list = el("ul", "flex flex-col gap-2");
   for (const file of files) {
+    const { base, ext } = splitExtension(file.name);
     const row = el(
       "li",
       "bg-card flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-xs",
     );
-    const name = el("span", "min-w-0 flex-1 truncate font-medium", file.name);
+    const details = el("span", "flex min-w-0 flex-1 items-center gap-2");
+    const badge = el(
+      "span",
+      "bg-secondary text-secondary-foreground shrink-0 rounded-md px-2 py-0.5",
+      ext ? ext.slice(1).toUpperCase() : "فایل",
+    );
+    const name = el("span", "min-w-0 flex-1 truncate font-medium", base);
     name.dir = "auto";
     name.title = file.name;
-    row.append(name, el("span", "text-muted-foreground shrink-0", formatSize(file.size)));
+    details.append(badge, name);
+    row.append(details, el("span", "text-muted-foreground shrink-0", formatSize(file.size)));
     list.append(row);
   }
   selectedFiles.append(list);

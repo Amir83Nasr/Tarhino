@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 const KIND_OPTIONS = [
   { value: "all", label: "همه" },
   { value: "video", label: "ویدیو" },
+  { value: "audio", label: "صوتی" },
   { value: "pdf", label: "پی‌دی‌اف" },
   { value: "image", label: "تصویر" },
   { value: "other", label: "سایر" },
@@ -24,7 +25,7 @@ function LibraryDocument() {
         <meta name="theme-color" content="#1b1b21" />
         <meta
           name="description"
-          content="کتابخانه معلم طرحینو؛ نگهداری ویدیوها، آزمون‌ها و فایل‌های کلاس"
+          content="کتابخانه معلم طرحینو؛ نگهداری ویدیوها، فایل‌های صوتی، آزمون‌ها و فایل‌های کلاس"
         />
         <title>کتابخانه معلم | طرحینو</title>
         <link rel="stylesheet" href="/styles.css" />
@@ -84,8 +85,8 @@ function LibraryDocument() {
                       <div className="flex flex-col gap-1">
                         <h2 className="text-lg font-bold tracking-tight">آپلود فایل جدید</h2>
                         <p className="text-muted-foreground text-sm leading-6">
-                          ویدیو، PDF آزمون، تصویر یا هر فایل کلاسی را انتخاب کن. می‌توانی چند فایل
-                          را با هم بارگذاری کنی.
+                          ویدیو، فایل صوتی (مثل MP3 یا MP4 صوتی)، PDF آزمون، تصویر یا هر فایل کلاسی
+                          را انتخاب کن. می‌توانی چند فایل را با هم بارگذاری کنی.
                         </p>
                       </div>
 
@@ -121,14 +122,12 @@ function LibraryDocument() {
                       </div>
 
                       <div id="selected-files" className="hidden flex-col gap-2" />
-                      <p id="selected-files-empty" className="text-muted-foreground text-xs">
-                        هنوز فایلی انتخاب نشده است.
-                      </p>
 
                       <button
                         type="submit"
                         id="upload-button"
-                        className={`${buttonVariants({ size: "default" })} hidden gap-1.5 self-start`}
+                        hidden
+                        className={`${buttonVariants({ size: "default" })} gap-1.5 self-start`}
                       >
                         <Upload className="size-4" aria-hidden="true" />
                         بارگذاری

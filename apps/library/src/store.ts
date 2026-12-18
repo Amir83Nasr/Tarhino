@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-export type FileKind = "video" | "pdf" | "image" | "other";
+export type FileKind = "video" | "audio" | "pdf" | "image" | "other";
 
 export interface LibraryFile {
   id: string;
@@ -19,11 +19,42 @@ export interface AddFileInput {
   data: ArrayBuffer;
 }
 
+const EXTENSION_KINDS: Record<string, FileKind> = {
+  mp4: "video",
+  m4v: "video",
+  webm: "video",
+  mov: "video",
+  mkv: "video",
+  avi: "video",
+  mp3: "audio",
+  m4a: "audio",
+  aac: "audio",
+  wav: "audio",
+  ogg: "audio",
+  oga: "audio",
+  opus: "audio",
+  flac: "audio",
+  pdf: "pdf",
+  png: "image",
+  jpg: "image",
+  jpeg: "image",
+  gif: "image",
+  webp: "image",
+  bmp: "image",
+};
+
 export function kindFromMime(mime: string, name: string): FileKind {
   const type = mime.toLowerCase();
   if (type.startsWith("video/")) return "video";
+  if (type.startsWith("audio/")) return "audio";
   if (type === "application/pdf" || name.toLowerCase().endsWith(".pdf")) return "pdf";
   if (type.startsWith("image/")) return "image";
+  const dot = name.lastIndexOf(".");
+  if (dot > 0) {
+    const ext = name.slice(dot + 1).toLowerCase();
+    const kind = EXTENSION_KINDS[ext];
+    if (kind) return kind;
+  }
   return "other";
 }
 
