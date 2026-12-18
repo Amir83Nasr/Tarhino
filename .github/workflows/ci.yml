@@ -57,5 +57,4 @@ jobs:
       - name: Build all apps & packages
         run: bun run build
         env:
-          NEXT_PUBLIC_API_URL: http://localhost:4000/api
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tarhino?schema=public

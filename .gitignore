@@ -18,8 +18,8 @@ packages/db/src/generated/
 .env.local
 .env.*.local
 
-# Local teacher library uploads
-apps/library/data/
+# Local teacher library uploads (dev fallback when S3 is not configured)
+data/
 
 # Logs & OS
 *.log
@@ -36,3 +36,6 @@ coverage/
 !.vscode/settings.json
 !.vscode/extensions.json
 .idea/
+
+# Local legacy data preserved outside the removed standalone library
+.local/

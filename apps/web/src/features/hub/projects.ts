@@ -1,0 +1,85 @@
+export type ProjectIcon = "teacher" | "planner" | "game" | "library";
+
+export interface HubProject {
+  id: string;
+  title: string;
+  badge: string;
+  description: string;
+  cta: string;
+  href: string;
+  icon: ProjectIcon;
+}
+
+export const TEACHER_PANEL_PATH = "/class";
+export const TEACHER_PLANNER_PATH = "/planner";
+export const LIBRARY_PATH = "/library";
+export const DEFAULT_GAME_URL = "http://localhost:3002";
+
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/** Rewrites a loopback game URL to the request host so LAN devices can open it. */
+export function resolveGameUrl(rawUrl: string, requestUrl?: URL): string {
+  if (!requestUrl || LOOPBACK_HOSTS.has(requestUrl.hostname)) {
+    return rawUrl;
+  }
+
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    return rawUrl;
+  }
+  if (!LOOPBACK_HOSTS.has(url.hostname)) {
+    return rawUrl;
+  }
+  url.hostname = requestUrl.hostname;
+  const isRoot = url.pathname === "/" && url.search === "" && url.hash === "";
+  return isRoot ? url.origin : url.toString();
+}
+
+export function getProjects(
+  env: Record<string, string | undefined> = process.env,
+  requestUrl?: URL,
+): HubProject[] {
+  return [
+    {
+      id: "teacher-panel",
+      title: "کلاس معلم",
+      badge: "دفتر کلاس",
+      description:
+        "دانش‌آموزان، حضور و غیاب، ارزشیابی توصیفی و کارنامه‌ی پایه‌ی سوم؛ آفلاین و روی همین دستگاه.",
+      cta: "ورود به کلاس معلم",
+      href: TEACHER_PANEL_PATH,
+      icon: "teacher",
+    },
+    {
+      id: "teacher-planner",
+      title: "برنامه‌ریز معلم",
+      badge: "تقویم، برنامه و طرح‌درس",
+      description:
+        "تقویم جلالی، کارهای روزانه، برنامه‌ی هفتگی کلاس و طرح‌درس ۱۵ دقیقه‌ای؛ آفلاین و روی همین دستگاه.",
+      cta: "ورود به برنامه‌ریز",
+      href: TEACHER_PLANNER_PATH,
+      icon: "planner",
+    },
+    {
+      id: "library",
+      title: "کتابخانه معلم",
+      badge: "آرشیو فایل",
+      description:
+        "ویدیوها، PDF آزمون‌ها و فایل‌های کلاس را یک‌جا آپلود، نگه‌داری و هر وقت خواستی ببین.",
+      cta: "ورود به کتابخانه",
+      href: LIBRARY_PATH,
+      icon: "library",
+    },
+    {
+      id: "shahre-riazi",
+      title: "شهر ریاضی",
+      badge: "بازی آموزشی",
+      description: "بازی ریاضی سوم ابتدایی همراه میلو؛ سرزمین‌ها را بگرد و ستاره جمع کن.",
+      cta: "شروع بازی",
+      href: resolveGameUrl(env.SHAHRE_RIAZI_URL ?? DEFAULT_GAME_URL, requestUrl),
+      icon: "game",
+    },
+  ];
+}
