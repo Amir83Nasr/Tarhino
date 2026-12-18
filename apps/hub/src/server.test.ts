@@ -1,7 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { resolve } from "node:path";
 
-import { DEFAULT_GAME_URL, DEFAULT_LIBRARY_URL, DEFAULT_WEB_URL, getProjects } from "./projects";
+import {
+  DEFAULT_GAME_URL,
+  DEFAULT_LIBRARY_URL,
+  DEFAULT_TEACHER_PANEL_URL,
+  getProjects,
+} from "./projects";
 import { renderIndex } from "./render";
 import { createHandler, resolvePublicFile } from "./server";
 
@@ -13,7 +18,7 @@ describe("getProjects", () => {
     const projects = getProjects({});
 
     expect(projects.map((project) => [project.id, project.href])).toEqual([
-      ["tarhino", DEFAULT_WEB_URL],
+      ["teacher-panel", DEFAULT_TEACHER_PANEL_URL],
       ["library", DEFAULT_LIBRARY_URL],
       ["shahre-riazi", DEFAULT_GAME_URL],
     ]);
@@ -21,7 +26,7 @@ describe("getProjects", () => {
 
   test("uses env URLs when configured", () => {
     const projects = getProjects({
-      TARHINO_WEB_URL: "https://tarhino.example.com",
+      TEACHER_PANEL_URL: "https://tarhino.example.com",
       SHAHRE_RIAZI_URL: "https://game.example.com",
       TEACHER_LIBRARY_URL: "https://library.example.com",
     });
@@ -52,7 +57,7 @@ describe("hub handler", () => {
     const customHandler = createHandler(
       PUBLIC_DIR,
       getProjects({
-        TARHINO_WEB_URL: "https://tarhino.example.com",
+        TEACHER_PANEL_URL: "https://tarhino.example.com",
         SHAHRE_RIAZI_URL: "https://game.example.com",
         TEACHER_LIBRARY_URL: "https://library.example.com",
       }),
@@ -69,6 +74,7 @@ describe("hub handler", () => {
     expect(html).toContain('href="https://library.example.com"');
     expect(html).toContain("شهر ریاضی");
     expect(html).toContain("کتابخانه معلم");
+    expect(html).toContain("<title>طرحینو</title>");
     expect(html).not.toContain("data-theme-toggle");
     expect(html).not.toContain("Tarhino Hub");
     expect(html).toContain('href="/styles.css"');

@@ -58,7 +58,7 @@ function HubDocument({ projects }: { projects: HubProject[] }) {
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <meta name="theme-color" content="#1b1b21" />
         <meta name="description" content="هاب پروژه‌های طرحینو" />
-        <title>هاب طرحینو</title>
+        <title>طرحینو</title>
         <link rel="stylesheet" href="/styles.css" />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
       </head>

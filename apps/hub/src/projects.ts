@@ -10,7 +10,7 @@ export interface HubProject {
   icon: ProjectIcon;
 }
 
-export const DEFAULT_WEB_URL = "http://localhost:3001";
+export const DEFAULT_TEACHER_PANEL_URL = "http://localhost:3001";
 export const DEFAULT_GAME_URL = "http://localhost:3002";
 export const DEFAULT_LIBRARY_URL = "http://localhost:3003";
 
@@ -40,12 +40,12 @@ export function withRequestHost(projects: HubProject[], requestUrl: URL): HubPro
 export function getProjects(env: Record<string, string | undefined> = process.env): HubProject[] {
   return [
     {
-      id: "tarhino",
-      title: "طرحینو",
-      badge: "پروژه اصلی",
+      id: "teacher-panel",
+      title: "پنل معلم",
+      badge: "مدیریت کلاس",
       description: "پنل مدیریت معلم؛ سامانه‌ای برای کارهای کلاس و دانش‌آموزان.",
       cta: "ورود به پنل معلم",
-      href: env.TARHINO_WEB_URL ?? DEFAULT_WEB_URL,
+      href: env.TEACHER_PANEL_URL ?? DEFAULT_TEACHER_PANEL_URL,
       icon: "teacher",
     },
     {

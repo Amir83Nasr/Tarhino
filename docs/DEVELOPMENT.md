@@ -22,10 +22,10 @@ bun run dev
 Local entry points after `bun run dev`:
 
 - **Project Hub:** <http://localhost:3000> (links to the web app, game, and teacher library)
-- **Web (Tarhino):** <http://localhost:3001>
+- **Teacher panel:** <http://localhost:3001>
 - **Shahr Riyazi game:** <http://localhost:3002>
 - **Teacher library:** <http://localhost:3003>
-- **API:** <http://localhost:4000/api> (Swagger docs at `/api/docs`)
+- **Teacher panel API:** <http://localhost:4000/api> (Swagger docs at `/api/docs`)
 
 All dev servers listen on `0.0.0.0`, so devices on the same network can open `http://<LAN-IP>:<port>` (for example `http://192.168.1.10:3000`). To make hub links and browser API calls use the LAN address from another device, set the relevant URLs in `.env` to your machine's LAN IP and add the LAN web origin (e.g. `http://192.168.1.10:3001`) to `CORS_ORIGIN`:
 
@@ -36,6 +36,8 @@ make setup
 make db-up
 make dev
 ```
+
+`apps/teacher-panel` also adds loopback hosts (`127.0.0.1`, `[::1]`), `*.local`, and the machine's current LAN IPv4 addresses to Next.js `allowedDevOrigins`, so the Turbopack HMR WebSocket keeps working when opened via `127.0.0.1` or from another device. Restart the dev server if the machine's LAN IP changes.
 
 ## Local Database (PostgreSQL 19)
 
@@ -51,30 +53,30 @@ Data lives in the `tarhino-db-data` Docker volume; run `docker compose down -v` 
 
 ## Key Commands
 
-| Action                               | Bun Command                                      | Make Target         |
-| ------------------------------------ | ------------------------------------------------ | ------------------- |
-| Start all apps                       | `bun run dev`                                    | `make dev`          |
-| Start web only                       | `bun run dev:web`                                | `make dev-web`      |
-| Start api only                       | `bun run dev:api`                                | `make dev-api`      |
-| Start hub only                       | `bun run dev:hub`                                | `make dev-hub`      |
-| Start teacher library only           | `bun run dev:library`                            | `make dev-library`  |
-| Start game only                      | `bun run dev:game`                               | `make dev-game`     |
-| Format files (`bun fmt`)             | `bun run format`                                 | `make format`       |
-| Check formatting (`bun fmt --check`) | `bun run format:check`                           | `make format-check` |
-| Typecheck workspace (`bun check`)    | `bun run typecheck`                              | `make typecheck`    |
-| Format check + Typecheck             | `bun run check`                                  | `make check`        |
-| Run all tests (`bun test`)           | `bun run test`                                   | `make test`         |
-| Production build                     | `bun run build`                                  | `make build`        |
-| Generate Prisma Client               | `bun run db:generate`                            | `make db-generate`  |
-| Run Prisma migrations                | `bun run db:migrate`                             | `make db-migrate`   |
-| Full local CI check                  | `bun run check && bun run test && bun run build` | `make ci`           |
+| Action                               | Bun Command                                      | Make Target                  |
+| ------------------------------------ | ------------------------------------------------ | ---------------------------- |
+| Start all apps                       | `bun run dev`                                    | `make dev`                   |
+| Start teacher panel only             | `bun run dev:teacher-panel`                      | `make dev-teacher-panel`     |
+| Start teacher panel API only         | `bun run dev:teacher-panel-api`                  | `make dev-teacher-panel-api` |
+| Start hub only                       | `bun run dev:hub`                                | `make dev-hub`               |
+| Start teacher library only           | `bun run dev:library`                            | `make dev-library`           |
+| Start game only                      | `bun run dev:game`                               | `make dev-game`              |
+| Format files (`bun fmt`)             | `bun run format`                                 | `make format`                |
+| Check formatting (`bun fmt --check`) | `bun run format:check`                           | `make format-check`          |
+| Typecheck workspace (`bun check`)    | `bun run typecheck`                              | `make typecheck`             |
+| Format check + Typecheck             | `bun run check`                                  | `make check`                 |
+| Run all tests (`bun test`)           | `bun run test`                                   | `make test`                  |
+| Production build                     | `bun run build`                                  | `make build`                 |
+| Generate Prisma Client               | `bun run db:generate`                            | `make db-generate`           |
+| Run Prisma migrations                | `bun run db:migrate`                             | `make db-migrate`            |
+| Full local CI check                  | `bun run check && bun run test && bun run build` | `make ci`                    |
 
 ## Adding `shadcn/ui` Components
 
-Run from `apps/web` (its `components.json` aliases write primitives into the shared `packages/ui/src/components/primitives/`):
+Run from `apps/teacher-panel` (its `components.json` aliases write primitives into the shared `packages/ui/src/components/primitives/`):
 
 ```bash
-cd apps/web
+cd apps/teacher-panel
 bunx shadcn add dialog dropdown-menu avatar
 ```
 

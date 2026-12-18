@@ -2,7 +2,7 @@
 
 > Back to [Documentation Index](./README.md) | [AGENTS.md](../AGENTS.md)
 
-The Tarhino design system follows the **Chaharsooq** admin-panel design language and is Persian, RTL-first, and mobile-first. It lives in the shared **`@tarhino/ui`** package (`packages/ui`) so every app — currently `apps/web` and `apps/hub`, and any future project — consumes the same fonts, tokens, theme, logo, and components.
+The Tarhino design system follows the **Chaharsooq** admin-panel design language and is Persian, RTL-first, and mobile-first. It lives in the shared **`@tarhino/ui`** package (`packages/ui`) so every app — currently `apps/teacher-panel` and `apps/hub`, and any future project — consumes the same fonts, tokens, theme, logo, and components.
 
 ## Package Layout (`packages/ui`)
 
@@ -12,11 +12,11 @@ The Tarhino design system follows the **Chaharsooq** admin-panel design language
 - `src/components/theme/` — dark-only `ThemeProvider` and framework-agnostic `THEME_BOOTSTRAP_SCRIPT`.
 - `src/lib/`, `src/hooks/` — Persian formatting helpers and hooks.
 
-`apps/web` imports `@tarhino/ui/globals.css` (Tailwind compiles it via PostCSS) and loads fonts via `next/font/local`. Bun-rendered apps like `apps/hub` serve `@tarhino/ui/compiled.css` (built by `bun run build:css` in `packages/ui`) and the shared `/fonts/*` files.
+`apps/teacher-panel` imports `@tarhino/ui/globals.css` (Tailwind compiles it via PostCSS) and loads fonts via `next/font/local`. Bun-rendered apps like `apps/hub` serve `@tarhino/ui/compiled.css` (built by `bun run build:css` in `packages/ui`) and the shared `/fonts/*` files.
 
 ## Typography & RTL
 
-- **UI font:** **IRANYekanX** (`packages/ui/fonts/iran-yekan-x/IRANYekanX-{Light,Regular,Medium,DemiBold,Bold,ExtraBold}.woff2`, weights `300`–`800`). Next.js loads it via `next/font/local` in `apps/web/src/app/fonts.ts` (`--font-sans`); other apps use the shared `@font-face` rules and fallback `IRANYekanX`. Root documents use `lang="fa" dir="rtl"`.
+- **UI font:** **IRANYekanX** (`packages/ui/fonts/iran-yekan-x/IRANYekanX-{Light,Regular,Medium,DemiBold,Bold,ExtraBold}.woff2`, weights `300`–`800`). Next.js loads it via `next/font/local` in `apps/teacher-panel/src/app/fonts.ts` (`--font-sans`); other apps use the shared `@font-face` rules and fallback `IRANYekanX`. Root documents use `lang="fa" dir="rtl"`.
 - Do not substitute another Persian font while IRANYekanX is available.
 - Design for RTL, not just text alignment: use logical utilities (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`, `text-start`, `border-s/e`) and avoid LTR hacks. Check drawers, dialogs, dropdowns, navigation, icons, and tables in RTL.
 - Persian copy must use ZWNJ (`U+200C`) for suffixes (`قیمت‌گذاری`, `لینک‌ها`) and Persian letters `ی`/`ک`; never add a standalone hamza (`U+0654`) to words like `محاسبه` or `مشاهده`.
@@ -44,7 +44,7 @@ Radii scale from `--radius: 0.625rem`: `sm`–`4xl` (`calc` multiples), default 
 
 ## Components (`packages/ui/src/components`)
 
-Built with **`shadcn/ui` (`base-vega` style) + `@base-ui/react`** primitives (not Radix). Add new official shadcn components via `bunx shadcn add <component>` from `apps/web` (aliases point at `@tarhino/ui/primitives`); keep the `base-vega` style and the existing tokens.
+Built with **`shadcn/ui` (`base-vega` style) + `@base-ui/react`** primitives (not Radix). Add new official shadcn components via `bunx shadcn add <component>` from `apps/teacher-panel` (aliases point at `@tarhino/ui/primitives`); keep the `base-vega` style and the existing tokens.
 
 - Primitives: `button`, `input`, `textarea`, `badge`, `card`, `separator`, `scroll-area`, `skeleton`, `spinner`, `tooltip`, `dialog`, `sheet`, `drawer`, `responsive-dialog`, `sidebar`, `sonner`.
 - Layout: `Logo` (shared brand mark + wordmark), `PageHeader` (centered title on mobile, start-aligned row on desktop).

@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev dev-web dev-api dev-hub dev-game dev-library build format format-check check typecheck test db-up db-down db-logs db-generate db-migrate db-push db-studio hooks ci clean
+.PHONY: help setup dev dev-teacher-panel dev-teacher-panel-api dev-hub dev-game dev-library build format format-check check typecheck test db-up db-down db-logs db-generate db-migrate db-push db-studio hooks ci clean
 
 ##@ Setup
 setup: ## Install dependencies, generate Prisma client, and install git hooks
@@ -13,14 +13,14 @@ hooks: ## Install git hooks
 	bun run prepare
 
 ##@ Development
-dev: ## Run web, api, hub, game, and library in parallel
+dev: ## Run teacher panel, its API, hub, game, and library in parallel
 	bun run dev
 
-dev-web: ## Run Next.js frontend only
-	bun run dev:web
+dev-teacher-panel: ## Run teacher panel (Next.js) only
+	bun run dev:teacher-panel
 
-dev-api: ## Run NestJS backend only
-	bun run dev:api
+dev-teacher-panel-api: ## Run teacher panel API (NestJS) only
+	bun run dev:teacher-panel-api
 
 dev-hub: ## Run project hub only
 	bun run dev:hub

@@ -9,8 +9,8 @@
   ],
   "scripts": {
     "dev": "bun x turbo run dev",
-    "dev:web": "bun x turbo run dev --filter=@tarhino/web",
-    "dev:api": "bun x turbo run dev --filter=@tarhino/api",
+    "dev:teacher-panel": "bun x turbo run dev --filter=@tarhino/teacher-panel",
+    "dev:teacher-panel-api": "bun x turbo run dev --filter=@tarhino/teacher-panel-api",
     "dev:hub": "bun x turbo run dev --filter=@tarhino/hub",
     "dev:game": "bun x turbo run dev --filter=@tarhino/shahre-riazi",
     "dev:library": "bun x turbo run dev --filter=@tarhino/library",

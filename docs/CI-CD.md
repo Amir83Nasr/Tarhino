@@ -21,4 +21,4 @@ Pipeline steps:
 4. `bun run format:check` (`bun fmt --check`)
 5. `bun run typecheck` (`bun check` across all apps and packages)
 6. `bun run test` (`bun test` across all workspaces)
-7. `bun run build` (Turborepo build of `apps/api` and `apps/web`)
+7. `bun run build` (Turborepo build of `apps/teacher-panel-api` and `apps/teacher-panel`)

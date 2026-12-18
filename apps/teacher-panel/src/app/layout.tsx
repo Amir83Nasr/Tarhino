@@ -9,8 +9,8 @@ import type * as React from "react";
 import { iranYekanX } from "./fonts";
 
 export const metadata: Metadata = {
-  title: "طرحینو",
-  description: "طرحینو — وب‌اپلیکیشن موبایل‌فرست",
+  title: "پنل معلم | طرحینو",
+  description: "پنل معلم طرحینو؛ سامانهٔ مدیریت کلاس و دانش‌آموزان",
 };
 
 export const viewport: Viewport = {
