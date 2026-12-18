@@ -12,7 +12,7 @@ export function loadEnv(): AppEnv {
   const rawPort = Number(process.env.API_PORT ?? process.env.PORT ?? 4000);
   const port = Number.isFinite(rawPort) && rawPort > 0 ? rawPort : 4000;
 
-  const corsOrigin = (process.env.CORS_ORIGIN ?? "http://localhost:3000")
+  const corsOrigin = (process.env.CORS_ORIGIN ?? "http://localhost:3001")
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);
