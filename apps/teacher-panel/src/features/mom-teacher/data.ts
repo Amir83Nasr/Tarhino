@@ -15,6 +15,7 @@ import {
   SUBJECTS,
   TASK_CATEGORIES,
   type TaskCategory,
+  type WeeklyClassItem,
 } from "./types";
 
 const pad2 = (value: number) => String(value).padStart(2, "0");
@@ -60,6 +61,7 @@ export function createEmptyData(): AppData {
     evaluations: {},
     tasks: [],
     customHolidays: {},
+    weeklySchedule: [],
     lessonPlans: [],
   };
 }
@@ -79,24 +81,92 @@ export function updateProfile(data: AppData, patch: Partial<Profile>): AppData {
 
 // ── STUDENTS ─────────────────────────────────────────────────────────────
 
-export function addStudent(data: AppData, name: string): AppData {
-  const normalized = normalizeName(name);
-  if (!normalized) return data;
+/** ترتیب الفبای فارسی برای مرتب‌سازی نام خانوادگی و نام. */
+const PERSIAN_ALPHABET = "ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی";
+
+/** تبدیل حروف عربی و شکل‌های هم‌ارز به حرف فارسی پایه. */
+const PERSIAN_LETTER_EQUIVALENTS: Record<string, string> = {
+  آ: "ا",
+  أ: "ا",
+  إ: "ا",
+  ٱ: "ا",
+  ك: "ک",
+  ي: "ی",
+  ى: "ی",
+  ئ: "ی",
+  ة: "ه",
+  ؤ: "و",
+  ء: "",
+  ـ: "",
+};
+
+function persianCollationKey(value: string): number[] {
+  const normalized = value
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/[\s\u200Cـ]/g, "")
+    .split("")
+    .map((char) => PERSIAN_LETTER_EQUIVALENTS[char] ?? char)
+    .join("");
+  const fallbackBase = PERSIAN_ALPHABET.length + 1000;
+  return Array.from(normalized, (char) => {
+    const index = PERSIAN_ALPHABET.indexOf(char);
+    return index === -1 ? fallbackBase + char.codePointAt(0)! : index;
+  });
+}
+
+/** مقایسه‌ی دو رشته بر اساس ترتیب الفبای فارسی (ا، ب، پ، …). */
+export function comparePersian(a: string, b: string): number {
+  const keyA = persianCollationKey(a);
+  const keyB = persianCollationKey(b);
+  const length = Math.min(keyA.length, keyB.length);
+  for (let index = 0; index < length; index += 1) {
+    if (keyA[index] !== keyB[index]) return keyA[index]! - keyB[index]!;
+  }
+  return keyA.length - keyB.length;
+}
+
+export function getStudentFullName(student: Pick<Student, "firstName" | "lastName">): string {
+  return `${student.firstName} ${student.lastName}`.trim();
+}
+
+/** مرتب‌سازی نمایشی دانش‌آموزان: الفبای نام خانوادگی، سپس نام. */
+export function sortStudents(students: readonly Student[]): Student[] {
+  return students
+    .slice()
+    .sort(
+      (a, b) =>
+        comparePersian(a.lastName, b.lastName) ||
+        comparePersian(a.firstName, b.firstName) ||
+        a.createdAt.localeCompare(b.createdAt),
+    );
+}
+
+export function addStudent(data: AppData, firstName: string, lastName: string): AppData {
+  const first = normalizeName(firstName);
+  const last = normalizeName(lastName);
+  if (!first || !last) return data;
   const student: Student = {
     id: createId(),
-    name: normalized,
+    firstName: first,
+    lastName: last,
     createdAt: new Date().toISOString(),
   };
   return { ...data, students: [...data.students, student] };
 }
 
-export function renameStudent(data: AppData, id: string, name: string): AppData {
-  const normalized = normalizeName(name);
-  if (!normalized) return data;
+export function renameStudent(
+  data: AppData,
+  id: string,
+  firstName: string,
+  lastName: string,
+): AppData {
+  const first = normalizeName(firstName);
+  const last = normalizeName(lastName);
+  if (!first || !last) return data;
   return {
     ...data,
     students: data.students.map((student) =>
-      student.id === id ? { ...student, name: normalized } : student,
+      student.id === id ? { ...student, firstName: first, lastName: last } : student,
     ),
   };
 }
@@ -153,7 +223,6 @@ export function markAllPresent(data: AppData, key: string): AppData {
 export interface AttendanceSummary {
   present: number;
   absent: number;
-  late: number;
   unmarked: number;
   total: number;
 }
@@ -163,7 +232,6 @@ export function getAttendanceSummary(data: AppData, key: string): AttendanceSumm
   const summary: AttendanceSummary = {
     present: 0,
     absent: 0,
-    late: 0,
     unmarked: 0,
     total: data.students.length,
   };
@@ -171,7 +239,6 @@ export function getAttendanceSummary(data: AppData, key: string): AttendanceSumm
     const status = record[student.id];
     if (status === "present") summary.present += 1;
     else if (status === "absent") summary.absent += 1;
-    else if (status === "late") summary.late += 1;
     else summary.unmarked += 1;
   }
   return summary;
@@ -180,16 +247,14 @@ export function getAttendanceSummary(data: AppData, key: string): AttendanceSumm
 export interface AttendanceTotals {
   present: number;
   absent: number;
-  late: number;
 }
 
 export function getStudentAttendanceTotals(data: AppData, studentId: string): AttendanceTotals {
-  const totals: AttendanceTotals = { present: 0, absent: 0, late: 0 };
+  const totals: AttendanceTotals = { present: 0, absent: 0 };
   for (const record of Object.values(data.attendance)) {
     const status = record[studentId];
     if (status === "present") totals.present += 1;
     else if (status === "absent") totals.absent += 1;
-    else if (status === "late") totals.late += 1;
   }
   return totals;
 }
@@ -310,7 +375,7 @@ export function tasksForDay(data: AppData, key: string): PlannerTask[] {
     });
 }
 
-/** همهٔ کارهای یک روز را به روز دیگری منتقل می‌کند (برای تعطیلی ناگهانی). */
+/** همه‌ی کارهای یک روز را به روز دیگری منتقل می‌کند (برای تعطیلی ناگهانی). */
 export function moveTasksToDay(data: AppData, fromKey: string, toKey: string): AppData {
   if (fromKey === toKey || !parseDayKey(toKey)) return data;
   let changed = false;
@@ -333,6 +398,52 @@ export function unmarkCustomHoliday(data: AppData, key: string): AppData {
   const customHolidays = { ...data.customHolidays };
   delete customHolidays[key];
   return { ...data, customHolidays };
+}
+
+// ── WEEKLY CLASS SCHEDULE ───────────────────────────────────────────────
+
+export interface AddWeeklyItemInput {
+  weekday: number;
+  title: string;
+  time?: string;
+}
+
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function normalizeTime(value: string | undefined): string {
+  return TIME_PATTERN.test(value ?? "") ? (value ?? "") : "";
+}
+
+function isValidWeekday(value: number): boolean {
+  return Number.isInteger(value) && value >= 0 && value <= 6;
+}
+
+export function addWeeklyItem(data: AppData, input: AddWeeklyItemInput): AppData {
+  const title = normalizeName(input.title).slice(0, 80);
+  if (!title || !isValidWeekday(input.weekday)) return data;
+  const item: WeeklyClassItem = {
+    id: createId(),
+    weekday: input.weekday,
+    title,
+    time: normalizeTime(input.time),
+    createdAt: new Date().toISOString(),
+  };
+  return { ...data, weeklySchedule: [...data.weeklySchedule, item] };
+}
+
+export function removeWeeklyItem(data: AppData, id: string): AppData {
+  return { ...data, weeklySchedule: data.weeklySchedule.filter((item) => item.id !== id) };
+}
+
+export function weeklyItemsForDay(data: AppData, weekday: number): WeeklyClassItem[] {
+  return data.weeklySchedule
+    .filter((item) => item.weekday === weekday)
+    .slice()
+    .sort((a, b) => {
+      const timeA = a.time || "99:99";
+      const timeB = b.time || "99:99";
+      return timeA.localeCompare(timeB) || a.createdAt.localeCompare(b.createdAt);
+    });
 }
 
 // ── LESSON PLANS ─────────────────────────────────────────────────────────
@@ -386,11 +497,21 @@ export function sanitizeAppData(value: unknown): AppData {
   if (Array.isArray(value.students)) {
     for (const entry of value.students) {
       if (!isRecord(entry)) continue;
-      const name = normalizeName(asString(entry.name));
-      if (!name) continue;
+      const hasSplitName = "firstName" in entry || "lastName" in entry;
+      let firstName = normalizeName(asString(entry.firstName));
+      let lastName = normalizeName(asString(entry.lastName));
+      if (!hasSplitName) {
+        // رکوردهای قدیمی یک «نام کامل» ذخیره می‌کردند؛ آخرین بخش نام خانوادگی است.
+        const legacyName = normalizeName(asString(entry.name));
+        const parts = legacyName.split(" ");
+        lastName = parts.length > 1 ? (parts.pop() ?? "") : "";
+        firstName = parts.join(" ");
+      }
+      if (!firstName) continue;
       students.push({
         id: asId(entry.id),
-        name,
+        firstName,
+        lastName,
         createdAt: asString(entry.createdAt, new Date().toISOString()),
       });
     }
@@ -464,6 +585,23 @@ export function sanitizeAppData(value: unknown): AppData {
     }
   }
 
+  const weeklySchedule: WeeklyClassItem[] = [];
+  if (Array.isArray(value.weeklySchedule)) {
+    for (const entry of value.weeklySchedule) {
+      if (!isRecord(entry)) continue;
+      const title = normalizeName(asString(entry.title)).slice(0, 80);
+      const weekday = Number(entry.weekday);
+      if (!title || !isValidWeekday(weekday)) continue;
+      weeklySchedule.push({
+        id: asId(entry.id),
+        weekday,
+        title,
+        time: normalizeTime(asString(entry.time)),
+        createdAt: asString(entry.createdAt, new Date().toISOString()),
+      });
+    }
+  }
+
   const lessonPlans: LessonPlan[] = [];
   if (Array.isArray(value.lessonPlans)) {
     for (const entry of value.lessonPlans) {
@@ -498,6 +636,7 @@ export function sanitizeAppData(value: unknown): AppData {
     evaluations,
     tasks,
     customHolidays,
+    weeklySchedule,
     lessonPlans,
   };
 }

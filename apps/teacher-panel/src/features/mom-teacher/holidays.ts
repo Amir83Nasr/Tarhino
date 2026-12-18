@@ -31,6 +31,30 @@ export function isFriday(day: JalaliDay): boolean {
   return jalaliWeekdayIndex(day) === 6;
 }
 
+/** پنجشنبه و جمعه: روزهای تعطیل هفتگی مدارس. */
+export function isWeekendDay(day: JalaliDay): boolean {
+  const index = jalaliWeekdayIndex(day);
+  return index === 5 || index === 6;
+}
+
+/** یک روز جلو/عقب با پریدن از پنجشنبه و جمعه. */
+export function stepSchoolDay(day: JalaliDay, offset: 1 | -1): JalaliDay {
+  let candidate = day;
+  do {
+    candidate = addDays(candidate, offset);
+  } while (isWeekendDay(candidate));
+  return candidate;
+}
+
+/** نزدیک‌ترین روز مدرسه از این روز به بعد (اگر خودش مدرسه‌ای باشد، همان). */
+export function nearestSchoolDay(day: JalaliDay): JalaliDay {
+  let candidate = day;
+  while (isWeekendDay(candidate)) {
+    candidate = addDays(candidate, 1);
+  }
+  return candidate;
+}
+
 /** `${روز} ${ماه} ${سال}` با ارقام فارسی؛ فقط برای نمایش. */
 export function formatJalaliLong(day: JalaliDay): string {
   return `${toPersianDigits(day.day)} ${JALALI_MONTH_NAMES[day.month - 1]} ${toPersianDigits(day.year)}`;
@@ -118,7 +142,7 @@ function readLunarMonthDay(date: Date): { month: number; day: number } | null {
 
 const lunarYearCache = new Map<number, ReadonlyMap<string, string>>();
 
-/** تعطیلات قمری یک سال جلالی بر پایهٔ تقویم هجری قمری مرورگر. */
+/** تعطیلات قمری یک سال جلالی بر پایه‌ی تقویم هجری قمری مرورگر. */
 export function getLunarHolidaysForYear(jalaliYear: number): ReadonlyMap<string, string> {
   const cached = lunarYearCache.get(jalaliYear);
   if (cached) return cached;

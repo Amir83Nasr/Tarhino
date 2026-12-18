@@ -1,7 +1,6 @@
 "use client";
 
 import { EmptyState } from "@tarhino/ui/feedback/state";
-import { PageHeader } from "@tarhino/ui/layout/page-header";
 import {
   buildJalaliMonth,
   JALALI_MONTH_NAMES,
@@ -111,11 +110,6 @@ export function Planner({ data, update }: PlannerProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader
-        title="برنامه‌ریز مامان‌معلم"
-        subtitle="درس و کلاس، خانه و بچه‌ها، و کلاس‌های فوق‌برنامه در یک تقویم جلالی"
-      />
-
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
         <Card className="gap-0 p-0">
           <CardContent className="flex flex-col gap-4 p-4 sm:p-5">
@@ -420,7 +414,7 @@ function DayPanel({
             placeholder="کار جدید برای این روز…"
             aria-label="عنوان کار جدید"
           />
-          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="دستهٔ کار">
+          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="دسته‌ی کار">
             {TASK_CATEGORIES.map((item) => {
               const active = category === item.id;
               return (
@@ -448,7 +442,7 @@ function DayPanel({
               onChange={(event) => setTime(event.target.value)}
               aria-label="ساعت کار (اختیاری)"
               dir="ltr"
-              className="h-11 w-32 shrink-0 md:h-10"
+              className="w-32 shrink-0"
             />
             <Button type="submit" className="flex-1" disabled={!title.trim()}>
               <Plus className="size-4" aria-hidden="true" />

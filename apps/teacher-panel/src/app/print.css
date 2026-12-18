@@ -1,6 +1,7 @@
 /* Print layout for report cards and lesson plans: force light tokens even
    though the app itself is permanently dark. */
 @page {
+  size: A4 portrait;
   margin: 14mm;
 }
 

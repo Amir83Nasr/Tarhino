@@ -3,6 +3,8 @@ import { describe, expect, it } from "bun:test";
 import {
   addStudent,
   addTask,
+  addWeeklyItem,
+  comparePersian,
   createEmptyData,
   createId,
   dayKey,
@@ -10,6 +12,7 @@ import {
   getEvaluation,
   getEvaluationProgress,
   getStudentAttendanceTotals,
+  getStudentFullName,
   markAllPresent,
   markCustomHoliday,
   moveTasksToDay,
@@ -17,23 +20,29 @@ import {
   removeLessonPlan,
   removeStudent,
   removeTask,
+  removeWeeklyItem,
   renameStudent,
   sanitizeAppData,
   saveLessonPlan,
   setAttendance,
   setEvaluationLevel,
   setEvaluationNote,
+  sortStudents,
   tasksForDay,
   toggleTask,
   unmarkCustomHoliday,
+  weeklyItemsForDay,
 } from "./data";
 import type { LessonPlan } from "./types";
 
-function withStudent(name = "سارا محمدی"): {
+function withStudent(
+  firstName = "سارا",
+  lastName = "محمدی",
+): {
   data: ReturnType<typeof createEmptyData>;
   id: string;
 } {
-  const data = addStudent(createEmptyData(), name);
+  const data = addStudent(createEmptyData(), firstName, lastName);
   const student = data.students[0];
   if (!student) throw new Error("student was not added");
   return { data, id: student.id };
@@ -70,13 +79,16 @@ describe("day keys", () => {
 });
 
 describe("students", () => {
-  it("adds, renames, and removes students with their records", () => {
-    const { data, id } = withStudent("  سارا   محمدی ");
-    expect(data.students.map((student) => student.name)).toEqual(["سارا محمدی"]);
+  it("stores, renames, and removes students with their records", () => {
+    const { data, id } = withStudent("  سارا  ", "  محمدی ");
+    expect(data.students[0]).toMatchObject({ firstName: "سارا", lastName: "محمدی" });
+    expect(getStudentFullName(data.students[0]!)).toBe("سارا محمدی");
 
-    const renamed = renameStudent(data, id, "سارا رضایی");
-    expect(renamed.students[0]?.name).toBe("سارا رضایی");
-    expect(addStudent(data, "   ").students).toHaveLength(1);
+    const renamed = renameStudent(data, id, "سارا", "رضایی");
+    expect(renamed.students[0]).toMatchObject({ firstName: "سارا", lastName: "رضایی" });
+    expect(addStudent(data, "   ", "رضایی").students).toHaveLength(1);
+    expect(addStudent(data, "سارا", "   ").students).toHaveLength(1);
+    expect(renameStudent(data, id, "", "رضایی")).toBe(data);
 
     const withRecords = setEvaluationLevel(
       setAttendance(data, "1405-09-27", id, "present"),
@@ -89,21 +101,46 @@ describe("students", () => {
     expect(removed.attendance).toEqual({});
     expect(removed.evaluations).toEqual({});
   });
+
+  it("sorts by last name Persian alphabet, then by first name", () => {
+    let data = createEmptyData();
+    for (const [firstName, lastName] of [
+      ["شهریار", "فدایی"],
+      ["رضا", "احمدی"],
+      ["عباس", "بوعذار"],
+      ["علی", "احمدی"],
+      ["پوریا", "جعفری"],
+      ["امیر", "احمدی"],
+    ] as const) {
+      data = addStudent(data, firstName, lastName);
+    }
+
+    expect(sortStudents(data.students).map(getStudentFullName)).toEqual([
+      "امیر احمدی",
+      "رضا احمدی",
+      "علی احمدی",
+      "عباس بوعذار",
+      "پوریا جعفری",
+      "شهریار فدایی",
+    ]);
+    expect(comparePersian("آرش", "ارش")).toBe(0);
+    expect(comparePersian("كريمی", "کریمی")).toBe(0);
+    expect(comparePersian("پوریا", "جعفری")).toBeLessThan(0);
+  });
 });
 
 describe("attendance", () => {
   it("tracks statuses, summaries, and totals", () => {
     const { data, id } = withStudent();
-    const second = addStudent(data, "علی کریمی");
+    const second = addStudent(data, "علی", "کریمی");
     const otherId = second.students[1]?.id;
     if (!otherId) throw new Error("second student missing");
 
     let next = setAttendance(second, "1405-09-27", id, "absent");
-    next = setAttendance(next, "1405-09-27", otherId, "late");
+    next = setAttendance(next, "1405-09-27", otherId, "present");
     expect(getAttendanceSummary(next, "1405-09-27")).toEqual({
-      present: 0,
+      present: 1,
       absent: 1,
-      late: 1,
       unmarked: 0,
       total: 2,
     });
@@ -115,12 +152,11 @@ describe("attendance", () => {
     expect(getAttendanceSummary(next, "1405-09-27")).toEqual({
       present: 2,
       absent: 0,
-      late: 0,
       unmarked: 0,
       total: 2,
     });
-    expect(getStudentAttendanceTotals(next, id)).toEqual({ present: 1, absent: 0, late: 0 });
-    expect(getStudentAttendanceTotals(next, otherId)).toEqual({ present: 1, absent: 0, late: 0 });
+    expect(getStudentAttendanceTotals(next, id)).toEqual({ present: 1, absent: 0 });
+    expect(getStudentAttendanceTotals(next, otherId)).toEqual({ present: 1, absent: 0 });
   });
 });
 
@@ -194,6 +230,31 @@ describe("planner tasks", () => {
   });
 });
 
+describe("weekly class schedule", () => {
+  it("adds, sorts, and removes weekly items per weekday", () => {
+    let data = addWeeklyItem(createEmptyData(), { weekday: 0, title: "کار بدون ساعت" });
+    data = addWeeklyItem(data, { weekday: 0, title: "ریاضی", time: "08:00" });
+    data = addWeeklyItem(data, { weekday: 0, title: "فارسی", time: "07:30" });
+    data = addWeeklyItem(data, { weekday: 1, title: "علوم", time: "09:00" });
+
+    expect(addWeeklyItem(data, { weekday: 0, title: "   " })).toBe(data);
+    expect(addWeeklyItem(data, { weekday: 7, title: "بد" })).toBe(data);
+    expect(addWeeklyItem(data, { weekday: 1.5, title: "بد" })).toBe(data);
+
+    expect(weeklyItemsForDay(data, 0).map((item) => item.title)).toEqual([
+      "فارسی",
+      "ریاضی",
+      "کار بدون ساعت",
+    ]);
+    expect(weeklyItemsForDay(data, 1).map((item) => item.title)).toEqual(["علوم"]);
+
+    const itemId = weeklyItemsForDay(data, 0)[0]?.id;
+    if (!itemId) throw new Error("weekly item missing");
+    expect(data.weeklySchedule).toHaveLength(4);
+    expect(removeWeeklyItem(data, itemId).weeklySchedule).toHaveLength(3);
+  });
+});
+
 describe("lesson plans", () => {
   it("saves, updates, and removes plans", () => {
     const plan = makeLessonPlan();
@@ -217,7 +278,14 @@ describe("sanitizeAppData", () => {
       profile: { teacherName: "خانم رضایی", className: "" },
       students: [
         { id: "s1", name: "  سارا   محمدی ", createdAt: "2026-01-01T00:00:00.000Z" },
-        { name: "   " },
+        {
+          id: "s2",
+          firstName: " عباس ",
+          lastName: " بوعذار ",
+          createdAt: "2026-01-02T00:00:00.000Z",
+        },
+        { id: "s3", firstName: "بدون", lastName: "" },
+        { firstName: "   " },
         "bad",
       ],
       attendance: {
@@ -242,6 +310,11 @@ describe("sanitizeAppData", () => {
         { title: "", day: "1405-09-27" },
       ],
       customHolidays: { "1405-09-27": { reason: "برف" }, bad: { reason: "x" } },
+      weeklySchedule: [
+        { id: "w1", weekday: 1, title: "  ریاضی  ", time: "08:00" },
+        { id: "w2", weekday: 9, title: "بد" },
+        { weekday: 2, title: "" },
+      ],
       lessonPlans: [
         { ...makeLessonPlan({ id: "p1" }) },
         { id: "p2", subjectId: "unknown", topic: "x" },
@@ -254,13 +327,21 @@ describe("sanitizeAppData", () => {
       className: "کلاس سوم",
       schoolName: "",
     });
-    expect(clean.students.map((student) => student.name)).toEqual(["سارا محمدی"]);
+    expect(
+      clean.students.map((student) => [student.id, student.firstName, student.lastName]),
+    ).toEqual([
+      ["s1", "سارا", "محمدی"],
+      ["s2", "عباس", "بوعذار"],
+      ["s3", "بدون", ""],
+    ]);
     expect(clean.attendance).toEqual({ "1405-09-27": { s1: "present" } });
     expect(clean.evaluations.s1?.math?.level).toBe("good");
     expect(clean.evaluations.s1?.art).toBeUndefined();
     expect(clean.tasks).toHaveLength(1);
     expect(clean.tasks[0]).toMatchObject({ category: "class", time: "", done: true });
     expect(clean.customHolidays).toEqual({ "1405-09-27": { reason: "برف" } });
+    expect(clean.weeklySchedule).toHaveLength(1);
+    expect(clean.weeklySchedule[0]).toMatchObject({ weekday: 1, title: "ریاضی", time: "08:00" });
     expect(clean.lessonPlans.map((plan) => plan.id)).toEqual(["p1"]);
 
     expect(sanitizeAppData(null)).toEqual(createEmptyData());

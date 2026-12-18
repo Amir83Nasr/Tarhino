@@ -1,12 +1,19 @@
 "use client";
 
 import { EmptyState } from "@tarhino/ui/feedback/state";
-import { PageHeader } from "@tarhino/ui/layout/page-header";
 import { toPersianDigits } from "@tarhino/ui/lib/number";
 import { cn } from "@tarhino/ui/lib/utils";
 import { Badge } from "@tarhino/ui/primitives/badge";
 import { Button } from "@tarhino/ui/primitives/button";
 import { Card, CardContent } from "@tarhino/ui/primitives/card";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+} from "@tarhino/ui/primitives/drawer";
 import { Input } from "@tarhino/ui/primitives/input";
 import { toast } from "@tarhino/ui/primitives/sonner";
 import {
@@ -30,6 +37,7 @@ import {
   getEvaluation,
   getEvaluationProgress,
   getStudentAttendanceTotals,
+  getStudentFullName,
   markAllPresent,
   parseDayKey,
   removeStudent,
@@ -37,9 +45,16 @@ import {
   setAttendance,
   setEvaluationLevel,
   setEvaluationNote,
+  sortStudents,
   todayJalaliDay,
 } from "./data";
-import { addDays, formatJalaliLong, getHolidayInfo, getWeekdayName } from "./holidays";
+import {
+  formatJalaliLong,
+  getHolidayInfo,
+  getWeekdayName,
+  nearestSchoolDay,
+  stepSchoolDay,
+} from "./holidays";
 import {
   type AppData,
   ATTENDANCE_STATUSES,
@@ -55,14 +70,7 @@ interface ClassBookProps {
   update: (updater: (current: AppData) => AppData) => void;
 }
 
-type ClassView = "students" | "attendance" | "evaluation" | "report";
-
-const CLASS_VIEWS: readonly { id: ClassView; label: string }[] = [
-  { id: "students", label: "دانش‌آموزان" },
-  { id: "attendance", label: "حضور و غیاب" },
-  { id: "evaluation", label: "ارزشیابی توصیفی" },
-  { id: "report", label: "کارنامه" },
-];
+export type ClassView = "students" | "attendance" | "evaluation" | "report";
 
 const LEVEL_ACTIVE: Record<EvaluationLevel, string> = {
   "very-good": "border-emerald-500/60 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
@@ -81,51 +89,15 @@ const LEVEL_BADGE: Record<EvaluationLevel, string> = {
 const ATTENDANCE_ACTIVE: Record<AttendanceStatus, string> = {
   present: "border-emerald-500/60 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
   absent: "border-rose-500/60 bg-rose-500/15 text-rose-700 dark:text-rose-300",
-  late: "border-amber-500/60 bg-amber-500/15 text-amber-700 dark:text-amber-300",
 };
 
 function levelLabel(level: EvaluationLevel): string {
   return EVALUATION_LEVELS.find((item) => item.id === level)?.label ?? "";
 }
 
-export function ClassBook({ data, update }: ClassBookProps) {
-  const [view, setView] = useState<ClassView>("students");
-
+export function ClassPanel({ view, data, update }: ClassBookProps & { view: ClassView }) {
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-4 print:hidden">
-        <PageHeader
-          title="دفتر معلم ۳"
-          subtitle="دانش‌آموزان، حضور و غیاب، ارزشیابی توصیفی و کارنامهٔ پایهٔ سوم"
-        />
-        <div
-          role="tablist"
-          aria-label="بخش‌های دفتر معلم"
-          className="bg-muted grid grid-cols-2 gap-1 rounded-2xl p-1 sm:grid-cols-4"
-        >
-          {CLASS_VIEWS.map((item) => {
-            const active = view === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setView(item.id)}
-                className={cn(
-                  "focus-visible:ring-ring/50 h-11 cursor-pointer rounded-xl px-2 text-sm font-medium transition-colors outline-none focus-visible:ring-3",
-                  active
-                    ? "bg-card text-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
       {view === "students" ? <StudentsPanel data={data} update={update} /> : null}
       {view === "attendance" ? <AttendancePanel data={data} update={update} /> : null}
       {view === "evaluation" ? <EvaluationPanel data={data} update={update} /> : null}
@@ -137,179 +109,330 @@ export function ClassBook({ data, update }: ClassBookProps) {
 // ── STUDENTS ─────────────────────────────────────────────────────────────
 
 function StudentsPanel({ data, update }: ClassBookProps) {
-  const [name, setName] = useState("");
+  const [addOpen, setAddOpen] = useState(false);
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editName, setEditName] = useState("");
+  const [editFirstName, setEditFirstName] = useState("");
+  const [editLastName, setEditLastName] = useState("");
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+
+  const sortedStudents = sortStudents(data.students);
+  const selectedStudent = data.students.find((student) => student.id === selectedId) ?? null;
 
   function handleAdd(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!name.trim()) return;
-    update((current) => addStudent(current, name));
-    setName("");
+    if (!firstName.trim() || !lastName.trim()) return;
+    update((current) => addStudent(current, firstName, lastName));
+    setFirstName("");
+    setLastName("");
+    setAddOpen(false);
     toast.success("دانش‌آموز به فهرست اضافه شد.");
+  }
+
+  function openStudent(studentId: string) {
+    setSelectedId(studentId);
+    setEditingId(null);
+    setPendingDeleteId(null);
+  }
+
+  function closeDrawer() {
+    setSelectedId(null);
+    setEditingId(null);
+    setPendingDeleteId(null);
   }
 
   function startEdit(student: Student) {
     setEditingId(student.id);
-    setEditName(student.name);
+    setEditFirstName(student.firstName);
+    setEditLastName(student.lastName);
     setPendingDeleteId(null);
   }
 
   function saveEdit(studentId: string) {
-    if (!editName.trim()) return;
-    update((current) => renameStudent(current, studentId, editName));
+    if (!editFirstName.trim() || !editLastName.trim()) return;
+    update((current) => renameStudent(current, studentId, editFirstName, editLastName));
     setEditingId(null);
     toast.success("نام دانش‌آموز ویرایش شد.");
   }
 
   function confirmDelete(studentId: string) {
     update((current) => removeStudent(current, studentId));
-    setPendingDeleteId(null);
+    closeDrawer();
     toast.success("دانش‌آموز و سوابق او حذف شد.");
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <Card className="gap-0 p-0">
-        <CardContent className="p-4 sm:p-5">
-          <form onSubmit={handleAdd} className="flex flex-col gap-2 sm:flex-row">
-            <Input
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="نام و نام خانوادگی دانش‌آموز"
-              aria-label="نام دانش‌آموز"
-              className="h-11 flex-1 md:h-10"
-            />
-            <Button type="submit" className="shrink-0">
-              <Plus className="size-4" aria-hidden="true" />
-              افزودن دانش‌آموز
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
-
       {data.students.length === 0 ? (
         <EmptyState
           icon={<Users className="size-7" aria-hidden="true" />}
           title="هنوز دانش‌آموزی ثبت نشده است"
-          hint="نام دانش‌آموزان کلاس را اضافه کن تا حضور و غیاب، ارزشیابی توصیفی و کارنامه فعال شوند."
+          hint="با دکمه‌ی + پایین صفحه، نام و نام خانوادگی دانش‌آموزان کلاس را اضافه کن تا حضور و غیاب، ارزشیابی توصیفی و کارنامه فعال شوند."
         />
       ) : (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {data.students.map((student) => {
+          {sortedStudents.map((student, index) => {
+            const fullName = getStudentFullName(student);
+            const rowNumber = toPersianDigits(index + 1);
             const progress = getEvaluationProgress(data, student.id);
             const totals = getStudentAttendanceTotals(data, student.id);
-            const editing = editingId === student.id;
             return (
               <Card key={student.id} size="sm" className="gap-0 p-0">
-                <CardContent className="flex flex-col gap-3 p-3 sm:p-4">
-                  {editing ? (
-                    <div className="flex items-center gap-2">
-                      <Input
-                        value={editName}
-                        onChange={(event) => setEditName(event.target.value)}
-                        aria-label={`نام جدید ${student.name}`}
-                        autoFocus
-                      />
-                      <Button
-                        type="button"
-                        size="icon"
-                        aria-label="ذخیرهٔ نام"
-                        onClick={() => saveEdit(student.id)}
-                      >
-                        <Check className="size-4" aria-hidden="true" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label="انصراف"
-                        onClick={() => setEditingId(null)}
-                      >
-                        <X className="size-4" aria-hidden="true" />
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-3">
-                      <span
-                        aria-hidden="true"
-                        className="bg-secondary text-secondary-foreground flex size-10 shrink-0 items-center justify-center rounded-2xl text-sm font-bold"
-                      >
-                        {student.name.slice(0, 1)}
+                <CardContent className="p-0">
+                  <button
+                    type="button"
+                    onClick={() => openStudent(student.id)}
+                    aria-label={`ردیف ${rowNumber}، جزئیات و عملیات ${fullName}`}
+                    className="group hover:border-ring/40 focus-visible:ring-ring/50 flex w-full cursor-pointer items-center gap-3 rounded-2xl p-3 text-start transition-[border-color] outline-none focus-visible:ring-3 sm:p-3.5"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="bg-secondary text-secondary-foreground flex size-9 shrink-0 items-center justify-center rounded-xl text-sm font-bold tabular-nums"
+                    >
+                      {rowNumber}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">{fullName}</span>
+                      <span className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
+                        <span>
+                          ارزشیابی: {toPersianDigits(progress.rated)} از{" "}
+                          {toPersianDigits(progress.total)}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>غیبت: {toPersianDigits(totals.absent)}</span>
                       </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold">{student.name}</p>
-                        <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
-                          <span>
-                            ارزشیابی: {toPersianDigits(progress.rated)} از{" "}
-                            {toPersianDigits(progress.total)}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span>غیبت: {toPersianDigits(totals.absent)}</span>
-                        </div>
-                      </div>
-                      {pendingDeleteId !== student.id ? (
-                        <div className="flex shrink-0 items-center gap-0.5">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`ویرایش نام ${student.name}`}
-                            onClick={() => startEdit(student)}
-                          >
-                            <Pencil className="size-4" aria-hidden="true" />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`حذف ${student.name}`}
-                            onClick={() => setPendingDeleteId(student.id)}
-                          >
-                            <Trash2 className="size-4" aria-hidden="true" />
-                          </Button>
-                        </div>
-                      ) : null}
-                    </div>
-                  )}
-                  {pendingDeleteId === student.id ? (
-                    <div className="border-destructive/40 bg-destructive/10 flex flex-col gap-2 rounded-xl border p-3 text-xs leading-6">
-                      <p>«{student.name}» و همهٔ حضور و ارزشیابی‌های او حذف شود؟</p>
-                      <div className="flex gap-2">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="destructive"
-                          onClick={() => confirmDelete(student.id)}
-                        >
-                          حذف قطعی
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setPendingDeleteId(null)}
-                        >
-                          انصراف
-                        </Button>
-                      </div>
-                    </div>
-                  ) : null}
+                    </span>
+                    <span className="bg-muted text-muted-foreground group-hover:bg-secondary group-hover:text-foreground flex size-8 shrink-0 items-center justify-center rounded-xl transition-colors">
+                      <ChevronLeft className="size-4" aria-hidden="true" />
+                    </span>
+                  </button>
                 </CardContent>
               </Card>
             );
           })}
         </div>
       )}
+
+      <Button
+        type="button"
+        size="icon"
+        aria-label="افزودن دانش‌آموز"
+        onClick={() => setAddOpen(true)}
+        className="fixed end-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 size-14 rounded-full shadow-lg md:end-6 md:bottom-6 print:hidden"
+      >
+        <Plus className="size-6" aria-hidden="true" />
+      </Button>
+
+      <Drawer
+        open={addOpen}
+        onOpenChange={(open) => {
+          setAddOpen(open);
+          if (!open) {
+            setFirstName("");
+            setLastName("");
+          }
+        }}
+        showSwipeHandle
+      >
+        <DrawerContent>
+          <DrawerHeader>
+            <DrawerTitle>افزودن دانش‌آموز</DrawerTitle>
+            <DrawerDescription>نام و نام خانوادگی دانش‌آموز را وارد کن.</DrawerDescription>
+          </DrawerHeader>
+          <form onSubmit={handleAdd} className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2">
+              <Input
+                value={firstName}
+                onChange={(event) => setFirstName(event.target.value)}
+                placeholder="نام"
+                aria-label="نام دانش‌آموز"
+                autoComplete="off"
+                autoFocus
+              />
+              <Input
+                value={lastName}
+                onChange={(event) => setLastName(event.target.value)}
+                placeholder="نام خانوادگی"
+                aria-label="نام خانوادگی دانش‌آموز"
+                autoComplete="off"
+              />
+            </div>
+            <Button type="submit" className="w-full">
+              <Plus className="size-4" aria-hidden="true" />
+              افزودن دانش‌آموز
+            </Button>
+          </form>
+        </DrawerContent>
+      </Drawer>
+
+      <Drawer
+        open={selectedStudent !== null}
+        onOpenChange={(open) => {
+          if (!open) closeDrawer();
+        }}
+        showSwipeHandle
+      >
+        <DrawerContent>
+          {selectedStudent ? (
+            <StudentDrawerBody
+              key={selectedStudent.id}
+              data={data}
+              student={selectedStudent}
+              editing={editingId === selectedStudent.id}
+              editFirstName={editFirstName}
+              editLastName={editLastName}
+              onEditFirstNameChange={setEditFirstName}
+              onEditLastNameChange={setEditLastName}
+              pendingDelete={pendingDeleteId === selectedStudent.id}
+              onStartEdit={() => startEdit(selectedStudent)}
+              onCancelEdit={() => setEditingId(null)}
+              onSaveEdit={() => saveEdit(selectedStudent.id)}
+              onAskDelete={() => setPendingDeleteId(selectedStudent.id)}
+              onCancelDelete={() => setPendingDeleteId(null)}
+              onConfirmDelete={() => confirmDelete(selectedStudent.id)}
+            />
+          ) : null}
+        </DrawerContent>
+      </Drawer>
     </div>
+  );
+}
+
+function StudentDrawerBody({
+  data,
+  student,
+  editing,
+  editFirstName,
+  editLastName,
+  onEditFirstNameChange,
+  onEditLastNameChange,
+  pendingDelete,
+  onStartEdit,
+  onCancelEdit,
+  onSaveEdit,
+  onAskDelete,
+  onCancelDelete,
+  onConfirmDelete,
+}: {
+  data: AppData;
+  student: Student;
+  editing: boolean;
+  editFirstName: string;
+  editLastName: string;
+  onEditFirstNameChange: (value: string) => void;
+  onEditLastNameChange: (value: string) => void;
+  pendingDelete: boolean;
+  onStartEdit: () => void;
+  onCancelEdit: () => void;
+  onSaveEdit: () => void;
+  onAskDelete: () => void;
+  onCancelDelete: () => void;
+  onConfirmDelete: () => void;
+}) {
+  const progress = getEvaluationProgress(data, student.id);
+  const totals = getStudentAttendanceTotals(data, student.id);
+  const fullName = getStudentFullName(student);
+
+  return (
+    <>
+      <DrawerHeader>
+        <DrawerTitle className="truncate">{fullName}</DrawerTitle>
+        <DrawerDescription>جزئیات و عملیات دانش‌آموز</DrawerDescription>
+      </DrawerHeader>
+
+      <div className="grid grid-cols-3 gap-2 text-center text-xs">
+        <div className="bg-muted/50 rounded-xl px-2 py-3">
+          <p className="text-muted-foreground text-[11px]">ارزشیابی‌شده</p>
+          <p className="mt-0.5 text-base font-bold">
+            {toPersianDigits(progress.rated)} از {toPersianDigits(progress.total)}
+          </p>
+        </div>
+        <div className="bg-muted/50 rounded-xl px-2 py-3">
+          <p className="text-muted-foreground text-[11px]">روزهای حضور</p>
+          <p className="mt-0.5 text-base font-bold">{toPersianDigits(totals.present)}</p>
+        </div>
+        <div className="bg-muted/50 rounded-xl px-2 py-3">
+          <p className="text-muted-foreground text-[11px]">روزهای غیبت</p>
+          <p className="mt-0.5 text-base font-bold">{toPersianDigits(totals.absent)}</p>
+        </div>
+      </div>
+
+      {editing ? (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSaveEdit();
+          }}
+          className="flex flex-col gap-2"
+        >
+          <div className="flex items-center gap-2">
+            <Input
+              value={editFirstName}
+              onChange={(event) => onEditFirstNameChange(event.target.value)}
+              placeholder="نام"
+              aria-label={`نام جدید ${fullName}`}
+              autoComplete="off"
+              autoFocus
+            />
+            <Input
+              value={editLastName}
+              onChange={(event) => onEditLastNameChange(event.target.value)}
+              placeholder="نام خانوادگی"
+              aria-label={`نام خانوادگی جدید ${fullName}`}
+              autoComplete="off"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <Button type="submit" size="sm" className="flex-1">
+              <Check className="size-4" aria-hidden="true" />
+              ذخیره‌ی نام
+            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={onCancelEdit}>
+              <X className="size-4" aria-hidden="true" />
+              انصراف
+            </Button>
+          </div>
+        </form>
+      ) : null}
+
+      {pendingDelete ? (
+        <div className="border-destructive/40 bg-destructive/10 flex flex-col gap-2 rounded-xl border p-3 text-xs leading-6">
+          <p>«{fullName}» و همه‌ی حضور و ارزشیابی‌های او حذف شود؟</p>
+          <div className="flex gap-2">
+            <Button type="button" size="sm" variant="destructive" onClick={onConfirmDelete}>
+              حذف قطعی
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={onCancelDelete}>
+              انصراف
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      <DrawerFooter>
+        {!editing && !pendingDelete ? (
+          <>
+            <Button type="button" variant="outline" className="w-full" onClick={onStartEdit}>
+              <Pencil className="size-4" aria-hidden="true" />
+              تغییر نام
+            </Button>
+            <Button type="button" variant="destructive" className="w-full" onClick={onAskDelete}>
+              <Trash2 className="size-4" aria-hidden="true" />
+              حذف دانش‌آموز
+            </Button>
+          </>
+        ) : null}
+      </DrawerFooter>
+    </>
   );
 }
 
 // ── ATTENDANCE ───────────────────────────────────────────────────────────
 
 function AttendancePanel({ data, update }: ClassBookProps) {
-  const [todayKey] = useState(() => dayKey(todayJalaliDay()));
+  const [todayKey] = useState(() => dayKey(nearestSchoolDay(todayJalaliDay())));
   const [selectedKey, setSelectedKey] = useState(todayKey);
 
   const day = parseDayKey(selectedKey) ?? todayJalaliDay();
@@ -317,8 +440,8 @@ function AttendancePanel({ data, update }: ClassBookProps) {
   const holiday = getHolidayInfo(day, data.customHolidays);
   const summary = getAttendanceSummary(data, selectedKey);
 
-  function shiftDay(offset: number) {
-    setSelectedKey(dayKey(addDays(day, offset)));
+  function shiftDay(offset: 1 | -1) {
+    setSelectedKey(dayKey(stepSchoolDay(day, offset)));
   }
 
   return (
@@ -387,7 +510,6 @@ function AttendancePanel({ data, update }: ClassBookProps) {
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
               <Badge variant="success">حاضر {toPersianDigits(summary.present)}</Badge>
               <Badge variant="destructive">غایب {toPersianDigits(summary.absent)}</Badge>
-              <Badge variant="warning">دیر {toPersianDigits(summary.late)}</Badge>
               <Badge variant="outline">ثبت‌نشده {toPersianDigits(summary.unmarked)}</Badge>
             </div>
             <Button
@@ -397,7 +519,7 @@ function AttendancePanel({ data, update }: ClassBookProps) {
               disabled={data.students.length === 0 || summary.unmarked === 0}
               onClick={() => {
                 update((current) => markAllPresent(current, selectedKey));
-                toast.success("حضور همهٔ دانش‌آموزان برای این روز ثبت شد.");
+                toast.success("حضور همه‌ی دانش‌آموزان برای این روز ثبت شد.");
               }}
             >
               همه حاضر
@@ -413,22 +535,21 @@ function AttendancePanel({ data, update }: ClassBookProps) {
           hint="ابتدا در بخش «دانش‌آموزان» نام بچه‌های کلاس را اضافه کن."
         />
       ) : (
-        <div className="flex flex-col gap-2">
-          {data.students.map((student) => {
+        <div className="flex flex-col gap-1.5">
+          {sortStudents(data.students).map((student, index) => {
+            const fullName = getStudentFullName(student);
             const status = data.attendance[selectedKey]?.[student.id] ?? null;
             return (
               <Card key={student.id} size="sm" className="gap-0 p-0">
-                <CardContent className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-4">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      aria-hidden="true"
-                      className="bg-secondary text-secondary-foreground flex size-9 shrink-0 items-center justify-center rounded-xl text-xs font-bold"
-                    >
-                      {student.name.slice(0, 1)}
-                    </span>
-                    <p className="truncate text-sm font-semibold">{student.name}</p>
-                  </div>
-                  <div className="grid grid-cols-3 gap-1.5 sm:w-64">
+                <CardContent className="flex items-center gap-2 px-3 py-2 sm:gap-3 sm:px-3.5 sm:py-2.5">
+                  <span
+                    aria-hidden="true"
+                    className="bg-secondary text-secondary-foreground flex size-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold tabular-nums"
+                  >
+                    {toPersianDigits(index + 1)}
+                  </span>
+                  <p className="min-w-0 flex-1 truncate text-sm font-semibold">{fullName}</p>
+                  <div className="grid shrink-0 grid-cols-2 gap-1">
                     {ATTENDANCE_STATUSES.map((info) => {
                       const active = status === info.id;
                       return (
@@ -447,7 +568,7 @@ function AttendancePanel({ data, update }: ClassBookProps) {
                             )
                           }
                           className={cn(
-                            "focus-visible:ring-ring/50 h-11 rounded-xl border text-xs font-medium transition-colors outline-none focus-visible:ring-3 sm:text-sm",
+                            "focus-visible:ring-ring/50 h-10 w-16 rounded-xl border text-xs font-medium transition-colors outline-none focus-visible:ring-3 sm:h-8 sm:w-16",
                             active
                               ? ATTENDANCE_ACTIVE[info.id]
                               : "border-border bg-background text-muted-foreground hover:bg-muted",
@@ -480,8 +601,12 @@ function StudentChips({
   onSelect: (id: string) => void;
 }) {
   return (
-    <div className="flex flex-wrap gap-1.5" role="group" aria-label="انتخاب دانش‌آموز">
-      {data.students.map((student) => {
+    <div
+      className="no-scrollbar -mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6"
+      role="group"
+      aria-label="انتخاب دانش‌آموز"
+    >
+      {sortStudents(data.students).map((student, index) => {
         const active = student.id === selectedId;
         return (
           <button
@@ -490,13 +615,23 @@ function StudentChips({
             aria-pressed={active}
             onClick={() => onSelect(student.id)}
             className={cn(
-              "focus-visible:ring-ring/50 h-11 rounded-xl border px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-3 sm:text-sm",
+              "focus-visible:ring-ring/50 flex h-11 shrink-0 snap-start items-center gap-2 rounded-xl border px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-3 sm:text-sm",
               active
                 ? "bg-primary text-primary-foreground border-transparent"
-                : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
+                : "border-border bg-background text-foreground hover:bg-muted",
             )}
           >
-            {student.name}
+            <span
+              className={cn(
+                "flex size-6 shrink-0 items-center justify-center rounded-md text-[10px] font-bold tabular-nums",
+                active
+                  ? "bg-primary-foreground/15 text-primary-foreground"
+                  : "bg-muted text-muted-foreground",
+              )}
+            >
+              {toPersianDigits(index + 1)}
+            </span>
+            <span className="max-w-28 truncate">{getStudentFullName(student)}</span>
           </button>
         );
       })}
@@ -506,8 +641,9 @@ function StudentChips({
 
 function EvaluationPanel({ data, update }: ClassBookProps) {
   const [selectedId, setSelectedId] = useState("");
+  const sortedStudents = sortStudents(data.students);
   const activeStudent =
-    data.students.find((student) => student.id === selectedId) ?? data.students[0];
+    sortedStudents.find((student) => student.id === selectedId) ?? sortedStudents[0];
 
   if (!activeStudent) {
     return (
@@ -529,7 +665,7 @@ function EvaluationPanel({ data, update }: ClassBookProps) {
       <Card size="sm" className="gap-0 p-0">
         <CardContent className="flex flex-col gap-2 p-4">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="font-medium">{activeStudent.name}</span>
+            <span className="font-medium">{getStudentFullName(activeStudent)}</span>
             <span className="text-muted-foreground">
               {toPersianDigits(progress.rated)} از {toPersianDigits(progress.total)} درس ارزشیابی
               شده
@@ -617,8 +753,9 @@ function EvaluationPanel({ data, update }: ClassBookProps) {
 
 function ReportPanel({ data }: { data: AppData }) {
   const [selectedId, setSelectedId] = useState("");
+  const sortedStudents = sortStudents(data.students);
   const activeStudent =
-    data.students.find((student) => student.id === selectedId) ?? data.students[0] ?? null;
+    sortedStudents.find((student) => student.id === selectedId) ?? sortedStudents[0] ?? null;
 
   if (!activeStudent) {
     return (
@@ -634,17 +771,16 @@ function ReportPanel({ data }: { data: AppData }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 print:hidden">
         <StudentChips data={data} selectedId={activeStudent.id} onSelect={setSelectedId} />
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="self-start"
-          onClick={() => window.print()}
-        >
-          <Printer className="size-4" aria-hidden="true" />
-          چاپ کارنامه
-        </Button>
       </div>
+      <Button
+        type="button"
+        size="icon"
+        aria-label="چاپ کارنامه"
+        onClick={() => window.print()}
+        className="fixed end-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 size-14 rounded-full shadow-lg md:end-6 md:bottom-6 print:hidden"
+      >
+        <Printer className="size-6" aria-hidden="true" />
+      </Button>
       <ReportCardSheet data={data} student={activeStudent} />
     </div>
   );
@@ -660,7 +796,7 @@ function ReportCardSheet({ data, student }: { data: AppData; student: Student })
         {data.profile.schoolName ? (
           <p className="text-muted-foreground text-xs">{data.profile.schoolName}</p>
         ) : null}
-        <h2 className="text-xl font-bold tracking-tight">کارنامهٔ توصیفی پایهٔ سوم</h2>
+        <h2 className="text-xl font-bold tracking-tight">کارنامه‌ی توصیفی پایه‌ی سوم</h2>
         <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs">
           <span>کلاس: {data.profile.className || "کلاس سوم"}</span>
           {data.profile.teacherName ? <span>معلم: {data.profile.teacherName}</span> : null}
@@ -670,7 +806,7 @@ function ReportCardSheet({ data, student }: { data: AppData; student: Student })
 
       <div className="bg-muted/50 rounded-2xl px-4 py-3 print:bg-transparent print:px-0">
         <p className="text-muted-foreground text-xs">نام دانش‌آموز</p>
-        <p className="mt-0.5 text-base font-bold">{student.name}</p>
+        <p className="mt-0.5 text-base font-bold">{getStudentFullName(student)}</p>
       </div>
 
       <div className="overflow-x-auto">
@@ -713,7 +849,7 @@ function ReportCardSheet({ data, student }: { data: AppData; student: Student })
         </table>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 text-center">
+      <div className="grid grid-cols-2 gap-2 text-center">
         <div className="bg-muted/50 rounded-xl px-2 py-3 print:bg-transparent">
           <p className="text-muted-foreground text-[11px]">روزهای حضور</p>
           <p className="mt-0.5 text-base font-bold">{toPersianDigits(totals.present)}</p>
@@ -721,10 +857,6 @@ function ReportCardSheet({ data, student }: { data: AppData; student: Student })
         <div className="bg-muted/50 rounded-xl px-2 py-3 print:bg-transparent">
           <p className="text-muted-foreground text-[11px]">روزهای غیبت</p>
           <p className="mt-0.5 text-base font-bold">{toPersianDigits(totals.absent)}</p>
-        </div>
-        <div className="bg-muted/50 rounded-xl px-2 py-3 print:bg-transparent">
-          <p className="text-muted-foreground text-[11px]">تأخیر</p>
-          <p className="mt-0.5 text-base font-bold">{toPersianDigits(totals.late)}</p>
         </div>
       </div>
 

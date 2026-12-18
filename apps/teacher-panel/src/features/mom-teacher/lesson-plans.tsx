@@ -1,7 +1,6 @@
 "use client";
 
 import { EmptyState } from "@tarhino/ui/feedback/state";
-import { PageHeader } from "@tarhino/ui/layout/page-header";
 import { formatPersianDate } from "@tarhino/ui/lib/date";
 import { toPersianDigits } from "@tarhino/ui/lib/number";
 import { cn } from "@tarhino/ui/lib/utils";
@@ -91,13 +90,6 @@ export function LessonPlans({ data, update }: LessonPlansProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="print:hidden">
-        <PageHeader
-          title="طرح‌درس ۱۵ دقیقه‌ای"
-          subtitle="با انتخاب درس و موضوع، یک طرح‌درس کوتاه و قابل چاپ برای پایهٔ سوم بساز"
-        />
-      </div>
-
       <Card className="gap-0 p-0 print:hidden">
         <CardContent className="p-4 sm:p-5">
           <form onSubmit={handleGenerate} className="flex flex-col gap-4">
@@ -139,7 +131,6 @@ export function LessonPlans({ data, update }: LessonPlansProps) {
                 }}
                 placeholder="مثلاً کسرها، روخوانی درس، مشاهده و پیش‌بینی…"
                 aria-invalid={topicError}
-                className="h-11 md:h-10"
               />
               {topicError ? (
                 <p role="alert" className="text-destructive text-xs">
@@ -304,7 +295,7 @@ export function LessonPlans({ data, update }: LessonPlansProps) {
 
               <div className="flex flex-wrap gap-2">
                 <Button type="button" onClick={handleSaveDraft}>
-                  ذخیرهٔ طرح‌درس
+                  ذخیره‌ی طرح‌درس
                 </Button>
                 <Button type="button" variant="outline" onClick={() => window.print()}>
                   <Printer className="size-4" aria-hidden="true" />

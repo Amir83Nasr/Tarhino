@@ -7,28 +7,12 @@ import { THEME_BOOTSTRAP_SCRIPT, ThemeProvider } from "@tarhino/ui/theme";
 import type { Metadata, Viewport } from "next";
 import type * as React from "react";
 
-import { PwaRegister } from "../features/mom-teacher/pwa-register";
 import { iranYekanX } from "./fonts";
 
 export const metadata: Metadata = {
-  title: "مامان‌معلم | طرحینو",
+  title: "کلاس معلم | طرحینو",
   description:
-    "دفتر معلم، برنامه‌ریز و طرح‌درس پایهٔ سوم برای مامان‌معلم؛ آفلاین، محلی و بدون نیاز به ثبت‌نام",
-  applicationName: "Tarhino",
-  manifest: "/manifest.webmanifest",
-  appleWebApp: {
-    capable: true,
-    title: "Tarhino",
-    statusBarStyle: "black-translucent",
-  },
-  icons: {
-    icon: [
-      { url: "/icons/favicon-16.png", sizes: "16x16", type: "image/png" },
-      { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-    ],
-    apple: { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
-  },
+    "دفتر معلم، حضور و غیاب، ارزشیابی توصیفی و کارنامه‌ی پایه‌ی سوم؛ آفلاین، محلی و بدون نیاز به ثبت‌نام",
 };
 
 export const viewport: Viewport = {
@@ -63,7 +47,6 @@ export default function RootLayout({
           </div>
           <Toaster position="top-center" richColors closeButton />
         </ThemeProvider>
-        <PwaRegister />
       </body>
     </html>
   );

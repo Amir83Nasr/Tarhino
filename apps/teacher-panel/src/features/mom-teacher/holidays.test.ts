@@ -10,6 +10,8 @@ import {
   getWeekdayName,
   isFriday,
   isHoliday,
+  nearestSchoolDay,
+  stepSchoolDay,
 } from "./holidays";
 
 describe("Jalali calendar helpers", () => {
@@ -106,5 +108,28 @@ describe("next working day", () => {
     expect(next.month).toBe(5);
     expect(next.day).toBeGreaterThan(16);
     expect(isHoliday(next, custom)).toBe(false);
+  });
+});
+
+describe("school week", () => {
+  it("skips Thursday and Friday when stepping days", () => {
+    // 1405-09-30 دوشنبه → 10-01 سه‌شنبه → 10-02 چهارشنبه → (پنجشنبه/جمعه رد) 10-05 شنبه
+    const monday = { year: 1405, month: 9, day: 30 };
+    const tuesday = stepSchoolDay(monday, 1);
+    expect(dayKey(tuesday)).toBe("1405-10-01");
+    const wednesday = stepSchoolDay(tuesday, 1);
+    expect(dayKey(wednesday)).toBe("1405-10-02");
+    const saturday = stepSchoolDay(wednesday, 1);
+    expect(dayKey(saturday)).toBe("1405-10-05");
+    expect(getWeekdayName(saturday)).toBe("شنبه");
+    const backToWednesday = stepSchoolDay(saturday, -1);
+    expect(dayKey(backToWednesday)).toBe("1405-10-02");
+  });
+
+  it("finds the next school day when today is a weekend", () => {
+    // 1405-09-26 پنجشنبه و 1405-09-27 جمعه
+    expect(dayKey(nearestSchoolDay({ year: 1405, month: 9, day: 26 }))).toBe("1405-09-28");
+    expect(dayKey(nearestSchoolDay({ year: 1405, month: 9, day: 27 }))).toBe("1405-09-28");
+    expect(dayKey(nearestSchoolDay({ year: 1405, month: 9, day: 28 }))).toBe("1405-09-28");
   });
 });

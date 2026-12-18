@@ -17,7 +17,7 @@ function getDefaultStorage(): StorageLike | null {
   return null;
 }
 
-/** خواندن داده‌های محلی از حافظهٔ مرورگر؛ در صورت خرابی، دادهٔ خالی برمی‌گرداند. */
+/** خواندن داده‌های محلی از حافظه‌ی مرورگر؛ در صورت خرابی، داده‌ی خالی برمی‌گرداند. */
 export function loadAppData(storage: StorageLike | null = getDefaultStorage()): AppData {
   if (!storage) return createEmptyData();
   try {
@@ -38,7 +38,7 @@ export function saveAppData(
     storage.setItem(STORAGE_KEY, JSON.stringify(data));
   } catch {
     // warn callers through the toast layer instead of crashing the app
-    throw new Error("ذخیره‌سازی محلی ناموفق بود؛ حافظهٔ مرورگر را بررسی کنید.");
+    throw new Error("ذخیره‌سازی محلی ناموفق بود؛ حافظه‌ی مرورگر را بررسی کنید.");
   }
 }
 
@@ -56,7 +56,7 @@ export function exportBackup(data: AppData, now: Date = new Date()): string {
   );
 }
 
-/** ورودی پشتیبان؛ هم فایل خروجی و هم دادهٔ خام ذخیره‌شده را می‌پذیرد. */
+/** ورودی پشتیبان؛ هم فایل خروجی و هم داده‌ی خام ذخیره‌شده را می‌پذیرد. */
 export function parseBackup(text: string): AppData {
   let parsed: unknown;
   try {

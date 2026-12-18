@@ -10,7 +10,7 @@ export interface Subject {
   name: string;
 }
 
-/** دروس پایهٔ سوم ابتدایی برای کارنامهٔ توصیفی. */
+/** دروس پایه‌ی سوم ابتدایی برای کارنامه‌ی توصیفی. */
 export const SUBJECTS: readonly Subject[] = [
   { id: "farsi", name: "فارسی" },
   { id: "math", name: "ریاضی" },
@@ -33,7 +33,7 @@ export interface EvaluationLevelInfo {
   label: string;
 }
 
-/** سطوح ارزشیابی توصیفی پایهٔ سوم. */
+/** سطوح ارزشیابی توصیفی پایه‌ی سوم. */
 export const EVALUATION_LEVELS: readonly EvaluationLevelInfo[] = [
   { id: "very-good", label: "خیلی خوب" },
   { id: "good", label: "خوب" },
@@ -45,7 +45,7 @@ export function isEvaluationLevel(value: unknown): value is EvaluationLevel {
   return EVALUATION_LEVELS.some((level) => level.id === value);
 }
 
-export type AttendanceStatus = "present" | "absent" | "late";
+export type AttendanceStatus = "present" | "absent";
 
 export interface AttendanceStatusInfo {
   id: AttendanceStatus;
@@ -55,7 +55,6 @@ export interface AttendanceStatusInfo {
 export const ATTENDANCE_STATUSES: readonly AttendanceStatusInfo[] = [
   { id: "present", label: "حاضر" },
   { id: "absent", label: "غایب" },
-  { id: "late", label: "دیر" },
 ];
 
 export function isAttendanceStatus(value: unknown): value is AttendanceStatus {
@@ -69,7 +68,7 @@ export interface TaskCategoryInfo {
   label: string;
 }
 
-/** لایه‌های برنامهٔ «مامان‌معلم». */
+/** لایه‌های برنامه‌ریز معلم. */
 export const TASK_CATEGORIES: readonly TaskCategoryInfo[] = [
   { id: "class", label: "درس و کلاس" },
   { id: "home", label: "خانه و بچه‌ها" },
@@ -82,7 +81,8 @@ export function isTaskCategory(value: unknown): value is TaskCategory {
 
 export interface Student {
   id: string;
-  name: string;
+  firstName: string;
+  lastName: string;
   createdAt: string;
 }
 
@@ -106,6 +106,16 @@ export interface PlannerTask {
 
 export interface CustomHoliday {
   reason: string;
+}
+
+/** یک زنگ از برنامه‌ی هفتگی کلاس؛ شنبه = ۰ … جمعه = ۶. */
+export interface WeeklyClassItem {
+  id: string;
+  weekday: number;
+  title: string;
+  /** ساعت اختیاری به شکل `HH:MM`. */
+  time: string;
+  createdAt: string;
 }
 
 export interface Profile {
@@ -134,12 +144,14 @@ export interface AppData {
   version: 1;
   profile: Profile;
   students: Student[];
-  /** کلید روز جلالی ← شناسهٔ دانش‌آموز ← وضعیت حضور. */
+  /** کلید روز جلالی ← شناسه‌ی دانش‌آموز ← وضعیت حضور. */
   attendance: Record<string, Record<string, AttendanceStatus>>;
-  /** شناسهٔ دانش‌آموز ← شناسهٔ درس ← ارزشیابی توصیفی. */
+  /** شناسه‌ی دانش‌آموز ← شناسه‌ی درس ← ارزشیابی توصیفی. */
   evaluations: Record<string, Record<string, EvaluationRecord>>;
   tasks: PlannerTask[];
   /** کلید روز جلالی ← تعطیلی ناگهانی ثبت‌شده توسط معلم. */
   customHolidays: Record<string, CustomHoliday>;
+  /** برنامه‌ی هفتگی کلاس (زنگ‌های هر روز). */
+  weeklySchedule: WeeklyClassItem[];
   lessonPlans: LessonPlan[];
 }

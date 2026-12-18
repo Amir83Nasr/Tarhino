@@ -96,7 +96,7 @@ export function SettingsDialog({
   function handleConfirmReset() {
     onReplace(createEmptyData());
     setConfirmReset(false);
-    toast.success("همهٔ داده‌ها پاک شد.");
+    toast.success("همه‌ی داده‌ها پاک شد.");
   }
 
   return (
@@ -105,7 +105,7 @@ export function SettingsDialog({
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>تنظیمات و پشتیبان‌گیری</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
-            مشخصات کلاس و کارنامه را این‌جا تنظیم کن و از داده‌های محلی نسخهٔ پشتیبان بگیر.
+            مشخصات کلاس و کارنامه را این‌جا تنظیم کن و از داده‌های محلی نسخه‌ی پشتیبان بگیر.
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
 
@@ -156,7 +156,7 @@ export function SettingsDialog({
               </div>
             </div>
             <Button type="button" size="sm" className="self-start" onClick={handleSaveProfile}>
-              ذخیرهٔ مشخصات
+              ذخیره‌ی مشخصات
             </Button>
           </section>
 
@@ -168,8 +168,8 @@ export function SettingsDialog({
               پشتیبان‌گیری و همگام‌سازی دستی
             </h3>
             <p className="text-muted-foreground text-xs leading-6">
-              داده‌ها فقط در حافظهٔ همین مرورگر ذخیره می‌شوند. برای انتقال به گوشی یا رایانهٔ دیگر،
-              فایل پشتیبان بگیر و در دستگاه مقصد بازیابی کن.
+              داده‌ها فقط در حافظه‌ی همین مرورگر ذخیره می‌شوند. برای انتقال به گوشی یا رایانه‌ی
+              دیگر، فایل پشتیبان بگیر و در دستگاه مقصد بازیابی کن.
             </p>
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" size="sm" onClick={handleExport}>
@@ -227,8 +227,8 @@ export function SettingsDialog({
               حریم داده‌های دانش‌آموزان
             </h3>
             <p className="text-muted-foreground text-xs leading-6">
-              این برنامه بدون حساب کاربری، شمارهٔ تلفن و اینترنت کار می‌کند. هیچ اطلاعاتی به سرور
-              فرستاده نمی‌شود و نسخهٔ اصلی برنامه برای استفادهٔ آفلاین در مرورگر ذخیره می‌شود.
+              این برنامه بدون حساب کاربری، شماره‌ی تلفن و اینترنت کار می‌کند. هیچ اطلاعاتی به سرور
+              فرستاده نمی‌شود و نسخه‌ی اصلی برنامه برای استفاده‌ی آفلاین در مرورگر ذخیره می‌شود.
             </p>
           </section>
 
@@ -242,7 +242,7 @@ export function SettingsDialog({
             {confirmReset ? (
               <div className="border-destructive/40 bg-destructive/10 flex flex-col gap-2 rounded-2xl border p-3 text-xs leading-6">
                 <p>
-                  همهٔ دانش‌آموزان، حضور و غیاب‌ها، ارزشیابی‌ها، کارها و طرح‌درس‌ها حذف می‌شوند.
+                  همه‌ی دانش‌آموزان، حضور و غیاب‌ها، ارزشیابی‌ها، کارها و طرح‌درس‌ها حذف می‌شوند.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button
@@ -272,7 +272,7 @@ export function SettingsDialog({
                 onClick={() => setConfirmReset(true)}
               >
                 <Trash2 className="size-4" aria-hidden="true" />
-                پاک کردن همهٔ داده‌ها
+                پاک کردن همه‌ی داده‌ها
               </Button>
             )}
           </section>

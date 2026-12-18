@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { addStudent, addTask, createEmptyData } from "./data";
+import { addStudent, addTask, createEmptyData, getStudentFullName } from "./data";
 import {
   exportBackup,
   loadAppData,
@@ -23,14 +23,14 @@ function memoryStorage(): StorageLike & { map: Map<string, string> } {
 describe("local storage", () => {
   it("round-trips app data through the storage key", () => {
     const storage = memoryStorage();
-    let data = addStudent(createEmptyData(), "سارا محمدی");
+    let data = addStudent(createEmptyData(), "سارا", "محمدی");
     data = addTask(data, { title: "تکلیف ریاضی", day: "1405-09-27", category: "class" });
 
     saveAppData(data, storage);
     expect(storage.map.has(STORAGE_KEY)).toBe(true);
 
     const loaded = loadAppData(storage);
-    expect(loaded.students.map((student) => student.name)).toEqual(["سارا محمدی"]);
+    expect(loaded.students.map(getStudentFullName)).toEqual(["سارا محمدی"]);
     expect(loaded.tasks[0]?.title).toBe("تکلیف ریاضی");
   });
 
@@ -58,13 +58,13 @@ describe("local storage", () => {
 
 describe("backup import/export", () => {
   it("exports an envelope and restores it", () => {
-    let data = addStudent(createEmptyData(), "علی کریمی");
+    let data = addStudent(createEmptyData(), "علی", "کریمی");
     data = addTask(data, { title: "جلسه", day: "1405-09-28", category: "kids" });
     const backup = exportBackup(data, new Date("2026-12-18T00:00:00.000Z"));
     expect(backup).toContain('"app": "tarhino-mom-teacher"');
 
     const restored = parseBackup(backup);
-    expect(restored.students.map((student) => student.name)).toEqual(["علی کریمی"]);
+    expect(restored.students.map(getStudentFullName)).toEqual(["علی کریمی"]);
     expect(restored.tasks.map((task) => task.title)).toEqual(["جلسه"]);
   });
 
