@@ -17,7 +17,8 @@ model SystemSetting {
   @@map("system_settings")
 }
 
-/// Cloud backup snapshot of the teacher panel data, addressed by a sync code.
+/// Legacy snapshot table from the old sync-code backup flow. No longer read or
+/// written by the app; kept in the schema so `prisma db push` never drops it.
 model Backup {
   code      String   @id
   payload   Json
@@ -25,6 +26,17 @@ model Backup {
   updatedAt DateTime @updatedAt
 
   @@map("backups")
+}
+
+/// Single-row JSON document holding all teacher panel and planner data.
+/// `version` is bumped on every write for optimistic concurrency control.
+model TeacherData {
+  id        Int      @id @default(1)
+  payload   Json
+  version   Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@map("teacher_data")
 }
 
 /// Metadata for files stored in the S3-compatible object storage bucket.

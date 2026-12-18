@@ -6,6 +6,7 @@ import { useState } from "react";
 import { type AppTab, AppTabs } from "./app-tabs";
 import { LessonPlans } from "./lesson-plans";
 import { Planner } from "./planner";
+import { SaveStatus } from "./save-status";
 import { useAppData } from "./use-app-data";
 import { WeeklySchedule } from "./weekly-schedule";
 
@@ -18,7 +19,8 @@ const TABS: readonly AppTab<TabId>[] = [
 ];
 
 export function PlannerApp() {
-  const { data, ready, update } = useAppData();
+  const { data, ready, update, loadError, retryLoad, saveStatus, saveError, retrySave } =
+    useAppData();
   const [activeTab, setActiveTab] = useState<TabId>("calendar");
 
   return (
@@ -35,11 +37,26 @@ export function PlannerApp() {
           label="بخش‌های برنامه‌ریز معلم"
         />
 
+        <SaveStatus status={saveStatus} error={saveError} onRetry={retrySave} />
+
         <main className="flex-1">
           {!ready ? (
-            <p className="text-muted-foreground py-10 text-center text-sm">
-              در حال آماده‌سازی برنامه‌ریز معلم…
-            </p>
+            loadError ? (
+              <div className="py-10 text-center">
+                <p className="text-destructive text-sm">{loadError}</p>
+                <button
+                  type="button"
+                  onClick={retryLoad}
+                  className="mt-3 rounded-xl border px-4 py-2 text-sm"
+                >
+                  تلاش دوباره
+                </button>
+              </div>
+            ) : (
+              <p className="text-muted-foreground py-10 text-center text-sm">
+                در حال آماده‌سازی برنامه‌ریز معلم…
+              </p>
+            )
           ) : null}
           {ready && activeTab === "calendar" ? <Planner data={data} update={update} /> : null}
           {ready && activeTab === "weekly" ? <WeeklySchedule data={data} update={update} /> : null}
