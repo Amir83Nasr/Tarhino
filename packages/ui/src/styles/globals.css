@@ -7,6 +7,18 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
+ * Responsive variants query the nearest `@container` (apps/web's `.app-frame`)
+ * instead of the browser viewport, so the phone-width shell on desktop renders
+ * the mobile layout. Match Tailwind's default breakpoint values.
+ */
+@custom-variant sm (@container (min-width: 40rem));
+@custom-variant md (@container (min-width: 48rem));
+@custom-variant lg (@container (min-width: 64rem));
+@custom-variant xl (@container (min-width: 80rem));
+@custom-variant 2xl (@container (min-width: 96rem));
+@custom-variant max-md (@container (width < 48rem));
+
+/*
  * Replace Tailwind's default system `--font-sans` with the shared Persian
  * typeface so non-Next apps (which don't inject a next/font class) still get
  * IRANYekanX. Next apps override `--font-sans` on <html> via next/font/local,

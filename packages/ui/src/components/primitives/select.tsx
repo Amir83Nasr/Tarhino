@@ -4,6 +4,7 @@ import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { Check, ChevronDown } from "lucide-react";
 import * as React from "react";
 
+import { getPortalContainer } from "../../lib/portal";
 import { cn } from "../../lib/utils";
 
 function Select<Value = unknown>({ ...props }: SelectPrimitive.Root.Props<Value>) {
@@ -64,7 +65,7 @@ function SelectContent({
     "align" | "side" | "sideOffset" | "alignItemWithTrigger"
   >) {
   return (
-    <SelectPrimitive.Portal>
+    <SelectPrimitive.Portal container={getPortalContainer()}>
       <SelectPrimitive.Positioner
         side={side}
         sideOffset={sideOffset}
