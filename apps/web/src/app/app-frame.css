@@ -1,0 +1,173 @@
+/* Phone screen frame: the whole app lives inside a fixed-size mobile viewport
+   centered on a blank canvas — nothing (background, nav, overlays) renders
+   outside it. The frame is the query container for Tailwind's sm/md/lg
+   variants (remapped in @tarhino/ui/globals.css) and the containing block for
+   fixed overlays, so the bottom tab bar and sheets stay pinned inside it while
+   `.app-screen` handles scrolling. On desktop an outer `.app-chassis` wraps the
+   screen as a minimal phone body (bezel, side buttons, soft shadow). */
+:root {
+  --app-frame-width: 412px;
+  --app-frame-height: 914px;
+  --app-frame-radius: 1.5rem;
+  --app-frame-bezel: 10px;
+  --app-chassis-width: calc(var(--app-frame-width) + 2 * var(--app-frame-bezel));
+  --app-chassis-height: calc(var(--app-frame-height) + 2 * var(--app-frame-bezel));
+  --app-frame-gap-x: 2rem;
+  --app-frame-gap-y: 1rem;
+  /* Scale the chassis up/down to the largest size that still fits the viewport
+     while keeping its aspect ratio. `tan(atan2(a, b))` gives the unitless
+     length ratio a / b in CSS. */
+  --app-frame-scale: min(
+    tan(atan2(calc(100vw - var(--app-frame-gap-x)), var(--app-chassis-width))),
+    tan(atan2(calc(100dvh - var(--app-frame-gap-y)), var(--app-chassis-height)))
+  );
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  margin: 0;
+  background: transparent;
+}
+
+.app-chassis {
+  position: relative;
+  box-sizing: border-box;
+  width: var(--app-chassis-width);
+  height: var(--app-chassis-height);
+  padding: var(--app-frame-bezel);
+  border-radius: calc(var(--app-frame-radius) + var(--app-frame-bezel));
+  background: oklch(0.13 0.008 285);
+  box-shadow:
+    0 32px 64px -24px rgb(0 0 0 / 60%),
+    0 12px 28px -14px rgb(0 0 0 / 50%),
+    inset 0 1px 0 oklch(1 0 0 / 10%),
+    inset 0 0 0 1px oklch(1 0 0 / 6%);
+  transform-origin: center;
+  /* Visual-only scaling: layout and container queries stay at the 412px phone
+     width, so the mobile layout is always used and text re-rasterizes crisply. */
+  scale: var(--app-frame-scale);
+}
+
+/* Side buttons: power + volume rocker, tucked against the outer edges. */
+.app-chassis::before,
+.app-chassis::after {
+  content: "";
+  position: absolute;
+  width: 3px;
+  border-radius: 2px;
+  background: oklch(0.32 0.01 285);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 15%);
+}
+
+.app-chassis::before {
+  inset-inline-start: calc(var(--app-frame-bezel) * -0.3);
+  top: 24%;
+  height: 10%;
+}
+
+.app-chassis::after {
+  inset-inline-end: calc(var(--app-frame-bezel) * -0.3);
+  top: 26%;
+  height: 7%;
+}
+
+.app-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--app-frame-radius);
+  background: var(--background);
+  container-type: size;
+  /* Explicit containing block for fixed descendants (bottom nav, sheets, toasts). */
+  transform: translateZ(0);
+}
+
+/* Pages size themselves to the phone frame, not the browser viewport, so the
+   scroll range ends exactly at the frame's top/bottom edges. */
+.app-frame .min-h-dvh {
+  min-height: 100cqh;
+}
+
+.app-screen {
+  position: absolute;
+  inset: 0;
+  overflow-x: clip;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+/* Real phones: the frame fills the whole screen as before, no chrome. */
+@media (max-width: 480px) {
+  body {
+    background: var(--background);
+  }
+
+  .app-chassis {
+    width: 100vw;
+    height: 100dvh;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    scale: 1;
+  }
+
+  .app-chassis::before,
+  .app-chassis::after {
+    display: none;
+  }
+
+  .app-frame {
+    border-radius: 0;
+  }
+}
+
+@media print {
+  body {
+    display: block;
+    overflow: visible;
+    background: #ffffff !important;
+  }
+
+  .app-chassis {
+    width: auto;
+    height: auto;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    scale: 1;
+  }
+
+  .app-chassis::before,
+  .app-chassis::after {
+    display: none;
+  }
+
+  .app-frame {
+    width: auto;
+    height: auto;
+    overflow: visible;
+    border-radius: 0;
+    background: transparent;
+    container-type: normal;
+    transform: none;
+  }
+
+  .app-screen {
+    position: static;
+    overflow: visible;
+  }
+
+  .app-frame .min-h-dvh {
+    min-height: 0;
+  }
+}

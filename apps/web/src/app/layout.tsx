@@ -1,4 +1,5 @@
 import "@tarhino/ui/globals.css";
+import "./app-frame.css";
 import "./print.css";
 
 import { cn } from "@tarhino/ui/lib/utils";
@@ -65,10 +66,14 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }}
         />
         <ThemeProvider>
-          <div id="tarhino-root" className="relative min-h-dvh">
-            {children}
+          <div className="app-chassis">
+            <div id="tarhino-root" data-app-frame className="app-frame">
+              <div data-app-screen className="app-screen">
+                {children}
+              </div>
+              <Toaster position="top-center" richColors closeButton />
+            </div>
           </div>
-          <Toaster position="top-center" richColors closeButton />
         </ThemeProvider>
         <script
           suppressHydrationWarning

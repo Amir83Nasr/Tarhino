@@ -328,7 +328,7 @@ export function LibraryView({ tab = "files" }: { tab?: "files" | "upload" }) {
         aria-modal="true"
         aria-labelledby="sheet-title"
         tabIndex={-1}
-        className="bg-popover text-popover-foreground fixed inset-x-0 bottom-0 z-50 hidden max-h-[calc(100dvh-6rem)] w-full translate-y-[calc(100%+2px)] flex-col rounded-t-4xl border-t text-sm transition-[translate,transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none data-open:translate-y-0"
+        className="bg-popover text-popover-foreground fixed inset-x-0 bottom-0 z-50 hidden max-h-[calc(100cqh-6rem)] w-full translate-y-[calc(100%+2px)] flex-col rounded-t-4xl border-t text-sm transition-[translate,transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none data-open:translate-y-0"
       >
         <div
           id="sheet-handle"

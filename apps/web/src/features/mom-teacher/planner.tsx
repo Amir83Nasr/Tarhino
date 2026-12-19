@@ -85,7 +85,10 @@ export function Planner({ data, update }: PlannerProps) {
 
   function selectDay(key: string) {
     setSelectedKey(key);
-    if (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
+    if (typeof window === "undefined") return;
+    const frame = document.querySelector<HTMLElement>("[data-app-frame]");
+    const layoutWidth = frame ? frame.getBoundingClientRect().width : window.innerWidth;
+    if (layoutWidth < 768) {
       window.requestAnimationFrame(() => {
         document
           .getElementById("day-panel")
