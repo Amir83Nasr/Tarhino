@@ -8,6 +8,7 @@ import {
   Gamepad2,
   GraduationCap,
   Library,
+  Lock,
   type LucideIcon,
 } from "lucide-react";
 
@@ -22,6 +23,79 @@ const ICONS: Record<HubProject["icon"], LucideIcon> = {
 
 function ProjectCard({ project }: { project: HubProject }) {
   const Icon = ICONS[project.icon];
+  const content = (
+    <Card
+      className={cn(
+        "h-full gap-0 p-0 transition-[border-color,box-shadow,translate] duration-150",
+        !project.disabled &&
+          "group-hover:-translate-y-0.5 group-hover:shadow-md group-active:translate-y-0 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0",
+      )}
+    >
+      <CardContent className="flex gap-4 p-5 sm:p-6">
+        <span
+          aria-hidden="true"
+          className={cn(
+            "border-border bg-secondary text-secondary-foreground flex size-12 shrink-0 items-center justify-center rounded-2xl border",
+            project.disabled && "opacity-60",
+          )}
+        >
+          <Icon className="size-6" />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col items-start">
+          <span className="flex flex-wrap items-center gap-2">
+            <Badge variant="secondary">{project.badge}</Badge>
+            {project.disabled && (
+              <Badge variant="outline" className="text-muted-foreground gap-1">
+                <Lock className="size-3" aria-hidden="true" />
+                غیرفعال
+              </Badge>
+            )}
+          </span>
+          <span
+            className={cn(
+              "text-card-foreground mt-2 text-lg font-bold tracking-tight",
+              project.disabled && "text-muted-foreground",
+            )}
+          >
+            {project.title}
+          </span>
+          <span className="text-muted-foreground mt-1 text-sm leading-6">
+            {project.description}
+          </span>
+          {project.disabled && project.disabledReason && (
+            <span className="border-border bg-muted/50 text-muted-foreground mt-3 rounded-xl border px-3 py-2 text-xs leading-5">
+              {project.disabledReason}
+            </span>
+          )}
+          <span
+            className={cn(
+              buttonVariants({
+                size: "default",
+                variant: project.disabled ? "outline" : "default",
+              }),
+              "mt-4 gap-1.5",
+              project.disabled && "pointer-events-none opacity-60",
+            )}
+          >
+            {project.disabled ? "موقتاً غیرفعال" : project.cta}
+            {!project.disabled && <ArrowLeft className="size-4" aria-hidden="true" />}
+          </span>
+        </span>
+      </CardContent>
+    </Card>
+  );
+
+  if (project.disabled) {
+    return (
+      <div
+        data-project={project.id}
+        aria-disabled="true"
+        className="cursor-not-allowed select-none"
+      >
+        {content}
+      </div>
+    );
+  }
 
   return (
     <a
@@ -29,29 +103,7 @@ function ProjectCard({ project }: { project: HubProject }) {
       data-project={project.id}
       className="group focus-visible:ring-ring/50 block rounded-2xl outline-none focus-visible:ring-3"
     >
-      <Card className="h-full gap-0 p-0 transition-[border-color,box-shadow,translate] duration-150 group-hover:-translate-y-0.5 group-hover:shadow-md group-active:translate-y-0 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
-        <CardContent className="flex gap-4 p-5 sm:p-6">
-          <span
-            aria-hidden="true"
-            className="border-border bg-secondary text-secondary-foreground flex size-12 shrink-0 items-center justify-center rounded-2xl border"
-          >
-            <Icon className="size-6" />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col items-start">
-            <Badge variant="secondary">{project.badge}</Badge>
-            <span className="text-card-foreground mt-2 text-lg font-bold tracking-tight">
-              {project.title}
-            </span>
-            <span className="text-muted-foreground mt-1 text-sm leading-6">
-              {project.description}
-            </span>
-            <span className={cn(buttonVariants({ size: "default" }), "mt-4 gap-1.5")}>
-              {project.cta}
-              <ArrowLeft className="size-4" aria-hidden="true" />
-            </span>
-          </span>
-        </CardContent>
-      </Card>
+      {content}
     </a>
   );
 }

@@ -1,3 +1,5 @@
+import { isLibraryEnabled } from "@/lib/features";
+
 export type ProjectIcon = "teacher" | "planner" | "game" | "library";
 
 export interface HubProject {
@@ -8,6 +10,8 @@ export interface HubProject {
   cta: string;
   href: string;
   icon: ProjectIcon;
+  disabled?: boolean;
+  disabledReason?: string;
 }
 
 export const TEACHER_PANEL_PATH = "/class";
@@ -41,7 +45,8 @@ export function getProjects(
   env: Record<string, string | undefined> = process.env,
   requestUrl?: URL,
 ): HubProject[] {
-  return [
+  const libraryEnabled = isLibraryEnabled(env);
+  const projects: HubProject[] = [
     {
       id: "teacher-panel",
       title: "کلاس معلم",
@@ -71,6 +76,10 @@ export function getProjects(
       cta: "ورود به کتابخانه",
       href: LIBRARY_PATH,
       icon: "library",
+      disabled: !libraryEnabled,
+      disabledReason: libraryEnabled
+        ? undefined
+        : "برای فعال‌سازی کتابخانه، آبجکت استوریج (S3) را وصل کنید.",
     },
     {
       id: "shahre-riazi",
@@ -82,4 +91,6 @@ export function getProjects(
       icon: "game",
     },
   ];
+
+  return projects;
 }

@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 import { getAuthConfig, isPublicPath, SESSION_COOKIE, verifySessionToken } from "./lib/auth";
+import { isLibraryEnabled, isLibraryPath } from "./lib/features";
 
 export default async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -13,6 +14,15 @@ export default async function proxy(request: NextRequest) {
   const authorized = Boolean(secret && token && (await verifySessionToken(token, secret)));
 
   if (authorized) {
+    if (!isLibraryEnabled() && isLibraryPath(pathname)) {
+      if (pathname.startsWith("/api/")) {
+        return NextResponse.json(
+          { error: "کتابخانه‌ی معلم موقتاً در دسترس نیست." },
+          { status: 404 },
+        );
+      }
+      return NextResponse.redirect(new URL("/", request.url));
+    }
     return NextResponse.next();
   }
 

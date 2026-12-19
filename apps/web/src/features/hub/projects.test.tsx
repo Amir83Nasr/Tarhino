@@ -38,6 +38,22 @@ describe("getProjects", () => {
     ]);
   });
 
+  test("disables the library card in production when object storage is not configured", () => {
+    const projects = getProjects({ NODE_ENV: "production" });
+    const library = projects.find((project) => project.id === "library");
+    expect(library?.disabled).toBe(true);
+    expect(library?.disabledReason).toContain("S3");
+
+    const configured = getProjects({
+      NODE_ENV: "production",
+      S3_ENDPOINT: "https://s3.example.com",
+      S3_BUCKET: "tarhino",
+      S3_ACCESS_KEY_ID: "key",
+      S3_SECRET_ACCESS_KEY: "secret",
+    });
+    expect(configured.find((project) => project.id === "library")?.disabled).toBe(false);
+  });
+
   test("rewrites a loopback game URL to the request host", () => {
     expect(resolveGameUrl("http://localhost:3002", new URL("http://192.168.1.10:3001/"))).toBe(
       "http://192.168.1.10:3002",
@@ -58,7 +74,19 @@ describe("HubContent", () => {
     expect(html).toContain('href="/class"');
     expect(html).toContain('href="/planner"');
     expect(html).toContain('href="/library"');
+    expect(html).not.toContain("غیرفعال");
     expect(html).not.toContain("خروج");
     expect(html).not.toContain("<header");
+  });
+
+  test("renders the library card as disabled with a reason when unavailable", () => {
+    const html = renderToStaticMarkup(
+      <HubContent projects={getProjects({ NODE_ENV: "production" })} />,
+    );
+    expect(html).toContain("کتابخانه معلم");
+    expect(html).toContain("غیرفعال");
+    expect(html).toContain("آبجکت استوریج");
+    expect(html).not.toContain('href="/library"');
+    expect(html).toContain('aria-disabled="true"');
   });
 });
