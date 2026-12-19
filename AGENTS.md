@@ -8,7 +8,7 @@ This file provides essential project rules, architecture boundaries, and workflo
 
 ## 1. Tech Stack & Runtime
 
-- **Package Manager, Task Runner, & Test Runner:** `bun` (`bun@1.4.5`)
+- **Package Manager, Task Runner, & Test Runner:** `bun` (`bun@1.5.0`)
 - **Monorepo Orchestrator:** `turbo` (`turbo@2.11.14`)
 - **Web App (`apps/web`):** Next.js `16.5.1` (App Router, Turbopack), React `19.3.1`, Tailwind CSS v4, `shadcn/ui` + `@base-ui/react`, `lucide-react` — one deployment hosting:
   - `/` — «هاب طرحینو» (project cards; the only installable PWA, assets in `apps/web/public/`)

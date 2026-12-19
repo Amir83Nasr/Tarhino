@@ -4,7 +4,7 @@
 
 ## Prerequisites
 
-- **Bun** `>= 1.4.0`
+- **Bun** `>= 1.5.0`
 - **PostgreSQL 19** for teacher panel data and library metadata (bundled Docker Compose service, or a local instance on `localhost:5432`)
 - **S3-compatible object storage** (e.g. a local MinIO or Hamravesh bucket) for library file uploads
 - **Make** (optional, for `Makefile` shortcuts; on Windows with MSYS2 use `mingw32-make`)

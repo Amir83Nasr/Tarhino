@@ -15,7 +15,7 @@ Defined in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), triggered 
 
 Pipeline steps:
 
-1. Setup Bun `1.4.5` and restore cache.
+1. Setup Bun `1.5.0` and restore cache.
 2. `bun install --frozen-lockfile`
 3. `bun run db:generate`
 4. `bun run format:check` (`bun fmt --check`)
