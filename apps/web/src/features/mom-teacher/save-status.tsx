@@ -27,10 +27,16 @@ export function SaveStatus({ status, error, onRetry }: SaveStatusProps) {
     );
   }
   if (status === "saving") {
+    // شناور و خارج از جریان صفحه تا ظاهر و محو شدنش چیدمان را جابه‌جا نکند.
     return (
-      <p aria-live="polite" className="text-muted-foreground mb-3 text-xs">
-        در حال ذخیره…
-      </p>
+      <div
+        aria-live="polite"
+        className="pointer-events-none fixed inset-x-0 top-[calc(4.5rem+env(safe-area-inset-top))] z-40 flex justify-center print:hidden"
+      >
+        <span className="border-border bg-background/95 text-muted-foreground animate-in fade-in-0 rounded-full border px-3 py-1 text-xs shadow-sm backdrop-blur">
+          در حال ذخیره…
+        </span>
+      </div>
     );
   }
   return null;
