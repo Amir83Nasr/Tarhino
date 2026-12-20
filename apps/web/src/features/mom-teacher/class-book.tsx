@@ -734,7 +734,6 @@ function MonthlyAttendanceSheet({
   data: AppData;
   month: { key: string; label: string };
 }) {
-  const today = todayJalaliDay();
   const students = sortStudents(data.students);
 
   return (
@@ -756,7 +755,6 @@ function MonthlyAttendanceSheet({
           <thead>
             <tr className="border-b">
               <th className="px-2 py-2 text-start font-medium">نام دانش‌آموز</th>
-              <th className="px-2 py-2 text-center font-medium">روزهای حاضر</th>
               <th className="px-2 py-2 text-center font-medium">روزهای غایب</th>
             </tr>
           </thead>
@@ -768,7 +766,6 @@ function MonthlyAttendanceSheet({
                   <td className="px-2 py-2 font-medium whitespace-nowrap">
                     {getStudentFullName(student)}
                   </td>
-                  <td className="px-2 py-2 text-center">{toPersianDigits(totals.present)}</td>
                   <td className="px-2 py-2 text-center font-semibold">
                     {toPersianDigits(totals.absent)}
                   </td>
@@ -781,7 +778,6 @@ function MonthlyAttendanceSheet({
 
       <footer className="text-muted-foreground flex items-center justify-between border-t pt-4 text-xs">
         <span>امضای معلم</span>
-        <span>{formatJalaliLong(today)}</span>
       </footer>
     </article>
   );

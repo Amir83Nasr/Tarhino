@@ -50,6 +50,7 @@ describe("ClassPanel attendance view", () => {
     expect(html).toContain('aria-label="چاپ لیست حضور و غیاب ماهانه"');
     expect(html).toContain("لیست حضور و غیاب ماهانه");
     expect(html).toContain("روزهای غایب");
+    expect(html).not.toContain("روزهای حاضر");
     expect(html).not.toContain("هفتگی");
   });
 });
