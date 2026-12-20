@@ -408,7 +408,7 @@ function DayPanel({
         }}
         showSwipeHandle
       >
-        <DrawerContent>
+        <DrawerContent initialFocus={false}>
           <DrawerHeader>
             <DrawerTitle>افزودن کار جدید</DrawerTitle>
             <DrawerDescription>برای {formatJalaliLong(day)}</DrawerDescription>
@@ -420,7 +420,6 @@ function DayPanel({
               placeholder="کار جدید برای این روز…"
               aria-label="عنوان کار جدید"
               autoComplete="off"
-              autoFocus
             />
             <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="دسته‌ی کار">
               {TASK_CATEGORIES.map((item) => {
