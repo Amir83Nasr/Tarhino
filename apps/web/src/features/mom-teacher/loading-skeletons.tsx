@@ -250,7 +250,7 @@ function WeeklySkeleton() {
     <div className="bg-card ring-foreground/10 flex flex-col gap-4 rounded-2xl border p-4 ring-1 sm:p-5">
       <div className="flex items-center justify-between gap-2">
         <Skeleton className="h-5 w-40" />
-        <Skeleton className="h-5 w-20 rounded-md" />
+        <Skeleton className="h-11 w-36 rounded-2xl" />
       </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {SKELETON_SCHOOL_DAYS.map((day) => (
@@ -263,16 +263,16 @@ function WeeklySkeleton() {
               {day === 0 ? <Skeleton className="h-5 w-12 rounded-md" /> : null}
             </div>
             <div className="flex flex-col gap-1.5">
-              <div className="border-border flex items-center gap-2 rounded-xl border px-2.5 py-1.5">
-                <Skeleton className="h-3 w-10" />
-                <Skeleton className="h-3 min-w-0 flex-1" />
-                <Skeleton className="size-6 shrink-0 rounded-lg" />
-              </div>
-              <div className="border-border flex items-center gap-2 rounded-xl border px-2.5 py-1.5">
-                <Skeleton className="h-3 w-10" />
-                <Skeleton className="h-3 min-w-0 flex-1" />
-                <Skeleton className="size-6 shrink-0 rounded-lg" />
-              </div>
+              {Array.from({ length: 5 }, (_, period) => (
+                <div
+                  key={period}
+                  className="border-border flex items-center gap-2 rounded-xl border px-2 py-2"
+                >
+                  <Skeleton className="h-8 w-23 shrink-0 rounded-lg" />
+                  <Skeleton className="h-3 min-w-0 flex-1" />
+                  <Skeleton className="size-6 shrink-0 rounded-lg" />
+                </div>
+              ))}
             </div>
           </div>
         ))}

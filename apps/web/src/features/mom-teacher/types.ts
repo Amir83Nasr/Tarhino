@@ -128,13 +128,88 @@ export interface CustomHoliday {
   reason: string;
 }
 
-/** یک زنگ از برنامه‌ی هفتگی کلاس؛ شنبه = ۰ … جمعه = ۶. */
+export type WeeklyShift = "morning" | "afternoon";
+
+/** حالت شیفت: خودکار (جابجایی هفتگی) یا انتخاب دستی یکی از شیفت‌ها. */
+export type WeeklyShiftMode = "auto" | WeeklyShift;
+
+export interface WeeklyShiftInfo {
+  id: WeeklyShift;
+  label: string;
+}
+
+/** شیفت‌های مدرسه؛ ساعت زنگ‌ها برای هر شیفت ثابت است. */
+export const WEEKLY_SHIFTS: readonly WeeklyShiftInfo[] = [
+  { id: "morning", label: "شیفت صبح" },
+  { id: "afternoon", label: "شیفت عصر" },
+];
+
+export interface WeeklyShiftModeInfo {
+  id: WeeklyShiftMode;
+  label: string;
+}
+
+export const WEEKLY_SHIFT_MODES: readonly WeeklyShiftModeInfo[] = [
+  { id: "auto", label: "خودکار" },
+  ...WEEKLY_SHIFTS,
+];
+
+export function isWeeklyShift(value: unknown): value is WeeklyShift {
+  return WEEKLY_SHIFTS.some((shift) => shift.id === value);
+}
+
+export function isWeeklyShiftMode(value: unknown): value is WeeklyShiftMode {
+  return value === "auto" || isWeeklyShift(value);
+}
+
+/**
+ * شنبه‌ی هفته‌ای که با شیفت صبح شروع می‌شود؛ هفته‌های بعدی یکی‌درمیان عصر و صبح‌اند.
+ * هفته‌ی جاری (۲۸ آذر ۱۴۰۵) شیفت صبح است.
+ */
+export const AUTO_WEEKLY_SHIFT_ANCHOR: JalaliDay = { year: 1405, month: 9, day: 28 };
+
+export interface WeeklyBell {
+  /** ساعت شروع زنگ به شکل `HH:MM`. */
+  start: string;
+  /** ساعت پایان زنگ به شکل `HH:MM`. */
+  end: string;
+}
+
+/** ساعت ثابت زنگ‌های هر شیفت؛ ترتیب آرایه = شماره‌ی زنگ (۰ تا ۴). */
+export const WEEKLY_SHIFT_BELLS: Record<WeeklyShift, readonly WeeklyBell[]> = {
+  morning: [
+    { start: "08:00", end: "08:45" },
+    { start: "09:00", end: "09:45" },
+    { start: "10:00", end: "10:45" },
+    { start: "11:00", end: "11:45" },
+    { start: "12:00", end: "12:20" },
+  ],
+  afternoon: [
+    { start: "13:00", end: "13:45" },
+    { start: "14:00", end: "14:45" },
+    { start: "15:00", end: "15:45" },
+    { start: "16:00", end: "16:45" },
+    { start: "17:00", end: "17:20" },
+  ],
+};
+
+export const WEEKLY_BELL_LABELS = [
+  "زنگ اول",
+  "زنگ دوم",
+  "زنگ سوم",
+  "زنگ چهارم",
+  "زنگ پنجم",
+] as const;
+
+/** تعداد زنگ‌های هر روز مدرسه. */
+export const WEEKLY_BELL_COUNT = WEEKLY_BELL_LABELS.length;
+
+/** یک زنگ از برنامه‌ی هفتگی کلاس؛ شنبه = ۰ … جمعه = ۶ و period = شماره‌ی زنگ (۰ تا ۴). */
 export interface WeeklyClassItem {
   id: string;
   weekday: number;
+  period: number;
   title: string;
-  /** ساعت اختیاری به شکل `HH:MM`. */
-  time: string;
   createdAt: string;
 }
 
@@ -175,6 +250,8 @@ export interface AppData {
   tasks: PlannerTask[];
   /** کلید روز جلالی ← تعطیلی ناگهانی ثبت‌شده توسط معلم. */
   customHolidays: Record<string, CustomHoliday>;
+  /** حالت شیفت مدرسه؛ خودکار بین هفته‌ها جابجا می‌شود و دستی ثابت می‌ماند. */
+  weeklyShiftMode: WeeklyShiftMode;
   /** برنامه‌ی هفتگی کلاس (زنگ‌های هر روز). */
   weeklySchedule: WeeklyClassItem[];
   lessonPlans: LessonPlan[];

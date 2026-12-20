@@ -38,7 +38,8 @@ describe("PlannerPage", () => {
       <WeeklySchedule data={createEmptyData()} update={() => {}} />,
     );
     expect(html).toContain("برنامه‌ی هفتگی کلاس");
-    expect(html).toContain("زنگی ثبت نشده است");
+    expect(html).toContain('aria-label="شیفت مدرسه"');
+    expect(html).toContain("خودکار");
     expect(html).toContain('aria-label="افزودن به برنامه‌ی هفتگی"');
     expect(html).not.toContain("پنجشنبه");
   });

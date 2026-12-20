@@ -4,11 +4,12 @@ import {
   addAssessment,
   addStudent,
   addTask,
-  addWeeklyItem,
+  autoWeeklyShift,
   comparePersian,
   createEmptyData,
   createId,
   dayKey,
+  effectiveWeeklyShift,
   getAttendanceSummary,
   getEvaluation,
   getEvaluationProgress,
@@ -36,6 +37,8 @@ import {
   setEvaluationNote,
   setReportCardLevel,
   setReportCardNote,
+  setWeeklyItem,
+  setWeeklyShiftMode,
   sortStudents,
   tasksForDay,
   toggleTask,
@@ -340,27 +343,60 @@ describe("planner tasks", () => {
 });
 
 describe("weekly class schedule", () => {
-  it("adds, sorts, and removes weekly items per weekday", () => {
-    let data = addWeeklyItem(createEmptyData(), { weekday: 0, title: "کار بدون ساعت" });
-    data = addWeeklyItem(data, { weekday: 0, title: "ریاضی", time: "08:00" });
-    data = addWeeklyItem(data, { weekday: 0, title: "فارسی", time: "07:30" });
-    data = addWeeklyItem(data, { weekday: 1, title: "علوم", time: "09:00" });
+  it("sets, replaces, sorts, and removes weekly items per weekday and bell", () => {
+    let data = setWeeklyItem(createEmptyData(), { weekday: 0, period: 3, title: "ریاضی" });
+    data = setWeeklyItem(data, { weekday: 0, period: 0, title: "فارسی" });
+    data = setWeeklyItem(data, { weekday: 1, period: 1, title: "علوم" });
 
-    expect(addWeeklyItem(data, { weekday: 0, title: "   " })).toBe(data);
-    expect(addWeeklyItem(data, { weekday: 7, title: "بد" })).toBe(data);
-    expect(addWeeklyItem(data, { weekday: 1.5, title: "بد" })).toBe(data);
+    expect(setWeeklyItem(data, { weekday: 0, period: 0, title: "   " })).toBe(data);
+    expect(setWeeklyItem(data, { weekday: 7, period: 0, title: "بد" })).toBe(data);
+    expect(setWeeklyItem(data, { weekday: 1.5, period: 0, title: "بد" })).toBe(data);
+    expect(setWeeklyItem(data, { weekday: 0, period: 5, title: "بد" })).toBe(data);
+    expect(setWeeklyItem(data, { weekday: 0, period: -1, title: "بد" })).toBe(data);
 
-    expect(weeklyItemsForDay(data, 0).map((item) => item.title)).toEqual([
-      "فارسی",
-      "ریاضی",
-      "کار بدون ساعت",
+    expect(weeklyItemsForDay(data, 0).map((item) => [item.period, item.title])).toEqual([
+      [0, "فارسی"],
+      [3, "ریاضی"],
     ]);
     expect(weeklyItemsForDay(data, 1).map((item) => item.title)).toEqual(["علوم"]);
 
+    const replaced = setWeeklyItem(data, { weekday: 0, period: 0, title: "قرآن" });
+    expect(replaced.weeklySchedule).toHaveLength(3);
+    expect(weeklyItemsForDay(replaced, 0).map((item) => item.title)).toEqual(["قرآن", "ریاضی"]);
+    expect(replaced.weeklySchedule.find((item) => item.period === 0)?.id).toBe(
+      data.weeklySchedule.find((item) => item.weekday === 0 && item.period === 0)?.id,
+    );
+
     const itemId = weeklyItemsForDay(data, 0)[0]?.id;
     if (!itemId) throw new Error("weekly item missing");
-    expect(data.weeklySchedule).toHaveLength(4);
-    expect(removeWeeklyItem(data, itemId).weeklySchedule).toHaveLength(3);
+    expect(removeWeeklyItem(data, itemId).weeklySchedule).toHaveLength(2);
+    expect(removeWeeklyItem(data, "missing")).toBe(data);
+  });
+
+  it("alternates the shift weekly in auto mode and keeps manual modes fixed", () => {
+    const data = createEmptyData();
+    expect(data.weeklyShiftMode).toBe("auto");
+
+    const anchorWeek = { year: 1405, month: 9, day: 28 };
+    const nextWeek = { year: 1405, month: 10, day: 5 };
+    const weekAfter = { year: 1405, month: 10, day: 12 };
+    const previousWeek = { year: 1405, month: 9, day: 21 };
+    expect(autoWeeklyShift(anchorWeek)).toBe("morning");
+    expect(autoWeeklyShift(nextWeek)).toBe("afternoon");
+    expect(autoWeeklyShift(weekAfter)).toBe("morning");
+    expect(autoWeeklyShift(previousWeek)).toBe("afternoon");
+    expect(autoWeeklyShift({ year: 1405, month: 9, day: 29 })).toBe("morning");
+    expect(effectiveWeeklyShift(data, anchorWeek)).toBe("morning");
+    expect(effectiveWeeklyShift(data, nextWeek)).toBe("afternoon");
+
+    const morning = setWeeklyShiftMode(data, "morning");
+    expect(morning.weeklyShiftMode).toBe("morning");
+    expect(effectiveWeeklyShift(morning, nextWeek)).toBe("morning");
+    expect(setWeeklyShiftMode(morning, "morning")).toBe(morning);
+
+    const afternoon = setWeeklyShiftMode(data, "afternoon");
+    expect(effectiveWeeklyShift(afternoon, anchorWeek)).toBe("afternoon");
+    expect(setWeeklyShiftMode(data, "evening" as never)).toBe(data);
   });
 });
 
@@ -431,9 +467,12 @@ describe("sanitizeAppData", () => {
         { title: "", day: "1405-09-27" },
       ],
       customHolidays: { "1405-09-27": { reason: "برف" }, bad: { reason: "x" } },
+      weeklyShiftMode: "afternoon",
       weeklySchedule: [
         { id: "w1", weekday: 1, title: "  ریاضی  ", time: "08:00" },
-        { id: "w2", weekday: 9, title: "بد" },
+        { id: "w2", weekday: 1, period: 2, title: "فارسی" },
+        { id: "w3", weekday: 1, period: 2, title: "تکراری" },
+        { id: "w4", weekday: 9, title: "بد" },
         { weekday: 2, title: "" },
       ],
       lessonPlans: [
@@ -477,8 +516,10 @@ describe("sanitizeAppData", () => {
     expect(clean.tasks).toHaveLength(1);
     expect(clean.tasks[0]).toMatchObject({ category: "school", time: "", done: true });
     expect(clean.customHolidays).toEqual({ "1405-09-27": { reason: "برف" } });
-    expect(clean.weeklySchedule).toHaveLength(1);
-    expect(clean.weeklySchedule[0]).toMatchObject({ weekday: 1, title: "ریاضی", time: "08:00" });
+    expect(clean.weeklyShiftMode).toBe("afternoon");
+    expect(clean.weeklySchedule).toHaveLength(2);
+    expect(clean.weeklySchedule[0]).toMatchObject({ weekday: 1, period: 0, title: "ریاضی" });
+    expect(clean.weeklySchedule[1]).toMatchObject({ weekday: 1, period: 2, title: "فارسی" });
     expect(clean.lessonPlans.map((plan) => plan.id)).toEqual(["p1"]);
 
     expect(sanitizeAppData(null)).toEqual(createEmptyData());

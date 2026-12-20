@@ -1,4 +1,9 @@
-import { JALALI_MONTH_NAMES, jalaliMonthLength, toJalaliParts } from "@tarhino/ui/lib/jalali";
+import {
+  fromJalaliParts,
+  JALALI_MONTH_NAMES,
+  jalaliMonthLength,
+  toJalaliParts,
+} from "@tarhino/ui/lib/jalali";
 import { toPersianDigits } from "@tarhino/ui/lib/number";
 
 import {
@@ -6,9 +11,11 @@ import {
   type Assessment,
   ATTENDANCE_STATUSES,
   type AttendanceStatus,
+  AUTO_WEEKLY_SHIFT_ANCHOR,
   EVALUATION_LEVELS,
   type EvaluationLevel,
   type EvaluationScore,
+  isWeeklyShiftMode,
   type JalaliDay,
   type LessonPlan,
   type PlannerTask,
@@ -19,7 +26,12 @@ import {
   SUBJECTS,
   TASK_CATEGORIES,
   type TaskCategory,
+  WEEKLY_BELL_COUNT,
+  WEEKLY_SHIFT_BELLS,
+  WEEKLY_SHIFTS,
   type WeeklyClassItem,
+  type WeeklyShift,
+  type WeeklyShiftMode,
 } from "./types";
 
 const pad2 = (value: number) => String(value).padStart(2, "0");
@@ -107,6 +119,7 @@ export function createEmptyData(): AppData {
     reportCards: {},
     tasks: [],
     customHolidays: {},
+    weeklyShiftMode: "auto",
     weeklySchedule: [],
     lessonPlans: [],
   };
@@ -657,48 +670,79 @@ export function unmarkCustomHoliday(data: AppData, key: string): AppData {
 
 // ── WEEKLY CLASS SCHEDULE ───────────────────────────────────────────────
 
-export interface AddWeeklyItemInput {
+export interface SetWeeklyItemInput {
   weekday: number;
+  period: number;
   title: string;
-  time?: string;
-}
-
-const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-function normalizeTime(value: string | undefined): string {
-  return TIME_PATTERN.test(value ?? "") ? (value ?? "") : "";
 }
 
 function isValidWeekday(value: number): boolean {
   return Number.isInteger(value) && value >= 0 && value <= 6;
 }
 
-export function addWeeklyItem(data: AppData, input: AddWeeklyItemInput): AppData {
+function isValidPeriod(value: number): boolean {
+  return Number.isInteger(value) && value >= 0 && value < WEEKLY_BELL_COUNT;
+}
+
+/** شیفتی که برای هفته‌ی شامل این روز به‌صورت خودکار تعیین می‌شود (هفته‌ها یکی‌درمیان). */
+export function autoWeeklyShift(day: JalaliDay): WeeklyShift {
+  const anchor = fromJalaliParts(AUTO_WEEKLY_SHIFT_ANCHOR).getTime();
+  const target = fromJalaliParts(day).getTime();
+  const week = Math.floor((target - anchor) / (7 * 24 * 60 * 60 * 1000));
+  return ((week % 2) + 2) % 2 === 0 ? "morning" : "afternoon";
+}
+
+export function setWeeklyShiftMode(data: AppData, mode: WeeklyShiftMode): AppData {
+  if (!isWeeklyShiftMode(mode) || data.weeklyShiftMode === mode) return data;
+  return { ...data, weeklyShiftMode: mode };
+}
+
+/** شیفت مؤثر برای نمایش ساعت‌ها؛ در حالت خودکار از هفته‌ی روز داده‌شده محاسبه می‌شود. */
+export function effectiveWeeklyShift(
+  data: AppData,
+  day: JalaliDay = todayJalaliDay(),
+): WeeklyShift {
+  return data.weeklyShiftMode === "auto" ? autoWeeklyShift(day) : data.weeklyShiftMode;
+}
+
+/** ثبت یا جایگزینی درس در یک زنگ مشخص از یک روز هفته. */
+export function setWeeklyItem(data: AppData, input: SetWeeklyItemInput): AppData {
   const title = normalizeName(input.title).slice(0, 80);
-  if (!title || !isValidWeekday(input.weekday)) return data;
+  if (!title || !isValidWeekday(input.weekday) || !isValidPeriod(input.period)) return data;
+  const existing = data.weeklySchedule.find(
+    (item) => item.weekday === input.weekday && item.period === input.period,
+  );
   const item: WeeklyClassItem = {
-    id: createId(),
+    id: existing?.id ?? createId(),
     weekday: input.weekday,
+    period: input.period,
     title,
-    time: normalizeTime(input.time),
-    createdAt: new Date().toISOString(),
+    createdAt: existing?.createdAt ?? new Date().toISOString(),
   };
-  return { ...data, weeklySchedule: [...data.weeklySchedule, item] };
+  const rest = data.weeklySchedule.filter(
+    (entry) => !(entry.weekday === input.weekday && entry.period === input.period),
+  );
+  return { ...data, weeklySchedule: [...rest, item] };
 }
 
 export function removeWeeklyItem(data: AppData, id: string): AppData {
+  if (!data.weeklySchedule.some((item) => item.id === id)) return data;
   return { ...data, weeklySchedule: data.weeklySchedule.filter((item) => item.id !== id) };
+}
+
+export function weeklyItemAt(
+  data: AppData,
+  weekday: number,
+  period: number,
+): WeeklyClassItem | undefined {
+  return data.weeklySchedule.find((item) => item.weekday === weekday && item.period === period);
 }
 
 export function weeklyItemsForDay(data: AppData, weekday: number): WeeklyClassItem[] {
   return data.weeklySchedule
     .filter((item) => item.weekday === weekday)
     .slice()
-    .sort((a, b) => {
-      const timeA = a.time || "99:99";
-      const timeB = b.time || "99:99";
-      return timeA.localeCompare(timeB) || a.createdAt.localeCompare(b.createdAt);
-    });
+    .sort((a, b) => a.period - b.period || a.createdAt.localeCompare(b.createdAt));
 }
 
 // ── LESSON PLANS ─────────────────────────────────────────────────────────
@@ -730,6 +774,28 @@ function asString(value: unknown, fallback = ""): string {
 
 function asId(value: unknown): string {
   return typeof value === "string" && value.trim() ? value.trim() : createId();
+}
+
+/** تبدیل ساعت قدیمیِ زنگ (بدون شماره‌ی زنگ) به نزدیک‌ترین زنگ شیفت‌های ثابت. */
+function legacyWeeklyPeriod(time: string): number | null {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);
+  if (!match) return null;
+  const minutes = Number(match[1]) * 60 + Number(match[2]);
+  let bestPeriod: number | null = null;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (const shift of WEEKLY_SHIFTS) {
+    const bells = WEEKLY_SHIFT_BELLS[shift.id];
+    for (let period = 0; period < bells.length; period += 1) {
+      const start = bells[period]!.start;
+      const startMinutes = Number(start.slice(0, 2)) * 60 + Number(start.slice(3, 5));
+      const distance = Math.abs(minutes - startMinutes);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        bestPeriod = period;
+      }
+    }
+  }
+  return bestPeriod;
 }
 
 function dayKeyFromTimestamp(value: string): string {
@@ -939,18 +1005,30 @@ export function sanitizeAppData(value: unknown): AppData {
     }
   }
 
+  const weeklyShiftMode: WeeklyShiftMode = isWeeklyShiftMode(value.weeklyShiftMode)
+    ? value.weeklyShiftMode
+    : empty.weeklyShiftMode;
   const weeklySchedule: WeeklyClassItem[] = [];
+  const filledSlots = new Set<string>();
   if (Array.isArray(value.weeklySchedule)) {
     for (const entry of value.weeklySchedule) {
       if (!isRecord(entry)) continue;
       const title = normalizeName(asString(entry.title)).slice(0, 80);
       const weekday = Number(entry.weekday);
       if (!title || !isValidWeekday(weekday)) continue;
+      const rawPeriod = Number(entry.period);
+      const period = isValidPeriod(rawPeriod)
+        ? rawPeriod
+        : legacyWeeklyPeriod(asString(entry.time));
+      if (period === null) continue;
+      const slot = `${weekday}:${period}`;
+      if (filledSlots.has(slot)) continue;
+      filledSlots.add(slot);
       weeklySchedule.push({
         id: asId(entry.id),
         weekday,
+        period,
         title,
-        time: normalizeTime(asString(entry.time)),
         createdAt: asString(entry.createdAt, new Date().toISOString()),
       });
     }
@@ -992,6 +1070,7 @@ export function sanitizeAppData(value: unknown): AppData {
     reportCards,
     tasks,
     customHolidays,
+    weeklyShiftMode,
     weeklySchedule,
     lessonPlans,
   };
