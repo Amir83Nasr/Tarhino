@@ -1,4 +1,5 @@
-import { jalaliMonthLength, toJalaliParts } from "@tarhino/ui/lib/jalali";
+import { JALALI_MONTH_NAMES, jalaliMonthLength, toJalaliParts } from "@tarhino/ui/lib/jalali";
+import { toPersianDigits } from "@tarhino/ui/lib/number";
 
 import {
   type AppData,
@@ -12,6 +13,7 @@ import {
   type LessonPlan,
   type PlannerTask,
   type Profile,
+  type ReportCardEntry,
   type Student,
   type SubjectId,
   SUBJECTS,
@@ -54,6 +56,46 @@ export function todayJalaliDay(): JalaliDay {
   return toJalaliParts(new Date());
 }
 
+/** کلید ماه جلالی به شکل `YYYY-MM`؛ برای کارنامه‌ی ماهانه. */
+export function monthKey(day: Pick<JalaliDay, "year" | "month">): string {
+  return `${day.year}-${pad2(day.month)}`;
+}
+
+export function parseMonthKey(key: string): { year: number; month: number } | null {
+  const match = /^(\d{4})-(\d{2})$/.exec(key);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  if (!Number.isInteger(year) || year < 1200 || year > 1600) return null;
+  if (!Number.isInteger(month) || month < 1 || month > 12) return null;
+  return { year, month };
+}
+
+/** ماه‌های مدرسه‌ی ابتدایی به ترتیب سال تحصیلی: مهر تا اردیبهشت. */
+export const SCHOOL_MONTHS = [7, 8, 9, 10, 11, 12, 1, 2] as const;
+
+export interface SchoolMonth {
+  year: number;
+  month: number;
+  key: string;
+  label: string;
+}
+
+/** ماه‌های سال تحصیلی جاری (مهر تا اردیبهشت) با برچسب نمایشی. */
+export function getSchoolMonths(reference: JalaliDay = todayJalaliDay()): SchoolMonth[] {
+  const startYear = reference.month >= 7 ? reference.year : reference.year - 1;
+  return SCHOOL_MONTHS.map((month) => {
+    const year = month >= 7 ? startYear : startYear + 1;
+    const name = JALALI_MONTH_NAMES[month - 1] ?? "";
+    return {
+      year,
+      month,
+      key: `${year}-${pad2(month)}`,
+      label: `${name} ${toPersianDigits(year)}`,
+    };
+  });
+}
+
 export function createEmptyData(): AppData {
   return {
     version: 1,
@@ -62,6 +104,7 @@ export function createEmptyData(): AppData {
     attendance: {},
     evaluations: {},
     assessments: [],
+    reportCards: {},
     tasks: [],
     customHolidays: {},
     weeklySchedule: [],
@@ -183,11 +226,18 @@ export function removeStudent(data: AppData, id: string): AppData {
   }
   const evaluations = { ...data.evaluations };
   delete evaluations[id];
+  const reportCards: AppData["reportCards"] = {};
+  for (const [month, students] of Object.entries(data.reportCards)) {
+    const nextStudents = { ...students };
+    delete nextStudents[id];
+    if (Object.keys(nextStudents).length > 0) reportCards[month] = nextStudents;
+  }
   return {
     ...data,
     students: data.students.filter((student) => student.id !== id),
     attendance,
     evaluations,
+    reportCards,
   };
 }
 
@@ -255,6 +305,23 @@ export interface AttendanceTotals {
 export function getStudentAttendanceTotals(data: AppData, studentId: string): AttendanceTotals {
   const totals: AttendanceTotals = { present: 0, absent: 0 };
   for (const record of Object.values(data.attendance)) {
+    const status = record[studentId];
+    if (status === "present") totals.present += 1;
+    else if (status === "absent") totals.absent += 1;
+  }
+  return totals;
+}
+
+/** حضور و غیاب یک دانش‌آموز در یک ماه جلالی مشخص (`YYYY-MM`). */
+export function getStudentMonthAttendance(
+  data: AppData,
+  studentId: string,
+  month: string,
+): AttendanceTotals {
+  const prefix = `${month}-`;
+  const totals: AttendanceTotals = { present: 0, absent: 0 };
+  for (const [key, record] of Object.entries(data.attendance)) {
+    if (!key.startsWith(prefix)) continue;
     const status = record[studentId];
     if (status === "present") totals.present += 1;
     else if (status === "absent") totals.absent += 1;
@@ -334,6 +401,19 @@ export function removeAssessment(data: AppData, id: string): AppData {
     assessments: data.assessments.filter((assessment) => assessment.id !== id),
     evaluations,
   };
+}
+
+/** همه‌ی ارزشیابی‌های کلاس به ترتیب تاریخ و سپس ترتیب درس‌ها. */
+export function getAllAssessments(data: AppData): Assessment[] {
+  const subjectIndex = new Map(SUBJECTS.map((subject, index) => [subject.id, index]));
+  return data.assessments.slice().sort((a, b) => {
+    return (
+      a.day.localeCompare(b.day) ||
+      (subjectIndex.get(a.subjectId) ?? 0) - (subjectIndex.get(b.subjectId) ?? 0) ||
+      a.createdAt.localeCompare(b.createdAt) ||
+      a.id.localeCompare(b.id)
+    );
+  });
 }
 
 export function getSubjectAssessments(data: AppData, subjectId: string): Assessment[] {
@@ -422,6 +502,71 @@ export function getEvaluationProgress(
     (subject) => getSubjectOverallLevel(data, studentId, subject.id) !== null,
   ).length;
   return { rated, total: SUBJECTS.length };
+}
+
+// ── MONTHLY REPORT CARD ──────────────────────────────────────────────────
+
+export function getReportCardEntry(
+  data: AppData,
+  month: string,
+  studentId: string,
+  subjectId: string,
+): ReportCardEntry | undefined {
+  return data.reportCards[month]?.[studentId]?.[subjectId];
+}
+
+function writeReportCard(
+  data: AppData,
+  month: string,
+  studentId: string,
+  subjectId: string,
+  update: (current: ReportCardEntry) => ReportCardEntry,
+): AppData {
+  if (!parseMonthKey(month)) return data;
+  if (!isSubjectId(subjectId)) return data;
+  if (!data.students.some((student) => student.id === studentId)) return data;
+  const monthRecord = { ...(data.reportCards[month] ?? {}) };
+  const studentRecord = { ...(monthRecord[studentId] ?? {}) };
+  const current = studentRecord[subjectId] ?? { level: null, note: "", updatedAt: "" };
+  const next = update(current);
+  if (next.level === null && next.note.trim() === "") {
+    delete studentRecord[subjectId];
+  } else {
+    studentRecord[subjectId] = {
+      level: next.level,
+      note: next.note.trim(),
+      updatedAt: new Date().toISOString(),
+    };
+  }
+  if (Object.keys(studentRecord).length === 0) delete monthRecord[studentId];
+  else monthRecord[studentId] = studentRecord;
+  const reportCards = { ...data.reportCards };
+  if (Object.keys(monthRecord).length === 0) delete reportCards[month];
+  else reportCards[month] = monthRecord;
+  return { ...data, reportCards };
+}
+
+export function setReportCardLevel(
+  data: AppData,
+  month: string,
+  studentId: string,
+  subjectId: SubjectId,
+  level: EvaluationLevel | null,
+): AppData {
+  return writeReportCard(data, month, studentId, subjectId, (current) => ({ ...current, level }));
+}
+
+export function setReportCardNote(
+  data: AppData,
+  month: string,
+  studentId: string,
+  subjectId: SubjectId,
+  note: string,
+): AppData {
+  return writeReportCard(data, month, studentId, subjectId, (current) => ({
+    ...current,
+    note: note.slice(0, 400),
+  }));
 }
 
 // ── PLANNER ──────────────────────────────────────────────────────────────
@@ -737,6 +882,33 @@ export function sanitizeAppData(value: unknown): AppData {
     }
   }
 
+  const reportCards: AppData["reportCards"] = {};
+  if (isRecord(value.reportCards)) {
+    for (const [month, students] of Object.entries(value.reportCards)) {
+      if (!parseMonthKey(month) || !isRecord(students)) continue;
+      const cleanStudents: Record<string, Record<string, ReportCardEntry>> = {};
+      for (const [studentId, subjects] of Object.entries(students)) {
+        if (!isRecord(subjects)) continue;
+        const cleanSubjects: Record<string, ReportCardEntry> = {};
+        for (const [subjectId, record] of Object.entries(subjects)) {
+          if (!isSubjectId(subjectId) || !isRecord(record)) continue;
+          const level = EVALUATION_LEVELS.some((item) => item.id === record.level)
+            ? (record.level as EvaluationLevel)
+            : null;
+          const note = asString(record.note).slice(0, 400);
+          if (level === null && note.trim() === "") continue;
+          cleanSubjects[subjectId] = {
+            level,
+            note,
+            updatedAt: asString(record.updatedAt, new Date().toISOString()),
+          };
+        }
+        if (Object.keys(cleanSubjects).length > 0) cleanStudents[studentId] = cleanSubjects;
+      }
+      if (Object.keys(cleanStudents).length > 0) reportCards[month] = cleanStudents;
+    }
+  }
+
   const tasks: PlannerTask[] = [];
   if (Array.isArray(value.tasks)) {
     for (const entry of value.tasks) {
@@ -817,6 +989,7 @@ export function sanitizeAppData(value: unknown): AppData {
     attendance,
     evaluations,
     assessments,
+    reportCards,
     tasks,
     customHolidays,
     weeklySchedule,

@@ -105,6 +105,13 @@ export interface EvaluationScore {
   updatedAt: string;
 }
 
+/** نمره و توضیح ماهانه‌ی یک دانش‌آموز برای یک درس در کارنامه. */
+export interface ReportCardEntry {
+  level: EvaluationLevel | null;
+  note: string;
+  updatedAt: string;
+}
+
 export interface PlannerTask {
   id: string;
   title: string;
@@ -163,6 +170,8 @@ export interface AppData {
   evaluations: Record<string, Record<string, EvaluationScore>>;
   /** ارزشیابی‌های مشترک کلاس در همه‌ی دروس. */
   assessments: Assessment[];
+  /** کلید ماه جلالی `YYYY-MM` ← شناسه‌ی دانش‌آموز ← شناسه‌ی درس ← نمره و توضیح کارنامه. */
+  reportCards: Record<string, Record<string, Record<string, ReportCardEntry>>>;
   tasks: PlannerTask[];
   /** کلید روز جلالی ← تعطیلی ناگهانی ثبت‌شده توسط معلم. */
   customHolidays: Record<string, CustomHoliday>;

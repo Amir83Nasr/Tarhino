@@ -12,12 +12,15 @@ import {
   getAttendanceSummary,
   getEvaluation,
   getEvaluationProgress,
+  getReportCardEntry,
   getStudentAttendanceTotals,
   getStudentFullName,
+  getStudentMonthAttendance,
   getSubjectAssessments,
   getSubjectOverallLevel,
   markAllPresent,
   markCustomHoliday,
+  monthKey,
   moveTasksToDay,
   parseDayKey,
   removeAssessment,
@@ -31,6 +34,8 @@ import {
   setAttendance,
   setEvaluationLevel,
   setEvaluationNote,
+  setReportCardLevel,
+  setReportCardNote,
   sortStudents,
   tasksForDay,
   toggleTask,
@@ -231,6 +236,59 @@ describe("descriptive evaluation", () => {
     expect(removeAssessment(data, "missing")).toBe(data);
     expect(updateAssessment(data, "missing", { title: "x" })).toBe(data);
     expect(setEvaluationLevel(data, id, "missing", "good")).toBe(data);
+  });
+});
+
+describe("monthly report card and attendance", () => {
+  it("stores separate monthly scores and notes per student and subject", () => {
+    let data = addStudent(createEmptyData(), "سارا", "محمدی");
+    const studentId = data.students[0]!.id;
+    const mehr = "1405-07";
+    const azar = "1405-09";
+
+    data = setReportCardLevel(data, mehr, studentId, "math", "good");
+    data = setReportCardNote(data, mehr, studentId, "math", "  پیشرفت خوب  ");
+    data = setReportCardLevel(data, azar, studentId, "math", "very-good");
+
+    expect(getReportCardEntry(data, mehr, studentId, "math")).toMatchObject({
+      level: "good",
+      note: "پیشرفت خوب",
+    });
+    expect(getReportCardEntry(data, azar, studentId, "math")).toMatchObject({
+      level: "very-good",
+      note: "",
+    });
+    expect(getReportCardEntry(data, azar, studentId, "farsi")).toBeUndefined();
+
+    data = setReportCardLevel(data, azar, studentId, "math", null);
+    expect(getReportCardEntry(data, azar, studentId, "math")).toBeUndefined();
+    expect(data.reportCards[azar]).toBeUndefined();
+
+    expect(setReportCardLevel(data, "bad", studentId, "math", "good")).toBe(data);
+    expect(setReportCardLevel(data, mehr, "missing", "math", "good")).toBe(data);
+  });
+
+  it("counts attendance per student only for the selected month", () => {
+    let data = addStudent(createEmptyData(), "سارا", "محمدی");
+    const studentId = data.students[0]!.id;
+    data = setAttendance(data, "1405-09-27", studentId, "present");
+    data = setAttendance(data, "1405-09-28", studentId, "absent");
+    data = setAttendance(data, "1405-09-29", studentId, "absent");
+    data = setAttendance(data, "1405-10-01", studentId, "present");
+
+    expect(monthKey({ year: 1405, month: 9 })).toBe("1405-09");
+    expect(getStudentMonthAttendance(data, studentId, "1405-09")).toEqual({
+      present: 1,
+      absent: 2,
+    });
+    expect(getStudentMonthAttendance(data, studentId, "1405-10")).toEqual({
+      present: 1,
+      absent: 0,
+    });
+    expect(getStudentMonthAttendance(data, studentId, "1405-08")).toEqual({
+      present: 0,
+      absent: 0,
+    });
   });
 });
 
@@ -443,11 +501,28 @@ describe("sanitizeAppData", () => {
           missing: { level: "good", note: "" },
         },
       },
+      reportCards: {
+        "1405-09": {
+          s1: {
+            math: { level: "good", note: "عالی" },
+            art: { level: "bogus", note: "" },
+            bogus: { level: "good", note: "x" },
+          },
+        },
+        bad: { s1: { math: { level: "good" } } },
+      },
     });
     expect(clean.assessments).toHaveLength(1);
     expect(clean.assessments[0]).toMatchObject({ id: "a1", title: "میان‌ترم" });
     expect(clean.evaluations).toEqual({
       s1: { a1: expect.objectContaining({ level: "good", note: "خوب" }) },
+    });
+    expect(clean.reportCards).toEqual({
+      "1405-09": {
+        s1: {
+          math: expect.objectContaining({ level: "good", note: "عالی" }),
+        },
+      },
     });
   });
 

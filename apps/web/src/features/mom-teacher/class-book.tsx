@@ -18,6 +18,7 @@ import {
 import { Input } from "@tarhino/ui/primitives/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@tarhino/ui/primitives/popover";
 import { toast } from "@tarhino/ui/primitives/sonner";
+import { Textarea } from "@tarhino/ui/primitives/textarea";
 import {
   CalendarDays,
   Check,
@@ -31,7 +32,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { type FormEvent, Fragment, useState } from "react";
+import { type FormEvent, Fragment, useEffect, useState } from "react";
 
 import {
   addAssessment,
@@ -40,11 +41,14 @@ import {
   getAttendanceSummary,
   getEvaluation,
   getEvaluationProgress,
+  getReportCardEntry,
+  getSchoolMonths,
   getStudentAttendanceTotals,
   getStudentFullName,
+  getStudentMonthAttendance,
   getSubjectAssessments,
-  getSubjectOverallLevel,
   markAllPresent,
+  monthKey,
   parseDayKey,
   removeAssessment,
   removeStudent,
@@ -52,16 +56,16 @@ import {
   setAttendance,
   setEvaluationLevel,
   setEvaluationNote,
+  setReportCardLevel,
+  setReportCardNote,
   sortStudents,
   todayJalaliDay,
   updateAssessment,
 } from "./data";
 import {
-  addDays,
   formatJalaliLong,
   getHolidayInfo,
   getWeekdayName,
-  isWeekendDay,
   nearestSchoolDay,
   stepSchoolDay,
 } from "./holidays";
@@ -112,7 +116,7 @@ export function ClassPanel({ view, data, update }: ClassBookProps & { view: Clas
       {view === "students" ? <StudentsPanel data={data} update={update} /> : null}
       {view === "attendance" ? <AttendancePanel data={data} update={update} /> : null}
       {view === "evaluation" ? <EvaluationPanel data={data} update={update} /> : null}
-      {view === "report" ? <ReportPanel data={data} /> : null}
+      {view === "report" ? <ReportPanel data={data} update={update} /> : null}
     </div>
   );
 }
@@ -444,6 +448,28 @@ function StudentDrawerBody({
 function AttendancePanel({ data, update }: ClassBookProps) {
   const [todayKey] = useState(() => dayKey(nearestSchoolDay(todayJalaliDay())));
   const [selectedKey, setSelectedKey] = useState(todayKey);
+  const months = getSchoolMonths();
+  const [selectedMonth, setSelectedMonth] = useState(() => {
+    const current = monthKey(todayJalaliDay());
+    return months.find((item) => item.key === current)?.key ?? months[0]?.key ?? current;
+  });
+  const activeMonth = months.find((item) => item.key === selectedMonth) ?? months[0];
+  const [printOpen, setPrintOpen] = useState(false);
+  const [pendingMonth, setPendingMonth] = useState(selectedMonth);
+  const [printRequest, setPrintRequest] = useState(0);
+
+  useEffect(() => {
+    if (printRequest === 0) return;
+    window.print();
+  }, [printRequest]);
+
+  const pendingMonthInfo = months.find((item) => item.key === pendingMonth) ?? months[0];
+
+  function confirmPrint() {
+    setSelectedMonth(pendingMonth);
+    setPrintOpen(false);
+    setPrintRequest((value) => value + 1);
+  }
 
   const day = parseDayKey(selectedKey) ?? todayJalaliDay();
 
@@ -599,30 +625,117 @@ function AttendancePanel({ data, update }: ClassBookProps) {
       </div>
 
       {data.students.length > 0 ? (
-        <Button
-          type="button"
-          size="icon"
-          aria-label="چاپ لیست حضور و غیاب هفته‌ی اخیر"
-          onClick={() => window.print()}
-          className="fixed inset-e-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 size-14 rounded-full shadow-lg md:inset-e-6 md:bottom-6 print:hidden"
-        >
-          <Printer className="size-6" aria-hidden="true" />
-        </Button>
+        <>
+          <Button
+            type="button"
+            size="icon"
+            aria-label="چاپ لیست حضور و غیاب ماهانه"
+            onClick={() => {
+              setPendingMonth(selectedMonth);
+              setPrintOpen(true);
+            }}
+            className="fixed inset-e-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 size-14 rounded-full shadow-lg md:inset-e-6 md:bottom-6 print:hidden"
+          >
+            <Printer className="size-6" aria-hidden="true" />
+          </Button>
+          <Drawer open={printOpen} onOpenChange={setPrintOpen} showSwipeHandle>
+            <DrawerContent>
+              <DrawerHeader>
+                <DrawerTitle>چاپ لیست حضور و غیاب ماهانه</DrawerTitle>
+                <DrawerDescription>
+                  ماه مورد نظر را انتخاب کن تا خروجی چاپی همان ماه آماده شود.
+                </DrawerDescription>
+              </DrawerHeader>
+              <div
+                className="flex flex-col gap-1.5"
+                role="group"
+                aria-label="انتخاب ماه برای خروجی حضور و غیاب"
+              >
+                {months.map((month) => {
+                  const active = month.key === pendingMonth;
+                  return (
+                    <button
+                      key={month.key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setPendingMonth(month.key)}
+                      className={cn(
+                        "focus-visible:ring-ring/50 flex h-11 items-center justify-between rounded-xl border px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-3",
+                        active
+                          ? "bg-primary text-primary-foreground border-transparent"
+                          : "border-border bg-background text-foreground hover:bg-muted",
+                      )}
+                    >
+                      <span>{month.label}</span>
+                      {active ? <Check className="size-4" aria-hidden="true" /> : null}
+                    </button>
+                  );
+                })}
+              </div>
+              <DrawerFooter>
+                <Button type="button" className="w-full" onClick={confirmPrint}>
+                  <Printer className="size-4" aria-hidden="true" />
+                  چاپ خروجی {pendingMonthInfo?.label ?? ""}
+                </Button>
+              </DrawerFooter>
+            </DrawerContent>
+          </Drawer>
+          {activeMonth ? <MonthlyAttendanceSheet data={data} month={activeMonth} /> : null}
+        </>
       ) : null}
-
-      <WeeklyAttendanceSheet data={data} />
     </div>
   );
 }
 
-function WeeklyAttendanceSheet({ data }: { data: AppData }) {
-  const today = todayJalaliDay();
-  const days = Array.from({ length: 7 }, (_, index) => addDays(today, index - 6)).filter(
-    (day) => !isWeekendDay(day),
+function MonthChips({
+  months,
+  selectedKey,
+  onSelect,
+  label,
+}: {
+  months: { key: string; label: string }[];
+  selectedKey: string;
+  onSelect: (key: string) => void;
+  label: string;
+}) {
+  return (
+    <div
+      className="no-scrollbar -mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 print:hidden"
+      role="group"
+      aria-label={label}
+    >
+      {months.map((month) => {
+        const active = month.key === selectedKey;
+        return (
+          <button
+            key={month.key}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onSelect(month.key)}
+            className={cn(
+              "focus-visible:ring-ring/50 flex h-11 shrink-0 snap-start items-center rounded-xl border px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-3 sm:text-sm",
+              active
+                ? "bg-primary text-primary-foreground border-transparent"
+                : "border-border bg-background text-foreground hover:bg-muted",
+            )}
+          >
+            {month.label}
+          </button>
+        );
+      })}
+    </div>
   );
+}
+
+function MonthlyAttendanceSheet({
+  data,
+  month,
+}: {
+  data: AppData;
+  month: { key: string; label: string };
+}) {
+  const today = todayJalaliDay();
   const students = sortStudents(data.students);
-  const firstDay = days[0];
-  const lastDay = days[days.length - 1];
 
   return (
     <article className="bg-card text-card-foreground mx-auto hidden w-full max-w-2xl flex-col gap-4 rounded-2xl border p-5 sm:p-6 print:flex print:max-w-none print:rounded-none print:border-0 print:p-0">
@@ -630,16 +743,11 @@ function WeeklyAttendanceSheet({ data }: { data: AppData }) {
         {data.profile.schoolName ? (
           <p className="text-muted-foreground text-xs">{data.profile.schoolName}</p>
         ) : null}
-        <h2 className="text-xl font-bold tracking-tight">لیست حضور و غیاب هفتگی</h2>
+        <h2 className="text-xl font-bold tracking-tight">لیست حضور و غیاب ماهانه</h2>
         <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs">
           <span>کلاس: {data.profile.className || "کلاس سوم"}</span>
           {data.profile.teacherName ? <span>معلم: {data.profile.teacherName}</span> : null}
-          <span>
-            بازه‌ی زمانی:{" "}
-            {firstDay && lastDay
-              ? `${formatJalaliLong(firstDay)} تا ${formatJalaliLong(lastDay)}`
-              : ""}
-          </span>
+          <span>ماه: {month.label}</span>
         </div>
       </header>
 
@@ -648,56 +756,21 @@ function WeeklyAttendanceSheet({ data }: { data: AppData }) {
           <thead>
             <tr className="border-b">
               <th className="px-2 py-2 text-start font-medium">نام دانش‌آموز</th>
-              {days.map((day) => {
-                const holiday = getHolidayInfo(day, data.customHolidays);
-                return (
-                  <th key={dayKey(day)} className="px-1.5 py-2 text-center font-medium">
-                    <span className="block">{getWeekdayName(day)}</span>
-                    <span className="text-muted-foreground block text-[10px] font-normal">
-                      {formatJalaliLong(day)}
-                    </span>
-                    {holiday ? (
-                      <span className="text-muted-foreground block text-[10px] font-normal">
-                        {holiday.kind === "official"
-                          ? `تعطیل رسمی: ${holiday.label}`
-                          : `تعطیل: ${holiday.label}`}
-                      </span>
-                    ) : null}
-                  </th>
-                );
-              })}
-              <th className="px-1.5 py-2 text-center font-medium">غیبت</th>
+              <th className="px-2 py-2 text-center font-medium">روزهای حاضر</th>
+              <th className="px-2 py-2 text-center font-medium">روزهای غایب</th>
             </tr>
           </thead>
           <tbody>
             {students.map((student) => {
-              const fullName = getStudentFullName(student);
-              const absents = days.filter(
-                (day) => data.attendance[dayKey(day)]?.[student.id] === "absent",
-              ).length;
+              const totals = getStudentMonthAttendance(data, student.id, month.key);
               return (
                 <tr key={student.id} className="border-b last:border-b-0">
-                  <td className="px-2 py-2 font-medium whitespace-nowrap">{fullName}</td>
-                  {days.map((day) => {
-                    const key = dayKey(day);
-                    const holiday = getHolidayInfo(day, data.customHolidays);
-                    const status = data.attendance[key]?.[student.id] ?? null;
-                    return (
-                      <td key={key} className="px-1.5 py-2 text-center">
-                        {holiday ? (
-                          <span className="text-muted-foreground">تعطیل</span>
-                        ) : status === "present" ? (
-                          "حاضر"
-                        ) : status === "absent" ? (
-                          <span className="font-semibold">غایب</span>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </td>
-                    );
-                  })}
-                  <td className="px-1.5 py-2 text-center font-semibold">
-                    {toPersianDigits(absents)}
+                  <td className="px-2 py-2 font-medium whitespace-nowrap">
+                    {getStudentFullName(student)}
+                  </td>
+                  <td className="px-2 py-2 text-center">{toPersianDigits(totals.present)}</td>
+                  <td className="px-2 py-2 text-center font-semibold">
+                    {toPersianDigits(totals.absent)}
                   </td>
                 </tr>
               );
@@ -940,8 +1013,6 @@ function EvaluationPanel({ data, update }: ClassBookProps) {
   for (const subject of SUBJECTS) {
     counts[subject.id] = getSubjectAssessments(data, subject.id).length;
   }
-  const progress = getEvaluationProgress(data, activeStudent.id);
-  const percent = progress.total > 0 ? Math.round((progress.rated / progress.total) * 100) : 0;
 
   function selectStudent(id: string) {
     setSelectedId(id);
@@ -958,24 +1029,6 @@ function EvaluationPanel({ data, update }: ClassBookProps) {
   return (
     <div className="flex flex-col gap-4">
       <StudentChips data={data} selectedId={activeStudent.id} onSelect={selectStudent} />
-
-      <Card size="sm" className="gap-0 p-0">
-        <CardContent className="flex flex-col gap-2 p-4">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="font-medium">{getStudentFullName(activeStudent)}</span>
-            <span className="text-muted-foreground">
-              {toPersianDigits(progress.rated)} از {toPersianDigits(progress.total)} درس ارزشیابی
-              شده
-            </span>
-          </div>
-          <div className="bg-muted h-2 w-full overflow-hidden rounded-full" aria-hidden="true">
-            <div
-              className="bg-primary h-full rounded-full transition-[width]"
-              style={{ width: `${percent}%` }}
-            />
-          </div>
-        </CardContent>
-      </Card>
 
       <SubjectChips counts={counts} selectedId={activeSubject.id} onSelect={selectSubject} />
 
@@ -1089,20 +1142,22 @@ function EvaluationPanel({ data, update }: ClassBookProps) {
                       })}
                     </div>
 
-                    <Input
-                      key={`${activeStudent.id}-${assessment.id}`}
-                      defaultValue={score?.note ?? ""}
-                      onBlur={(event) => {
-                        const value = event.target.value;
-                        const current =
-                          getEvaluation(data, activeStudent.id, assessment.id)?.note ?? "";
-                        if (value.trim() === current.trim()) return;
-                        update((draft) =>
-                          setEvaluationNote(draft, activeStudent.id, assessment.id, value),
-                        );
-                      }}
-                      placeholder="توضیح کوتاه برای کارنامه (اختیاری)"
-                      aria-label={`توضیح معلم برای ${assessment.title}`}
+                    <Textarea
+                      value={score?.note ?? ""}
+                      onChange={(event) =>
+                        update((current) =>
+                          setEvaluationNote(
+                            current,
+                            activeStudent.id,
+                            assessment.id,
+                            event.target.value,
+                          ),
+                        )
+                      }
+                      placeholder="توضیح اختیاری برای این ارزشیابی…"
+                      aria-label={`توضیح ${assessment.title} برای ${getStudentFullName(activeStudent)}`}
+                      rows={2}
+                      className="min-h-16 text-xs"
                     />
 
                     {pendingDelete ? (
@@ -1192,8 +1247,14 @@ function EvaluationPanel({ data, update }: ClassBookProps) {
 
 // ── REPORT CARD ──────────────────────────────────────────────────────────
 
-function ReportPanel({ data }: { data: AppData }) {
+function ReportPanel({ data, update }: ClassBookProps) {
   const [selectedId, setSelectedId] = useState("");
+  const months = getSchoolMonths();
+  const [selectedMonth, setSelectedMonth] = useState(() => {
+    const current = monthKey(todayJalaliDay());
+    return months.find((item) => item.key === current)?.key ?? months[0]?.key ?? current;
+  });
+  const activeMonth = months.find((item) => item.key === selectedMonth) ?? months[0];
   const sortedStudents = sortStudents(data.students);
   const activeStudent =
     sortedStudents.find((student) => student.id === selectedId) ?? sortedStudents[0] ?? null;
@@ -1203,15 +1264,23 @@ function ReportPanel({ data }: { data: AppData }) {
       <EmptyState
         icon={<Users className="size-7" aria-hidden="true" />}
         title="کارنامه‌ای برای نمایش نیست"
-        hint="ابتدا دانش‌آموزان کلاس را اضافه و ارزشیابی توصیفی آن‌ها را ثبت کن."
+        hint="ابتدا دانش‌آموزان کلاس را در بخش «دانش‌آموزان» اضافه کن."
       />
     );
   }
+
+  const fullName = getStudentFullName(activeStudent);
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 print:hidden">
         <StudentChips data={data} selectedId={activeStudent.id} onSelect={setSelectedId} />
+        <MonthChips
+          months={months}
+          selectedKey={selectedMonth}
+          onSelect={setSelectedMonth}
+          label="انتخاب ماه کارنامه"
+        />
       </div>
       <Button
         type="button"
@@ -1222,25 +1291,115 @@ function ReportPanel({ data }: { data: AppData }) {
       >
         <Printer className="size-6" aria-hidden="true" />
       </Button>
-      <ReportCardSheet data={data} student={activeStudent} />
+
+      {activeMonth ? (
+        <>
+          <Card size="sm" className="gap-0 p-0 print:hidden">
+            <CardContent className="flex flex-col gap-3 p-4">
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold">
+                  کارنامه‌ی {activeMonth.label} — {fullName}
+                </h3>
+                <p className="text-muted-foreground text-xs">
+                  نمره‌ی توصیفی و توضیح هر درس را برای این ماه ثبت کن.
+                </p>
+              </div>
+              <div className="flex flex-col gap-2">
+                {SUBJECTS.map((subject) => {
+                  const entry = getReportCardEntry(
+                    data,
+                    activeMonth.key,
+                    activeStudent.id,
+                    subject.id,
+                  );
+                  return (
+                    <div
+                      key={subject.id}
+                      className="border-border flex flex-col gap-2 rounded-xl border p-3"
+                    >
+                      <p className="text-sm font-semibold">{subject.name}</p>
+                      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                        {EVALUATION_LEVELS.map((level) => {
+                          const active = entry?.level === level.id;
+                          return (
+                            <button
+                              key={level.id}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() =>
+                                update((current) =>
+                                  setReportCardLevel(
+                                    current,
+                                    activeMonth.key,
+                                    activeStudent.id,
+                                    subject.id,
+                                    active ? null : level.id,
+                                  ),
+                                )
+                              }
+                              className={cn(
+                                "focus-visible:ring-ring/50 h-10 rounded-xl border px-2 text-[11px] font-medium transition-colors outline-none focus-visible:ring-3",
+                                active
+                                  ? LEVEL_ACTIVE[level.id]
+                                  : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
+                              )}
+                            >
+                              {level.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <Textarea
+                        value={entry?.note ?? ""}
+                        onChange={(event) =>
+                          update((current) =>
+                            setReportCardNote(
+                              current,
+                              activeMonth.key,
+                              activeStudent.id,
+                              subject.id,
+                              event.target.value,
+                            ),
+                          )
+                        }
+                        placeholder="توضیح اختیاری این درس در کارنامه…"
+                        aria-label={`توضیح کارنامه‌ی ${subject.name} برای ${fullName}`}
+                        rows={2}
+                        className="min-h-16 text-xs"
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+          <ReportCardSheet data={data} student={activeStudent} month={activeMonth} />
+        </>
+      ) : null}
     </div>
   );
 }
 
-function ReportCardSheet({ data, student }: { data: AppData; student: Student }) {
-  const today = todayJalaliDay();
-
+function ReportCardSheet({
+  data,
+  student,
+  month,
+}: {
+  data: AppData;
+  student: Student;
+  month: { key: string; label: string };
+}) {
   return (
-    <article className="bg-card text-card-foreground mx-auto flex w-full max-w-2xl flex-col gap-5 rounded-2xl border p-5 sm:p-6 print:max-w-none print:rounded-none print:border-0 print:p-0">
+    <article className="bg-card text-card-foreground mx-auto hidden w-full max-w-2xl flex-col gap-5 rounded-2xl border p-5 sm:p-6 print:flex print:max-w-none print:rounded-none print:border-0 print:p-0">
       <header className="flex flex-col gap-1 border-b pb-4">
         {data.profile.schoolName ? (
           <p className="text-muted-foreground text-xs">{data.profile.schoolName}</p>
         ) : null}
-        <h2 className="text-xl font-bold tracking-tight">کارنامه‌ی توصیفی پایه‌ی سوم</h2>
+        <h2 className="text-xl font-bold tracking-tight">کارنامه‌ی توصیفی ماهانه</h2>
         <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs">
           <span>کلاس: {data.profile.className || "کلاس سوم"}</span>
           {data.profile.teacherName ? <span>معلم: {data.profile.teacherName}</span> : null}
-          <span>تاریخ: {formatJalaliLong(today)}</span>
+          <span>ماه: {month.label}</span>
         </div>
       </header>
 
@@ -1254,74 +1413,35 @@ function ReportCardSheet({ data, student }: { data: AppData; student: Student })
           <thead>
             <tr className="border-b">
               <th className="text-muted-foreground px-2 py-2 text-start font-medium">درس</th>
-              <th className="text-muted-foreground px-2 py-2 text-start font-medium">سطح عملکرد</th>
-              <th className="text-muted-foreground px-2 py-2 text-start font-medium">توضیح معلم</th>
+              <th className="px-2 py-2 text-center font-medium">نمره</th>
+              <th className="px-2 py-2 text-start font-medium">توضیحات</th>
             </tr>
           </thead>
           <tbody>
             {SUBJECTS.map((subject) => {
-              const assessments = getSubjectAssessments(data, subject.id);
-              const overall = getSubjectOverallLevel(data, student.id, subject.id);
+              const entry = getReportCardEntry(data, month.key, student.id, subject.id);
               return (
-                <Fragment key={subject.id}>
-                  <tr className="border-b">
-                    <td className="px-2 py-2.5 align-top font-medium whitespace-nowrap">
-                      {subject.name}
-                    </td>
-                    <td className="px-2 py-2.5 align-top">
-                      {overall ? (
-                        <Badge
-                          variant="outline"
-                          className={cn(
-                            LEVEL_BADGE[overall],
-                            "print:text-foreground print:border-current print:bg-transparent",
-                          )}
-                        >
-                          {levelLabel(overall)}
-                        </Badge>
-                      ) : (
-                        <span className="text-muted-foreground text-xs">ثبت نشده</span>
-                      )}
-                    </td>
-                    <td className="text-muted-foreground px-2 py-2.5 align-top text-xs leading-6">
-                      {assessments.length > 0
-                        ? `جمع‌بندی ${toPersianDigits(assessments.length)} ارزشیابی`
-                        : "—"}
-                    </td>
-                  </tr>
-                  {assessments.map((assessment) => {
-                    const assessmentDay = parseDayKey(assessment.day) ?? todayJalaliDay();
-                    const score = getEvaluation(data, student.id, assessment.id);
-                    return (
-                      <tr key={assessment.id} className="border-b last:border-b-0">
-                        <td className="text-muted-foreground px-2 py-2 ps-6 text-xs leading-6">
-                          <span className="block font-medium">{assessment.title}</span>
-                          <span className="block text-[11px]">
-                            {formatJalaliLong(assessmentDay)}
-                          </span>
-                        </td>
-                        <td className="px-2 py-2 align-top">
-                          {score?.level ? (
-                            <Badge
-                              variant="outline"
-                              className={cn(
-                                LEVEL_BADGE[score.level],
-                                "print:text-foreground print:border-current print:bg-transparent",
-                              )}
-                            >
-                              {levelLabel(score.level)}
-                            </Badge>
-                          ) : (
-                            <span className="text-muted-foreground text-xs">ثبت نشده</span>
-                          )}
-                        </td>
-                        <td className="text-muted-foreground px-2 py-2 text-xs leading-6">
-                          {score?.note || "—"}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </Fragment>
+                <tr key={subject.id} className="border-b last:border-b-0">
+                  <td className="px-2 py-2.5 font-medium whitespace-nowrap">{subject.name}</td>
+                  <td className="px-2 py-2.5 text-center">
+                    {entry?.level ? (
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          LEVEL_BADGE[entry.level],
+                          "print:text-foreground print:border-current print:bg-transparent",
+                        )}
+                      >
+                        {levelLabel(entry.level)}
+                      </Badge>
+                    ) : (
+                      <span className="text-muted-foreground text-xs">ثبت نشده</span>
+                    )}
+                  </td>
+                  <td className="text-muted-foreground px-2 py-2.5 text-xs leading-6">
+                    {entry?.note ? entry.note : "—"}
+                  </td>
+                </tr>
               );
             })}
           </tbody>
@@ -1330,7 +1450,6 @@ function ReportCardSheet({ data, student }: { data: AppData; student: Student })
 
       <footer className="text-muted-foreground flex items-center justify-between border-t pt-4 text-xs">
         <span>امضای معلم</span>
-        <span>{formatJalaliLong(today)}</span>
       </footer>
     </article>
   );
