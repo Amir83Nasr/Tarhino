@@ -47,38 +47,39 @@ export function LoginForm({ next }: { next?: string }) {
   }
 
   return (
-    <main className="relative flex min-h-dvh items-center justify-center overflow-x-clip px-5 pt-[calc(2rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))] sm:px-6">
+    <main className="relative flex min-h-dvh items-center justify-center overflow-x-clip px-6 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
       <div aria-hidden="true" className="bg-grid-pattern pointer-events-none absolute inset-0" />
       <div className="relative w-full max-w-sm">
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-          <div className="flex flex-col gap-1.5 text-center">
-            <h1 className="text-xl font-bold tracking-tight">ورود به طرحینو</h1>
-            <p className="text-muted-foreground text-xs leading-6 text-balance">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+          <div className="flex flex-col items-center gap-1 text-center">
+            <h1 className="text-2xl font-bold">ورود به طرحینو</h1>
+            <p className="text-muted-foreground text-sm text-balance">
               برای ورود به هاب طرحینو و دسترسی به کلاس معلم، برنامه‌ریز و کتابخانه رمز عبور را وارد
               کن.
             </p>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="login-password" className="text-muted-foreground text-xs">
+          <div className="flex w-full flex-col gap-2">
+            <label htmlFor="login-password" className="text-sm font-medium">
               رمز عبور
             </label>
             <div className="relative">
               <Input
                 id="login-password"
                 type={visible ? "text" : "password"}
+                dir="ltr"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 autoComplete="current-password"
                 autoFocus
                 required
-                className="pe-11"
+                className="bg-background pr-11 text-left"
               />
               <button
                 type="button"
                 onClick={() => setVisible((current) => !current)}
                 aria-label={visible ? "پنهان کردن رمز" : "نمایش رمز"}
-                className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute end-1 top-1/2 flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-xl outline-none focus-visible:ring-2"
+                className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute top-1/2 right-1 flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-xl outline-none focus-visible:ring-2"
               >
                 {visible ? (
                   <EyeOff className="size-4" aria-hidden="true" />
@@ -90,22 +91,20 @@ export function LoginForm({ next }: { next?: string }) {
           </div>
 
           {error ? (
-            <p
-              role="alert"
-              className="border-destructive/40 bg-destructive/10 text-destructive rounded-xl border px-3 py-2 text-xs leading-6"
-            >
+            <p role="alert" className="text-destructive text-sm font-normal">
               {error}
             </p>
           ) : null}
 
-          <Button
-            type="submit"
-            size="lg"
-            className="w-full"
-            disabled={submitting || password.length === 0}
-          >
-            {submitting ? "در حال ورود…" : "ورود"}
-          </Button>
+          <div className="flex w-full flex-col gap-2">
+            <Button
+              type="submit"
+              className="h-11 w-full"
+              disabled={submitting || password.length === 0}
+            >
+              {submitting ? "در حال ورود…" : "ورود"}
+            </Button>
+          </div>
         </form>
       </div>
     </main>
