@@ -157,8 +157,10 @@ function TimeColumn({ label, options, value, onSelect }: TimeColumnProps) {
                 role="option"
                 aria-selected={selected}
                 onClick={() => handleClick(option)}
+                // `h-10` opts out of the mobile 44px touch-target rule so the row
+                // height stays equal to `ROW_HEIGHT` for the scroll math.
                 className={cn(
-                  "focus-visible:ring-ring/50 flex w-full shrink-0 snap-center items-center justify-center rounded-xl text-base tabular-nums transition-[color,transform] duration-150 outline-none focus-visible:ring-2",
+                  "focus-visible:ring-ring/50 flex h-10 w-full shrink-0 snap-center items-center justify-center rounded-xl text-base tabular-nums transition-[color,transform] duration-150 outline-none focus-visible:ring-2",
                   selected
                     ? "text-primary scale-110 font-bold"
                     : "text-muted-foreground hover:text-foreground",
