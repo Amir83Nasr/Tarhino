@@ -66,6 +66,7 @@ export function isEmptyAppData(data: AppData): boolean {
     data.weeklySchedule.length === 0 &&
     Object.keys(data.attendance).length === 0 &&
     Object.keys(data.evaluations).length === 0 &&
+    data.assessments.length === 0 &&
     Object.keys(data.customHolidays).length === 0 &&
     data.profile.teacherName.trim() === "" &&
     data.profile.schoolName.trim() === ""

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import {
+  addAssessment,
   addStudent,
   addTask,
   addWeeklyItem,
@@ -13,10 +14,13 @@ import {
   getEvaluationProgress,
   getStudentAttendanceTotals,
   getStudentFullName,
+  getSubjectAssessments,
+  getSubjectOverallLevel,
   markAllPresent,
   markCustomHoliday,
   moveTasksToDay,
   parseDayKey,
+  removeAssessment,
   removeLessonPlan,
   removeStudent,
   removeTask,
@@ -31,6 +35,7 @@ import {
   tasksForDay,
   toggleTask,
   unmarkCustomHoliday,
+  updateAssessment,
   weeklyItemsForDay,
 } from "./data";
 import type { LessonPlan } from "./types";
@@ -90,12 +95,12 @@ describe("students", () => {
     expect(addStudent(data, "سارا", "   ").students).toHaveLength(1);
     expect(renameStudent(data, id, "", "رضایی")).toBe(data);
 
-    const withRecords = setEvaluationLevel(
-      setAttendance(data, "1405-09-27", id, "present"),
-      id,
-      "math",
-      "good",
-    );
+    const assessed = addAssessment(setAttendance(data, "1405-09-27", id, "present"), {
+      subjectId: "math",
+      title: "آزمون",
+      day: "1405-09-27",
+    });
+    const withRecords = setEvaluationLevel(assessed, id, assessed.assessments[0]!.id, "good");
     const removed = removeStudent(withRecords, id);
     expect(removed.students).toHaveLength(0);
     expect(removed.attendance).toEqual({});
@@ -161,25 +166,71 @@ describe("attendance", () => {
 });
 
 describe("descriptive evaluation", () => {
-  it("stores levels and notes and clears empty records", () => {
-    const { data, id } = withStudent();
-    let next = setEvaluationLevel(data, id, "math", "very-good");
-    next = setEvaluationNote(next, id, "math", "  حل مسئله‌های خوب  ");
-    expect(getEvaluation(next, id, "math")).toMatchObject({
-      level: "very-good",
-      note: "حل مسئله‌های خوب",
-    });
-    expect(getEvaluationProgress(next, id)).toEqual({ rated: 1, total: 8 });
+  it("defines class-wide assessments and stores per-student scores", () => {
+    let data = addStudent(createEmptyData(), "سارا", "محمدی");
+    data = addStudent(data, "علی", "رضایی");
+    const [saraId, aliId] = data.students.map((student) => student.id);
+    if (!saraId || !aliId) throw new Error("students missing");
 
-    next = setEvaluationLevel(next, id, "math", null);
-    expect(getEvaluation(next, id, "math")?.level).toBeNull();
-    next = setEvaluationNote(next, id, "math", "");
-    expect(getEvaluation(next, id, "math")).toBeUndefined();
+    let next = addAssessment(data, { subjectId: "math", title: "  میان‌ترم  ", day: "1405-09-27" });
+    const assessmentId = next.assessments[0]?.id;
+    if (!assessmentId) throw new Error("assessment missing");
+    expect(next.assessments[0]).toMatchObject({
+      subjectId: "math",
+      title: "میان‌ترم",
+      day: "1405-09-27",
+    });
+    // ارزشیابی کلاسی برای همه‌ی دانش‌آموزان هست ولی تا ثبت نمره خالی است.
+    expect(getSubjectAssessments(next, "math")).toHaveLength(1);
+    expect(getEvaluation(next, saraId, assessmentId)).toBeUndefined();
+    expect(getEvaluation(next, aliId, assessmentId)).toBeUndefined();
+
+    next = setEvaluationLevel(next, saraId, assessmentId, "good");
+    next = setEvaluationNote(next, saraId, assessmentId, "  خوب  ");
+    expect(getEvaluation(next, saraId, assessmentId)).toMatchObject({
+      level: "good",
+      note: "خوب",
+    });
+    expect(getEvaluation(next, aliId, assessmentId)).toBeUndefined();
+    expect(getEvaluationProgress(next, saraId)).toEqual({ rated: 1, total: 8 });
+
+    next = addAssessment(next, { subjectId: "math", title: "پایان‌ترم", day: "1405-10-10" });
+    const secondId = next.assessments[1]?.id;
+    if (!secondId) throw new Error("second assessment missing");
+    next = setEvaluationLevel(next, saraId, secondId, "very-good");
+    expect(getSubjectOverallLevel(next, saraId, "math")).toBe("very-good");
+
+    next = updateAssessment(next, assessmentId, { title: "میان‌ترم ریاضی", day: "bad" });
+    expect(getSubjectAssessments(next, "math")[0]).toMatchObject({
+      title: "میان‌ترم ریاضی",
+      day: "1405-09-27",
+    });
+
+    next = removeAssessment(next, secondId);
+    expect(getSubjectAssessments(next, "math")).toHaveLength(1);
+    expect(next.evaluations[saraId]?.[secondId]).toBeUndefined();
+    expect(getSubjectOverallLevel(next, saraId, "math")).toBe("good");
+
+    next = setEvaluationLevel(next, saraId, assessmentId, null);
+    next = setEvaluationNote(next, saraId, assessmentId, "");
+    expect(getEvaluation(next, saraId, assessmentId)).toBeUndefined();
+    expect(getEvaluationProgress(next, saraId)).toEqual({ rated: 0, total: 8 });
   });
 
-  it("ignores evaluation updates for unknown students", () => {
-    const data = createEmptyData();
-    expect(setEvaluationLevel(data, "missing", "math", "good")).toBe(data);
+  it("rejects invalid assessment input and ignores unknown references", () => {
+    const { data, id } = withStudent();
+    expect(addAssessment(data, { subjectId: "math", title: "  ", day: "1405-09-27" })).toBe(data);
+    expect(addAssessment(data, { subjectId: "math", title: "x", day: "bad" })).toBe(data);
+    expect(
+      addAssessment(data, {
+        subjectId: "bogus" as never,
+        title: "x",
+        day: "1405-09-27",
+      }),
+    ).toBe(data);
+    expect(removeAssessment(data, "missing")).toBe(data);
+    expect(updateAssessment(data, "missing", { title: "x" })).toBe(data);
+    expect(setEvaluationLevel(data, id, "missing", "good")).toBe(data);
   });
 });
 
@@ -296,6 +347,18 @@ describe("sanitizeAppData", () => {
         s1: {
           math: { level: "good", note: "عالی", updatedAt: "2026-01-01T00:00:00.000Z" },
           art: { level: "bogus", note: "" },
+          science: [
+            {
+              id: "e1",
+              title: "آزمون اول",
+              day: "1405-09-27",
+              level: "very-good",
+              note: "خوب",
+              updatedAt: "2026-01-02T00:00:00.000Z",
+            },
+            { id: "e2", title: "", day: "1405-09-27", level: "good" },
+            { id: "e3", title: "بدون روز", day: "bad", level: "good" },
+          ],
         },
       },
       tasks: [
@@ -335,8 +398,24 @@ describe("sanitizeAppData", () => {
       ["s3", "بدون", ""],
     ]);
     expect(clean.attendance).toEqual({ "1405-09-27": { s1: "present" } });
-    expect(clean.evaluations.s1?.math?.level).toBe("good");
-    expect(clean.evaluations.s1?.art).toBeUndefined();
+    const mathAssessment = clean.assessments.find((item) => item.subjectId === "math");
+    expect(mathAssessment).toMatchObject({ title: "ارزشیابی" });
+    expect(mathAssessment?.day).toMatch(/^1404-/);
+    expect(clean.evaluations.s1?.[mathAssessment!.id]).toMatchObject({
+      level: "good",
+      note: "عالی",
+    });
+    const scienceAssessment = clean.assessments.find((item) => item.subjectId === "science");
+    expect(scienceAssessment).toMatchObject({
+      title: "آزمون اول",
+      day: "1405-09-27",
+    });
+    expect(clean.evaluations.s1?.[scienceAssessment!.id]).toMatchObject({
+      level: "very-good",
+      note: "خوب",
+    });
+    const artAssessment = clean.assessments.find((item) => item.subjectId === "art");
+    expect(clean.evaluations.s1?.[artAssessment!.id]).toBeUndefined();
     expect(clean.tasks).toHaveLength(1);
     expect(clean.tasks[0]).toMatchObject({ category: "school", time: "", done: true });
     expect(clean.customHolidays).toEqual({ "1405-09-27": { reason: "برف" } });
@@ -347,6 +426,29 @@ describe("sanitizeAppData", () => {
     expect(sanitizeAppData(null)).toEqual(createEmptyData());
     expect(sanitizeAppData("broken")).toEqual(createEmptyData());
     expect(sanitizeAppData([])).toEqual(createEmptyData());
+  });
+
+  it("keeps class-wide assessments and drops unknown or invalid scores", () => {
+    const clean = sanitizeAppData({
+      students: [{ id: "s1", firstName: "سارا", lastName: "محمدی" }],
+      assessments: [
+        { id: "a1", subjectId: "math", title: "میان‌ترم", day: "1405-09-27" },
+        { id: "a2", subjectId: "bogus", title: "بد", day: "1405-09-27" },
+        { id: "a1", subjectId: "math", title: "تکراری", day: "1405-09-27" },
+      ],
+      evaluations: {
+        s1: {
+          a1: { level: "good", note: "خوب" },
+          a2: { level: "good", note: "" },
+          missing: { level: "good", note: "" },
+        },
+      },
+    });
+    expect(clean.assessments).toHaveLength(1);
+    expect(clean.assessments[0]).toMatchObject({ id: "a1", title: "میان‌ترم" });
+    expect(clean.evaluations).toEqual({
+      s1: { a1: expect.objectContaining({ level: "good", note: "خوب" }) },
+    });
   });
 
   it("creates unique ids", () => {

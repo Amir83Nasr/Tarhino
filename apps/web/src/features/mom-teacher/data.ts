@@ -2,16 +2,18 @@ import { jalaliMonthLength, toJalaliParts } from "@tarhino/ui/lib/jalali";
 
 import {
   type AppData,
+  type Assessment,
   ATTENDANCE_STATUSES,
   type AttendanceStatus,
   EVALUATION_LEVELS,
   type EvaluationLevel,
-  type EvaluationRecord,
+  type EvaluationScore,
   type JalaliDay,
   type LessonPlan,
   type PlannerTask,
   type Profile,
   type Student,
+  type SubjectId,
   SUBJECTS,
   TASK_CATEGORIES,
   type TaskCategory,
@@ -59,6 +61,7 @@ export function createEmptyData(): AppData {
     students: [],
     attendance: {},
     evaluations: {},
+    assessments: [],
     tasks: [],
     customHolidays: {},
     weeklySchedule: [],
@@ -261,20 +264,107 @@ export function getStudentAttendanceTotals(data: AppData, studentId: string): At
 
 // ── DESCRIPTIVE EVALUATION ───────────────────────────────────────────────
 
+function sortAssessments(assessments: readonly Assessment[]): Assessment[] {
+  return assessments
+    .slice()
+    .sort(
+      (a, b) =>
+        a.day.localeCompare(b.day) ||
+        a.createdAt.localeCompare(b.createdAt) ||
+        a.id.localeCompare(b.id),
+    );
+}
+
+export interface AssessmentInput {
+  subjectId: SubjectId;
+  title: string;
+  day: string;
+}
+
+function isSubjectId(value: unknown): value is SubjectId {
+  return SUBJECTS.some((subject) => subject.id === value);
+}
+
+export function addAssessment(data: AppData, input: AssessmentInput): AppData {
+  const title = normalizeName(input.title).slice(0, 80);
+  if (!title || !isSubjectId(input.subjectId) || !parseDayKey(input.day)) return data;
+  const now = new Date().toISOString();
+  const assessment: Assessment = {
+    id: createId(),
+    subjectId: input.subjectId,
+    title,
+    day: input.day,
+    createdAt: now,
+    updatedAt: now,
+  };
+  return { ...data, assessments: [...data.assessments, assessment] };
+}
+
+export function updateAssessment(
+  data: AppData,
+  id: string,
+  patch: Partial<Pick<AssessmentInput, "title" | "day">>,
+): AppData {
+  const title = patch.title === undefined ? undefined : normalizeName(patch.title).slice(0, 80);
+  const day = patch.day !== undefined && parseDayKey(patch.day) ? patch.day : undefined;
+  if (!data.assessments.some((assessment) => assessment.id === id)) return data;
+  return {
+    ...data,
+    assessments: data.assessments.map((assessment) => {
+      if (assessment.id !== id) return assessment;
+      const nextTitle = title || assessment.title;
+      const nextDay = day ?? assessment.day;
+      if (nextTitle === assessment.title && nextDay === assessment.day) return assessment;
+      return { ...assessment, title: nextTitle, day: nextDay, updatedAt: new Date().toISOString() };
+    }),
+  };
+}
+
+/** حذف یک ارزشیابی کلاسی همراه با نمره‌های ثبت‌شده‌ی همه‌ی دانش‌آموزان. */
+export function removeAssessment(data: AppData, id: string): AppData {
+  if (!data.assessments.some((assessment) => assessment.id === id)) return data;
+  const evaluations: AppData["evaluations"] = {};
+  for (const [studentId, scores] of Object.entries(data.evaluations)) {
+    const clean = { ...scores };
+    delete clean[id];
+    if (Object.keys(clean).length > 0) evaluations[studentId] = clean;
+  }
+  return {
+    ...data,
+    assessments: data.assessments.filter((assessment) => assessment.id !== id),
+    evaluations,
+  };
+}
+
+export function getSubjectAssessments(data: AppData, subjectId: string): Assessment[] {
+  return sortAssessments(
+    data.assessments.filter((assessment) => assessment.subjectId === subjectId),
+  );
+}
+
+export function getEvaluation(
+  data: AppData,
+  studentId: string,
+  assessmentId: string,
+): EvaluationScore | undefined {
+  return data.evaluations[studentId]?.[assessmentId];
+}
+
 function writeEvaluation(
   data: AppData,
   studentId: string,
-  subjectId: string,
-  update: (current: EvaluationRecord) => EvaluationRecord,
+  assessmentId: string,
+  update: (current: EvaluationScore) => EvaluationScore,
 ): AppData {
   if (!data.students.some((student) => student.id === studentId)) return data;
+  if (!data.assessments.some((assessment) => assessment.id === assessmentId)) return data;
   const studentRecord = { ...(data.evaluations[studentId] ?? {}) };
-  const current = studentRecord[subjectId] ?? { level: null, note: "", updatedAt: "" };
+  const current = studentRecord[assessmentId] ?? { level: null, note: "", updatedAt: "" };
   const next = update(current);
   if (next.level === null && next.note.trim() === "") {
-    delete studentRecord[subjectId];
+    delete studentRecord[assessmentId];
   } else {
-    studentRecord[subjectId] = {
+    studentRecord[assessmentId] = {
       ...next,
       note: next.note.trim(),
       updatedAt: new Date().toISOString(),
@@ -292,38 +382,45 @@ function writeEvaluation(
 export function setEvaluationLevel(
   data: AppData,
   studentId: string,
-  subjectId: string,
+  assessmentId: string,
   level: EvaluationLevel | null,
 ): AppData {
-  return writeEvaluation(data, studentId, subjectId, (current) => ({ ...current, level }));
+  return writeEvaluation(data, studentId, assessmentId, (current) => ({ ...current, level }));
 }
 
 export function setEvaluationNote(
   data: AppData,
   studentId: string,
-  subjectId: string,
+  assessmentId: string,
   note: string,
 ): AppData {
-  return writeEvaluation(data, studentId, subjectId, (current) => ({
+  return writeEvaluation(data, studentId, assessmentId, (current) => ({
     ...current,
     note: note.slice(0, 400),
   }));
 }
 
-export function getEvaluation(
+/** سطح کلی یک درس: سطح آخرین ارزشیابیِ دارای نمره (به ترتیب تاریخ ارزشیابی). */
+export function getSubjectOverallLevel(
   data: AppData,
   studentId: string,
   subjectId: string,
-): EvaluationRecord | undefined {
-  return data.evaluations[studentId]?.[subjectId];
+): EvaluationLevel | null {
+  let level: EvaluationLevel | null = null;
+  for (const assessment of getSubjectAssessments(data, subjectId)) {
+    const score = getEvaluation(data, studentId, assessment.id);
+    if (score?.level) level = score.level;
+  }
+  return level;
 }
 
 export function getEvaluationProgress(
   data: AppData,
   studentId: string,
 ): { rated: number; total: number } {
-  const record = data.evaluations[studentId] ?? {};
-  const rated = SUBJECTS.filter((subject) => Boolean(record[subject.id]?.level)).length;
+  const rated = SUBJECTS.filter(
+    (subject) => getSubjectOverallLevel(data, studentId, subject.id) !== null,
+  ).length;
   return { rated, total: SUBJECTS.length };
 }
 
@@ -490,8 +587,9 @@ function asId(value: unknown): string {
   return typeof value === "string" && value.trim() ? value.trim() : createId();
 }
 
-function isSubjectId(value: unknown): value is LessonPlan["subjectId"] {
-  return SUBJECTS.some((subject) => subject.id === value);
+function dayKeyFromTimestamp(value: string): string {
+  const date = new Date(value);
+  return dayKey(toJalaliParts(Number.isNaN(date.getTime()) ? new Date() : date));
 }
 
 /** داده‌های ذخیره‌شده یا فایل پشتیبان را به شکل معتبر و امن برمی‌گرداند. */
@@ -544,25 +642,98 @@ export function sanitizeAppData(value: unknown): AppData {
     }
   }
 
+  const assessments: Assessment[] = [];
+  const assessmentsById = new Map<string, Assessment>();
   const evaluations: AppData["evaluations"] = {};
-  if (isRecord(value.evaluations)) {
+
+  function writeScore(studentId: string, assessmentId: string, record: unknown) {
+    if (!isRecord(record)) return;
+    const level = EVALUATION_LEVELS.some((item) => item.id === record.level)
+      ? (record.level as EvaluationLevel)
+      : null;
+    const note = asString(record.note);
+    if (level === null && note.trim() === "") return;
+    const scores = { ...(evaluations[studentId] ?? {}) };
+    scores[assessmentId] = {
+      level,
+      note,
+      updatedAt: asString(record.updatedAt, new Date().toISOString()),
+    };
+    evaluations[studentId] = scores;
+  }
+
+  if (Array.isArray(value.assessments)) {
+    for (const entry of value.assessments) {
+      if (!isRecord(entry) || !isSubjectId(entry.subjectId)) continue;
+      const title = normalizeName(asString(entry.title)).slice(0, 80);
+      const day = asString(entry.day);
+      if (!title || !parseDayKey(day)) continue;
+      const id = asId(entry.id);
+      if (assessmentsById.has(id)) continue;
+      const assessment: Assessment = {
+        id,
+        subjectId: entry.subjectId,
+        title,
+        day,
+        createdAt: asString(entry.createdAt, new Date().toISOString()),
+        updatedAt: asString(entry.updatedAt, new Date().toISOString()),
+      };
+      assessments.push(assessment);
+      assessmentsById.set(id, assessment);
+    }
+    if (isRecord(value.evaluations)) {
+      for (const [studentId, scores] of Object.entries(value.evaluations)) {
+        if (!isRecord(scores)) continue;
+        for (const [assessmentId, record] of Object.entries(scores)) {
+          if (!assessmentsById.has(assessmentId)) continue;
+          writeScore(studentId, assessmentId, record);
+        }
+      }
+    }
+  } else if (isRecord(value.evaluations)) {
+    // نسخه‌های قبلی نمره را داخل هر دانش‌آموز نگه می‌داشتند؛ آن‌ها را به ارزشیابی‌های کلاسی تبدیل می‌کنیم.
+    const legacyIds = new Map<string, string>();
+    const ensureAssessment = (subjectId: SubjectId, title: string, day: string): string => {
+      const key = `${subjectId}|${title}|${day}`;
+      const existing = legacyIds.get(key);
+      if (existing) return existing;
+      const now = new Date().toISOString();
+      const assessment: Assessment = {
+        id: createId(),
+        subjectId,
+        title,
+        day,
+        createdAt: now,
+        updatedAt: now,
+      };
+      assessments.push(assessment);
+      assessmentsById.set(assessment.id, assessment);
+      legacyIds.set(key, assessment.id);
+      return assessment.id;
+    };
+
     for (const [studentId, subjects] of Object.entries(value.evaluations)) {
       if (!isRecord(subjects)) continue;
-      const clean: Record<string, EvaluationRecord> = {};
-      for (const [subjectId, record] of Object.entries(subjects)) {
-        if (!isRecord(record)) continue;
-        const level = EVALUATION_LEVELS.some((item) => item.id === record.level)
-          ? (record.level as EvaluationLevel)
-          : null;
-        const note = asString(record.note);
-        if (level === null && note.trim() === "") continue;
-        clean[subjectId] = {
-          level,
-          note,
-          updatedAt: asString(record.updatedAt, new Date().toISOString()),
-        };
+      for (const [subjectId, stored] of Object.entries(subjects)) {
+        if (!isSubjectId(subjectId)) continue;
+        const single = isRecord(stored);
+        const candidates: unknown[] = Array.isArray(stored) ? stored : single ? [stored] : [];
+        for (const record of candidates) {
+          if (!isRecord(record)) continue;
+          const title = normalizeName(asString(record.title)) || (single ? "ارزشیابی" : "");
+          if (!title) continue;
+          const storedDay = asString(record.day);
+          const updatedAt = asString(record.updatedAt);
+          const day = parseDayKey(storedDay)
+            ? storedDay
+            : single
+              ? dayKeyFromTimestamp(updatedAt)
+              : "";
+          if (!day) continue;
+          const assessmentId = ensureAssessment(subjectId, title.slice(0, 80), day);
+          writeScore(studentId, assessmentId, record);
+        }
       }
-      if (Object.keys(clean).length > 0) evaluations[studentId] = clean;
     }
   }
 
@@ -645,6 +816,7 @@ export function sanitizeAppData(value: unknown): AppData {
     students,
     attendance,
     evaluations,
+    assessments,
     tasks,
     customHolidays,
     weeklySchedule,

@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { ClassPanel } from "./class-book";
-import { addStudent, createEmptyData } from "./data";
+import { addAssessment, addStudent, createEmptyData, setEvaluationLevel } from "./data";
 
 describe("ClassPanel students view", () => {
   it("renders a floating add button, alphabetical order, and Persian row numbers", () => {
@@ -42,5 +42,33 @@ describe("ClassPanel attendance view", () => {
     expect(html).toContain('aria-label="چاپ لیست حضور و غیاب هفته‌ی اخیر"');
     expect(html).toContain("لیست حضور و غیاب هفتگی");
     expect(html).toContain("نام دانش‌آموز");
+  });
+});
+
+describe("ClassPanel evaluation and report views", () => {
+  it("renders subject selection and every evaluation in the report card", () => {
+    let data = addStudent(createEmptyData(), "سارا", "محمدی");
+    const studentId = data.students[0]!.id;
+    data = addAssessment(data, { subjectId: "farsi", title: "روخوانی", day: "1405-09-27" });
+    data = addAssessment(data, { subjectId: "farsi", title: "املا", day: "1405-10-03" });
+    const [reading, dictation] = data.assessments;
+    if (!reading || !dictation) throw new Error("assessments missing");
+    data = setEvaluationLevel(data, studentId, reading.id, "good");
+    data = setEvaluationLevel(data, studentId, dictation.id, "very-good");
+
+    const evaluationHtml = renderToStaticMarkup(
+      <ClassPanel view="evaluation" data={data} update={() => {}} />,
+    );
+    expect(evaluationHtml).toContain('aria-label="انتخاب درس"');
+    expect(evaluationHtml).toContain("افزودن ارزشیابی");
+    expect(evaluationHtml).toContain("روخوانی");
+
+    const reportHtml = renderToStaticMarkup(
+      <ClassPanel view="report" data={data} update={() => {}} />,
+    );
+    expect(reportHtml).toContain("روخوانی");
+    expect(reportHtml).toContain("املا");
+    expect(reportHtml).toContain("جمع‌بندی ۲ ارزشیابی");
+    expect(reportHtml).toContain("خیلی خوب");
   });
 });

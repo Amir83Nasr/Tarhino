@@ -86,7 +86,20 @@ export interface Student {
   createdAt: string;
 }
 
-export interface EvaluationRecord {
+/** تعریف یک ارزشیابی کلاسی (مثل «آزمون میان‌ترم») برای یک درس؛ برای همه‌ی دانش‌آموزان مشترک است. */
+export interface Assessment {
+  id: string;
+  subjectId: SubjectId;
+  /** عنوان ارزشیابی، مثل «آزمون اول» یا «پرسش کلاسی». */
+  title: string;
+  /** کلید روز جلالی برگزاری ارزشیابی. */
+  day: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** نمره و توضیح یک دانش‌آموز برای یک ارزشیابی مشخص. */
+export interface EvaluationScore {
   level: EvaluationLevel | null;
   note: string;
   updatedAt: string;
@@ -146,8 +159,10 @@ export interface AppData {
   students: Student[];
   /** کلید روز جلالی ← شناسه‌ی دانش‌آموز ← وضعیت حضور. */
   attendance: Record<string, Record<string, AttendanceStatus>>;
-  /** شناسه‌ی دانش‌آموز ← شناسه‌ی درس ← ارزشیابی توصیفی. */
-  evaluations: Record<string, Record<string, EvaluationRecord>>;
+  /** شناسه‌ی دانش‌آموز ← شناسه‌ی ارزشیابی ← نمره‌ی توصیفی. */
+  evaluations: Record<string, Record<string, EvaluationScore>>;
+  /** ارزشیابی‌های مشترک کلاس در همه‌ی دروس. */
+  assessments: Assessment[];
   tasks: PlannerTask[];
   /** کلید روز جلالی ← تعطیلی ناگهانی ثبت‌شده توسط معلم. */
   customHolidays: Record<string, CustomHoliday>;

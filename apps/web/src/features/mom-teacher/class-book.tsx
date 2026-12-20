@@ -3,6 +3,7 @@
 import { EmptyState } from "@tarhino/ui/feedback/state";
 import { toPersianDigits } from "@tarhino/ui/lib/number";
 import { cn } from "@tarhino/ui/lib/utils";
+import { JalaliRangeCalendar } from "@tarhino/ui/persian/persian-calendar";
 import { Badge } from "@tarhino/ui/primitives/badge";
 import { Button } from "@tarhino/ui/primitives/button";
 import { Card, CardContent } from "@tarhino/ui/primitives/card";
@@ -15,8 +16,10 @@ import {
   DrawerTitle,
 } from "@tarhino/ui/primitives/drawer";
 import { Input } from "@tarhino/ui/primitives/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@tarhino/ui/primitives/popover";
 import { toast } from "@tarhino/ui/primitives/sonner";
 import {
+  CalendarDays,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -28,9 +31,10 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, Fragment, useState } from "react";
 
 import {
+  addAssessment,
   addStudent,
   dayKey,
   getAttendanceSummary,
@@ -38,8 +42,11 @@ import {
   getEvaluationProgress,
   getStudentAttendanceTotals,
   getStudentFullName,
+  getSubjectAssessments,
+  getSubjectOverallLevel,
   markAllPresent,
   parseDayKey,
+  removeAssessment,
   removeStudent,
   renameStudent,
   setAttendance,
@@ -47,6 +54,7 @@ import {
   setEvaluationNote,
   sortStudents,
   todayJalaliDay,
+  updateAssessment,
 } from "./data";
 import {
   addDays,
@@ -59,6 +67,7 @@ import {
 } from "./holidays";
 import {
   type AppData,
+  type Assessment,
   ATTENDANCE_STATUSES,
   type AttendanceStatus,
   EVALUATION_LEVELS,
@@ -251,7 +260,6 @@ function StudentsPanel({ data, update }: ClassBookProps) {
                 placeholder="نام"
                 aria-label="نام دانش‌آموز"
                 autoComplete="off"
-                autoFocus
               />
               <Input
                 value={lastName}
@@ -756,8 +764,161 @@ function StudentChips({
   );
 }
 
+function SubjectChips({
+  counts,
+  selectedId,
+  onSelect,
+}: {
+  counts: Record<string, number>;
+  selectedId: string;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <div
+      className="no-scrollbar -mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6"
+      role="group"
+      aria-label="انتخاب درس"
+    >
+      {SUBJECTS.map((subject) => {
+        const active = subject.id === selectedId;
+        const count = counts[subject.id] ?? 0;
+        return (
+          <button
+            key={subject.id}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onSelect(subject.id)}
+            className={cn(
+              "focus-visible:ring-ring/50 flex h-11 shrink-0 snap-start items-center gap-2 rounded-xl border px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-3 sm:text-sm",
+              active
+                ? "bg-primary text-primary-foreground border-transparent"
+                : "border-border bg-background text-foreground hover:bg-muted",
+            )}
+          >
+            <span>{subject.name}</span>
+            {count > 0 ? (
+              <span
+                className={cn(
+                  "flex size-5 shrink-0 items-center justify-center rounded-md text-[10px] font-bold tabular-nums",
+                  active
+                    ? "bg-primary-foreground/15 text-primary-foreground"
+                    : "bg-muted text-muted-foreground",
+                )}
+              >
+                {toPersianDigits(count)}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function JalaliDayPicker({
+  value,
+  onChange,
+  label,
+}: {
+  value: string;
+  onChange: (day: string) => void;
+  label: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const day = parseDayKey(value) ?? todayJalaliDay();
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        type="button"
+        aria-label={label}
+        className="border-input bg-background text-foreground focus-visible:border-ring focus-visible:ring-ring/50 data-[popup-open]:border-ring flex h-11 w-full items-center gap-2 rounded-2xl border px-3 text-base transition-colors outline-none focus-visible:ring-3 md:h-10 md:text-sm"
+      >
+        <CalendarDays className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
+        <span className="flex-1 text-start">{formatJalaliLong(day)}</span>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-72">
+        <JalaliRangeCalendar
+          from={day}
+          to={day}
+          onSelect={(parts) => {
+            onChange(dayKey(parts));
+            setOpen(false);
+          }}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function AssessmentEditor({
+  subjectName,
+  initial,
+  nextNumber,
+  onCancel,
+  onSave,
+}: {
+  subjectName: string;
+  initial: Assessment | null;
+  nextNumber: number;
+  onCancel: () => void;
+  onSave: (input: { title: string; day: string }) => void;
+}) {
+  const [title, setTitle] = useState(
+    () => initial?.title ?? `ارزشیابی ${toPersianDigits(nextNumber)}`,
+  );
+  const [day, setDay] = useState(() => initial?.day ?? dayKey(todayJalaliDay()));
+  const valid = title.trim().length > 0;
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!valid) return;
+        onSave({ title, day });
+      }}
+      className="flex flex-col gap-3"
+    >
+      <div className="flex flex-col gap-1.5">
+        <span className="text-xs font-medium">عنوان ارزشیابی</span>
+        <Input
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+          placeholder="مثلاً آزمون میان‌ترم"
+          aria-label={`عنوان ارزشیابی ${subjectName}`}
+          autoComplete="off"
+          autoFocus
+        />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <span className="text-xs font-medium">تاریخ ارزشیابی</span>
+        <JalaliDayPicker value={day} onChange={setDay} label={`تاریخ ارزشیابی ${subjectName}`} />
+      </div>
+
+      <p className="text-muted-foreground text-xs leading-6">
+        این ارزشیابی برای همه‌ی دانش‌آموزان کلاس نمایش داده می‌شود؛ نمره‌ی هر دانش‌آموز را جداگانه
+        ثبت می‌کنی.
+      </p>
+
+      <div className="flex items-center gap-2 pt-1">
+        <Button type="submit" className="flex-1" disabled={!valid}>
+          <Check className="size-4" aria-hidden="true" />
+          {initial ? "ذخیره‌ی تغییرات" : "ثبت ارزشیابی"}
+        </Button>
+        <Button type="button" variant="ghost" onClick={onCancel}>
+          انصراف
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 function EvaluationPanel({ data, update }: ClassBookProps) {
   const [selectedId, setSelectedId] = useState("");
+  const [selectedSubjectId, setSelectedSubjectId] = useState<string>(SUBJECTS[0]?.id ?? "farsi");
+  const [editor, setEditor] = useState<{ assessment: Assessment | null } | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+
   const sortedStudents = sortStudents(data.students);
   const activeStudent =
     sortedStudents.find((student) => student.id === selectedId) ?? sortedStudents[0];
@@ -772,12 +933,31 @@ function EvaluationPanel({ data, update }: ClassBookProps) {
     );
   }
 
+  const activeSubject =
+    SUBJECTS.find((subject) => subject.id === selectedSubjectId) ?? SUBJECTS[0]!;
+  const assessments = getSubjectAssessments(data, activeSubject.id);
+  const counts: Record<string, number> = {};
+  for (const subject of SUBJECTS) {
+    counts[subject.id] = getSubjectAssessments(data, subject.id).length;
+  }
   const progress = getEvaluationProgress(data, activeStudent.id);
   const percent = progress.total > 0 ? Math.round((progress.rated / progress.total) * 100) : 0;
 
+  function selectStudent(id: string) {
+    setSelectedId(id);
+    setEditor(null);
+    setPendingDeleteId(null);
+  }
+
+  function selectSubject(id: string) {
+    setSelectedSubjectId(id);
+    setEditor(null);
+    setPendingDeleteId(null);
+  }
+
   return (
     <div className="flex flex-col gap-4">
-      <StudentChips data={data} selectedId={activeStudent.id} onSelect={setSelectedId} />
+      <StudentChips data={data} selectedId={activeStudent.id} onSelect={selectStudent} />
 
       <Card size="sm" className="gap-0 p-0">
         <CardContent className="flex flex-col gap-2 p-4">
@@ -797,71 +977,215 @@ function EvaluationPanel({ data, update }: ClassBookProps) {
         </CardContent>
       </Card>
 
-      <div className="flex flex-col gap-3">
-        {SUBJECTS.map((subject) => {
-          const record = getEvaluation(data, activeStudent.id, subject.id);
-          return (
-            <Card key={subject.id} size="sm" className="gap-0 p-0">
-              <CardContent className="flex flex-col gap-3 p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold">{subject.name}</h3>
-                  {record?.level ? (
-                    <Badge variant="outline" className={LEVEL_BADGE[record.level]}>
-                      {levelLabel(record.level)}
-                    </Badge>
-                  ) : (
-                    <span className="text-muted-foreground text-xs">ثبت نشده</span>
-                  )}
-                </div>
-                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-                  {EVALUATION_LEVELS.map((level) => {
-                    const active = record?.level === level.id;
-                    return (
-                      <button
-                        key={level.id}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() =>
-                          update((current) =>
-                            setEvaluationLevel(
-                              current,
-                              activeStudent.id,
-                              subject.id,
-                              active ? null : level.id,
-                            ),
-                          )
-                        }
-                        className={cn(
-                          "focus-visible:ring-ring/50 h-11 rounded-xl border px-2 text-xs font-medium transition-colors outline-none focus-visible:ring-3",
-                          active
-                            ? LEVEL_ACTIVE[level.id]
-                            : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
+      <SubjectChips counts={counts} selectedId={activeSubject.id} onSelect={selectSubject} />
+
+      <Card size="sm" className="gap-0 p-0">
+        <CardContent className="flex flex-col gap-3 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold">{activeSubject.name}</h3>
+              <p className="text-muted-foreground text-xs">
+                {assessments.length > 0
+                  ? `${toPersianDigits(assessments.length)} ارزشیابی برای کلاس`
+                  : "هنوز ارزشیابی‌ای تعریف نشده"}
+              </p>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                setPendingDeleteId(null);
+                setEditor({ assessment: null });
+              }}
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              افزودن ارزشیابی
+            </Button>
+          </div>
+
+          {assessments.length === 0 ? (
+            <p className="text-muted-foreground border-border rounded-xl border border-dashed px-3 py-6 text-center text-xs leading-6">
+              برای این درس ارزشیابی‌ای تعریف نشده است. با دکمه‌ی «افزودن ارزشیابی» یک آزمون یا پرسش
+              کلاسی تعریف کن تا برای همه‌ی دانش‌آموزان ظاهر شود.
+            </p>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {assessments.map((assessment) => {
+                const assessmentDay = parseDayKey(assessment.day) ?? todayJalaliDay();
+                const score = getEvaluation(data, activeStudent.id, assessment.id);
+                const pendingDelete = pendingDeleteId === assessment.id;
+                return (
+                  <div
+                    key={assessment.id}
+                    className="border-border flex flex-col gap-3 rounded-xl border p-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold">{assessment.title}</p>
+                        <p className="text-muted-foreground mt-0.5 text-[11px]">
+                          {formatJalaliLong(assessmentDay)}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1">
+                        {score?.level ? (
+                          <Badge variant="outline" className={LEVEL_BADGE[score.level]}>
+                            {levelLabel(score.level)}
+                          </Badge>
+                        ) : (
+                          <span className="text-muted-foreground text-xs">نمره ثبت نشده</span>
                         )}
-                      >
-                        {level.label}
-                      </button>
-                    );
-                  })}
-                </div>
-                <Input
-                  key={`${activeStudent.id}-${subject.id}`}
-                  defaultValue={record?.note ?? ""}
-                  onBlur={(event) => {
-                    const value = event.target.value;
-                    const current = getEvaluation(data, activeStudent.id, subject.id)?.note ?? "";
-                    if (value.trim() === current.trim()) return;
-                    update((draft) =>
-                      setEvaluationNote(draft, activeStudent.id, subject.id, value),
-                    );
-                  }}
-                  placeholder="توضیح کوتاه برای کارنامه (اختیاری)"
-                  aria-label={`توضیح معلم برای ${subject.name}`}
-                />
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`ویرایش ${assessment.title}`}
+                          onClick={() => {
+                            setPendingDeleteId(null);
+                            setEditor({ assessment });
+                          }}
+                        >
+                          <Pencil className="size-4" aria-hidden="true" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`حذف ${assessment.title}`}
+                          onClick={() => setPendingDeleteId(assessment.id)}
+                        >
+                          <Trash2 className="size-4" aria-hidden="true" />
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                      {EVALUATION_LEVELS.map((level) => {
+                        const active = score?.level === level.id;
+                        return (
+                          <button
+                            key={level.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() =>
+                              update((current) =>
+                                setEvaluationLevel(
+                                  current,
+                                  activeStudent.id,
+                                  assessment.id,
+                                  active ? null : level.id,
+                                ),
+                              )
+                            }
+                            className={cn(
+                              "focus-visible:ring-ring/50 h-11 rounded-xl border px-2 text-xs font-medium transition-colors outline-none focus-visible:ring-3",
+                              active
+                                ? LEVEL_ACTIVE[level.id]
+                                : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
+                            )}
+                          >
+                            {level.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <Input
+                      key={`${activeStudent.id}-${assessment.id}`}
+                      defaultValue={score?.note ?? ""}
+                      onBlur={(event) => {
+                        const value = event.target.value;
+                        const current =
+                          getEvaluation(data, activeStudent.id, assessment.id)?.note ?? "";
+                        if (value.trim() === current.trim()) return;
+                        update((draft) =>
+                          setEvaluationNote(draft, activeStudent.id, assessment.id, value),
+                        );
+                      }}
+                      placeholder="توضیح کوتاه برای کارنامه (اختیاری)"
+                      aria-label={`توضیح معلم برای ${assessment.title}`}
+                    />
+
+                    {pendingDelete ? (
+                      <div className="border-destructive/40 bg-destructive/10 flex flex-col gap-2 rounded-xl border p-2.5 text-xs leading-6">
+                        <p>
+                          ارزشیابی «{assessment.title}» و نمره‌های همه‌ی دانش‌آموزان در آن حذف شود؟
+                        </p>
+                        <div className="flex gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => {
+                              update((current) => removeAssessment(current, assessment.id));
+                              setPendingDeleteId(null);
+                              toast.success("ارزشیابی حذف شد.");
+                            }}
+                          >
+                            حذف قطعی
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setPendingDeleteId(null)}
+                          >
+                            انصراف
+                          </Button>
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Drawer
+        open={editor !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditor(null);
+        }}
+        showSwipeHandle
+      >
+        <DrawerContent>
+          <DrawerHeader>
+            <DrawerTitle>
+              {editor?.assessment ? "ویرایش ارزشیابی" : "افزودن ارزشیابی"} — {activeSubject.name}
+            </DrawerTitle>
+            <DrawerDescription>
+              عنوان و تاریخ ارزشیابی کلاسی را مشخص کن؛ بعد نمره‌ی هر دانش‌آموز را جداگانه ثبت
+              می‌کنی.
+            </DrawerDescription>
+          </DrawerHeader>
+          {editor ? (
+            <AssessmentEditor
+              key={editor.assessment?.id ?? "new"}
+              subjectName={activeSubject.name}
+              initial={editor.assessment}
+              nextNumber={assessments.length + 1}
+              onCancel={() => setEditor(null)}
+              onSave={(input) => {
+                if (editor.assessment) {
+                  update((current) => updateAssessment(current, editor.assessment!.id, input));
+                  toast.success("ارزشیابی ویرایش شد.");
+                } else {
+                  update((current) =>
+                    addAssessment(current, {
+                      subjectId: activeSubject.id,
+                      title: input.title,
+                      day: input.day,
+                    }),
+                  );
+                  toast.success("ارزشیابی برای همه‌ی دانش‌آموزان اضافه شد.");
+                }
+                setEditor(null);
+              }}
+            />
+          ) : null}
+        </DrawerContent>
+      </Drawer>
     </div>
   );
 }
@@ -904,7 +1228,6 @@ function ReportPanel({ data }: { data: AppData }) {
 }
 
 function ReportCardSheet({ data, student }: { data: AppData; student: Student }) {
-  const totals = getStudentAttendanceTotals(data, student.id);
   const today = todayJalaliDay();
 
   return (
@@ -937,44 +1260,72 @@ function ReportCardSheet({ data, student }: { data: AppData; student: Student })
           </thead>
           <tbody>
             {SUBJECTS.map((subject) => {
-              const record = getEvaluation(data, student.id, subject.id);
+              const assessments = getSubjectAssessments(data, subject.id);
+              const overall = getSubjectOverallLevel(data, student.id, subject.id);
               return (
-                <tr key={subject.id} className="border-b last:border-b-0">
-                  <td className="px-2 py-2.5 font-medium whitespace-nowrap">{subject.name}</td>
-                  <td className="px-2 py-2.5">
-                    {record?.level ? (
-                      <Badge
-                        variant="outline"
-                        className={cn(
-                          LEVEL_BADGE[record.level],
-                          "print:text-foreground print:border-current print:bg-transparent",
-                        )}
-                      >
-                        {levelLabel(record.level)}
-                      </Badge>
-                    ) : (
-                      <span className="text-muted-foreground text-xs">ثبت نشده</span>
-                    )}
-                  </td>
-                  <td className="text-muted-foreground px-2 py-2.5 text-xs leading-6">
-                    {record?.note || "—"}
-                  </td>
-                </tr>
+                <Fragment key={subject.id}>
+                  <tr className="border-b">
+                    <td className="px-2 py-2.5 align-top font-medium whitespace-nowrap">
+                      {subject.name}
+                    </td>
+                    <td className="px-2 py-2.5 align-top">
+                      {overall ? (
+                        <Badge
+                          variant="outline"
+                          className={cn(
+                            LEVEL_BADGE[overall],
+                            "print:text-foreground print:border-current print:bg-transparent",
+                          )}
+                        >
+                          {levelLabel(overall)}
+                        </Badge>
+                      ) : (
+                        <span className="text-muted-foreground text-xs">ثبت نشده</span>
+                      )}
+                    </td>
+                    <td className="text-muted-foreground px-2 py-2.5 align-top text-xs leading-6">
+                      {assessments.length > 0
+                        ? `جمع‌بندی ${toPersianDigits(assessments.length)} ارزشیابی`
+                        : "—"}
+                    </td>
+                  </tr>
+                  {assessments.map((assessment) => {
+                    const assessmentDay = parseDayKey(assessment.day) ?? todayJalaliDay();
+                    const score = getEvaluation(data, student.id, assessment.id);
+                    return (
+                      <tr key={assessment.id} className="border-b last:border-b-0">
+                        <td className="text-muted-foreground px-2 py-2 ps-6 text-xs leading-6">
+                          <span className="block font-medium">{assessment.title}</span>
+                          <span className="block text-[11px]">
+                            {formatJalaliLong(assessmentDay)}
+                          </span>
+                        </td>
+                        <td className="px-2 py-2 align-top">
+                          {score?.level ? (
+                            <Badge
+                              variant="outline"
+                              className={cn(
+                                LEVEL_BADGE[score.level],
+                                "print:text-foreground print:border-current print:bg-transparent",
+                              )}
+                            >
+                              {levelLabel(score.level)}
+                            </Badge>
+                          ) : (
+                            <span className="text-muted-foreground text-xs">ثبت نشده</span>
+                          )}
+                        </td>
+                        <td className="text-muted-foreground px-2 py-2 text-xs leading-6">
+                          {score?.note || "—"}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </Fragment>
               );
             })}
           </tbody>
         </table>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2 text-center">
-        <div className="bg-muted/50 rounded-xl px-2 py-3 print:bg-transparent">
-          <p className="text-muted-foreground text-[11px]">روزهای حضور</p>
-          <p className="mt-0.5 text-base font-bold">{toPersianDigits(totals.present)}</p>
-        </div>
-        <div className="bg-muted/50 rounded-xl px-2 py-3 print:bg-transparent">
-          <p className="text-muted-foreground text-[11px]">روزهای غیبت</p>
-          <p className="mt-0.5 text-base font-bold">{toPersianDigits(totals.absent)}</p>
-        </div>
       </div>
 
       <footer className="text-muted-foreground flex items-center justify-between border-t pt-4 text-xs">
