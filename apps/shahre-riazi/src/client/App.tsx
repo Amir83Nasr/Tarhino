@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { CompanionModal } from "./components/CompanionModal";
 import { HubPage } from "./components/HubPage";
+import { StartOverlay } from "./components/StartOverlay";
 import { TopBar } from "./components/TopBar";
 import { WorldPage } from "./components/WorldPage";
 import { gameAudio } from "./game/audio";
@@ -67,6 +68,7 @@ function AppShell() {
         <WorldPage key={route.worldKey} worldKey={route.worldKey} />
       )}
       <CompanionModal open={pickerOpen} onClose={closePicker} />
+      <StartOverlay />
     </div>
   );
 }

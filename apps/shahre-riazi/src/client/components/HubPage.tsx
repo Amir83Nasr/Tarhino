@@ -142,7 +142,7 @@ export function HubPage({ grade, onSelectGrade, onOpenPicker }: HubPageProps) {
           </small>
         </div>
         <div className="panel companions-panel">
-          <h3>🐾 کلکسیون دوستان میلو ({fa(COMPANIONS.length)} حیوان)</h3>
+          <h3>🐾 کلکسیون دوستان میلو ({fa(COMPANIONS.length)} دوست و شخصیت)</h3>
           <div className="companions-row" id="companionsRow">
             {COMPANIONS.map((c) => {
               const unlocked = stars >= c.req;

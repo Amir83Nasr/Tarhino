@@ -1,11 +1,18 @@
 // ── AUDIO ENGINE ───────────────────────────────────────────
-// Web Audio synthesizer for playful UI sound effects, plus a looping
-// background track. Background music: "Happy Alley" by Kevin MacLeod
-// (incompetech.com), licensed under Creative Commons: By Attribution 4.0.
+// Web Audio synthesizer for playful UI sound effects, plus looping
+// background tracks by Kevin MacLeod (incompetech.com), licensed under
+// Creative Commons: By Attribution 4.0:
+//   - Main:  "Jaunty Gumption" (assets/audio/bgm.mp3)
+//   - Speed: "Pixelland" (assets/audio/bgm-speed.mp3)
 
 import { readStorage, STORAGE_KEYS, writeStorage } from "./storage";
 
-const BGM_SRC = "assets/audio/bgm.mp3";
+export type MusicTrack = "main" | "speed";
+
+const BGM_TRACKS: Record<MusicTrack, string> = {
+  main: "assets/audio/bgm.mp3",
+  speed: "assets/audio/bgm-speed.mp3",
+};
 const BGM_VOLUME = 0.35;
 const BGM_DUCK_VOLUME = 0.1;
 
@@ -51,6 +58,7 @@ let sfxStamp = 0;
 let initialized = false;
 
 let bgmAudio: HTMLAudioElement | null = null;
+let currentTrack: MusicTrack = "main";
 let musicUnlocked = false;
 
 type ToneOptions = {
@@ -66,7 +74,7 @@ function ensureBgm(): HTMLAudioElement {
   bgmAudio = new Audio();
   bgmAudio.loop = true;
   bgmAudio.preload = "auto";
-  bgmAudio.src = BGM_SRC;
+  bgmAudio.src = BGM_TRACKS[currentTrack];
   applyBgmVolume();
   bgmAudio.addEventListener("canplay", () => {
     if (musicEnabled && !document.hidden) startMusic();
@@ -159,6 +167,21 @@ export function startMusic(): void {
 export function stopMusic(): void {
   if (bgmAudio) bgmAudio.pause();
   applyBgmVolume();
+}
+
+export function setMusicTrack(track: MusicTrack): void {
+  if (track === currentTrack) return;
+  currentTrack = track;
+  if (!bgmAudio) return;
+  const wasPlaying = !bgmAudio.paused;
+  bgmAudio.pause();
+  bgmAudio.src = BGM_TRACKS[track];
+  bgmAudio.currentTime = 0;
+  bgmAudio.load();
+  applyBgmVolume();
+  if (musicEnabled && !document.hidden && (wasPlaying || musicUnlocked)) {
+    startMusic();
+  }
 }
 
 export function playSfx(kind: string, detail?: number | string): void {
@@ -330,6 +353,7 @@ export const gameAudio = {
   unduckMusic,
   startMusic,
   stopMusic,
+  setMusicTrack,
   setMusicEnabled,
   isMusicEnabled,
 };

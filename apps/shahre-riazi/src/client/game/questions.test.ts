@@ -311,34 +311,38 @@ describe("question generation", () => {
 
 describe("companions", () => {
   test("unlocks companions according to strictly increasing star thresholds", () => {
-    expect(COMPANIONS.length).toBe(40);
+    expect(COMPANIONS.length).toBe(65);
     expect(COMPANIONS.at(-2)?.id).toBe("peacock");
     expect(COMPANIONS.at(-1)?.id).toBe("dragon");
-    expect(COMPANIONS.at(-1)?.req).toBe(10000);
+    expect(COMPANIONS.at(-1)?.req).toBe(20000);
+    expect(new Set(COMPANIONS.map((c) => c.icon)).size).toBe(COMPANIONS.length);
     for (let i = 0; i < COMPANIONS.length; i++) {
       expect(COMPANIONS[i]!.req % 50).toBe(0);
       if (i > 0) expect(COMPANIONS[i]!.req).toBeGreaterThan(COMPANIONS[i - 1]!.req);
     }
 
     const fox = getCompanion("fox");
-    const chick = getCompanion("chick");
-    const trex = getCompanion("trex");
+    const snail = getCompanion("snail");
+    const robot = getCompanion("robot");
+    const hero = getCompanion("hero");
     const peacock = getCompanion("peacock");
     const dragon = getCompanion("dragon");
     expect(fox).toBeDefined();
-    expect(chick).toBeDefined();
-    expect(trex).toBeDefined();
+    expect(snail).toBeDefined();
+    expect(robot).toBeDefined();
+    expect(hero).toBeDefined();
     expect(peacock).toBeDefined();
     expect(dragon).toBeDefined();
-    if (!fox || !chick || !trex || !peacock || !dragon) return;
+    if (!fox || !snail || !robot || !hero || !peacock || !dragon) return;
     expect(isUnlocked(fox, 0)).toBe(true);
-    expect(isUnlocked(chick, chick.req - 1)).toBe(false);
-    expect(isUnlocked(chick, chick.req)).toBe(true);
-    expect(isUnlocked(trex, trex.req)).toBe(true);
+    expect(isUnlocked(snail, snail.req - 1)).toBe(false);
+    expect(isUnlocked(snail, snail.req)).toBe(true);
+    expect(isUnlocked(robot, robot.req)).toBe(true);
+    expect(isUnlocked(hero, hero.req)).toBe(true);
     expect(isUnlocked(peacock, peacock.req - 1)).toBe(false);
     expect(isUnlocked(peacock, peacock.req)).toBe(true);
-    expect(isUnlocked(dragon, 9999)).toBe(false);
-    expect(isUnlocked(dragon, 10000)).toBe(true);
+    expect(isUnlocked(dragon, 19999)).toBe(false);
+    expect(isUnlocked(dragon, 20000)).toBe(true);
   });
 
   test("falls back safely when storage is unavailable", () => {

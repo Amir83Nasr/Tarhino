@@ -158,6 +158,13 @@ function WorldRound({ worldKey, modeKey, onExit, onBackToMenu, onRestart }: Worl
   const [comboStreak, setComboStreak] = useState(0);
   const [roundHistory, setRoundHistory] = useState<("good" | "bad")[]>([]);
   const [ended, setEnded] = useState<EndResult | null>(null);
+
+  useEffect(() => {
+    gameAudio.setMusicTrack(isSpeed && !ended ? "speed" : "main");
+    return () => {
+      gameAudio.setMusicTrack("main");
+    };
+  }, [isSpeed, ended]);
   const [selectedTable, setSelectedTable] = useState<number | null>(null);
   const endedRef = useRef(false);
 
