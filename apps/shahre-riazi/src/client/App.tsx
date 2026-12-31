@@ -7,14 +7,33 @@ import { HubPage } from "./components/HubPage";
 import { TopBar } from "./components/TopBar";
 import { WorldPage } from "./components/WorldPage";
 import { gameAudio } from "./game/audio";
-import { WORLDS } from "./game/worlds";
+import { type Grade, GRADES, WORLDS } from "./game/worlds";
 import { useProgress } from "./state/progress";
 import { RouterProvider, useRouter } from "./state/router";
 
 function AppShell() {
-  const { route } = useRouter();
-  const { companion } = useProgress();
+  const { route, navigate } = useRouter();
+  const { companion, grade: storedGrade, setGrade } = useProgress();
   const [pickerOpen, setPickerOpen] = useState(false);
+
+  const activeGrade: Grade = route.grade ?? storedGrade;
+  const gradeMeta = GRADES[activeGrade];
+
+  useEffect(() => {
+    if (route.grade && route.grade !== storedGrade) {
+      setGrade(route.grade);
+    }
+  }, [route.grade, storedGrade, setGrade]);
+
+  const handleSelectGrade = useCallback(
+    (nextGrade: Grade) => {
+      if (nextGrade === activeGrade && route.page === "hub") return;
+      gameAudio.playSfx("mode");
+      setGrade(nextGrade);
+      navigate(`index.html?grade=${nextGrade}`);
+    },
+    [activeGrade, route.page, setGrade, navigate],
+  );
 
   const openPicker = useCallback(() => {
     gameAudio.playSfx("click");
@@ -23,16 +42,21 @@ function AppShell() {
   const closePicker = useCallback(() => setPickerOpen(false), []);
 
   useEffect(() => {
-    document.title = `شهر ریاضی سوم | ماجراجویی با ${companion.name}`;
-  }, [companion.name]);
+    document.title = `${gradeMeta.title} | ماجراجویی با ${companion.name}`;
+  }, [gradeMeta.title, companion.name]);
 
   const world = route.page === "world" ? WORLDS[route.worldKey] : undefined;
 
   return (
     <div className="app">
-      <TopBar world={world} onOpenPicker={openPicker} />
+      <TopBar
+        world={world}
+        grade={activeGrade}
+        onSelectGrade={handleSelectGrade}
+        onOpenPicker={openPicker}
+      />
       {route.page === "hub" ? (
-        <HubPage onOpenPicker={openPicker} />
+        <HubPage grade={activeGrade} onSelectGrade={handleSelectGrade} onOpenPicker={openPicker} />
       ) : (
         <WorldPage key={route.worldKey} worldKey={route.worldKey} />
       )}

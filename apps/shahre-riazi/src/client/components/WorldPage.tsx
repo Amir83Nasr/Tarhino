@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { gameAudio } from "../game/audio";
 import { clearConfetti } from "../game/confetti";
 import { fa } from "../game/format";
-import { type WorldConfig, type WorldKey, WORLDS } from "../game/worlds";
+import { isMixedWorldKey, type WorldConfig, type WorldKey, WORLDS } from "../game/worlds";
 import { useProgress } from "../state/progress";
 import { Link, useRouter } from "../state/router";
 import { WorldGame } from "./WorldGame";
@@ -26,7 +26,7 @@ function WorldMenu({
   return (
     <section className="screen active" id="worldMenuScreen">
       <div className="game-top">
-        <Link className="back btn-link" href="index.html">
+        <Link className="back btn-link" href={`index.html?grade=${world.grade}`}>
           🏠 برگشت به شهر ریاضی
         </Link>
         <div className="statbar">
@@ -70,9 +70,9 @@ function WorldMenu({
 export function WorldPage({ worldKey }: WorldPageProps) {
   const world = WORLDS[worldKey];
   const { navigate } = useRouter();
-  const isMixed = worldKey === "mixed";
+  const isMixed = isMixedWorldKey(worldKey);
   const [activeMode, setActiveMode] = useState<string | null>(() =>
-    world.modes.length === 0 ? "mixed" : null,
+    world.modes.length === 0 ? worldKey : null,
   );
 
   useEffect(() => () => clearConfetti(), []);
@@ -88,7 +88,7 @@ export function WorldPage({ worldKey }: WorldPageProps) {
 
   function exitToMenu() {
     if (isMixed) {
-      navigate("index.html");
+      navigate(`index.html?grade=${world.grade}`);
       return;
     }
     gameAudio.playSfx("nav");

@@ -1,15 +1,18 @@
 // ── TOP BAR ────────────────────────────────────────────────
 
-import type { WorldConfig } from "../game/worlds";
+import { type Grade, GRADES, type WorldConfig } from "../game/worlds";
 import { useProgress } from "../state/progress";
 
 type TopBarProps = {
   world?: WorldConfig;
+  grade: Grade;
+  onSelectGrade: (grade: Grade) => void;
   onOpenPicker: () => void;
 };
 
-export function TopBar({ world, onOpenPicker }: TopBarProps) {
+export function TopBar({ world, grade, onSelectGrade, onOpenPicker }: TopBarProps) {
   const { companion, musicOn, toggleMusic } = useProgress();
+  const gradeMeta = GRADES[grade];
 
   return (
     <div className="topbar">
@@ -37,13 +40,26 @@ export function TopBar({ world, onOpenPicker }: TopBarProps) {
             {companion.icon}
           </button>
           <div>
-            شهر ریاضی سوم
-            <small>بازی و یادگیری ریاضی کلاس سوم ✨</small>
+            {gradeMeta.title}
+            <small>{gradeMeta.subtitle}</small>
           </div>
         </div>
       )}
 
       <div className="top-actions">
+        <div className="grade-switcher" role="group" aria-label="انتخاب پایه تحصیلی">
+          {(["1", "3"] as const).map((g) => (
+            <button
+              key={g}
+              type="button"
+              className={`grade-btn${grade === g ? " active" : ""}`}
+              aria-pressed={grade === g}
+              onClick={() => onSelectGrade(g)}
+            >
+              پایه {GRADES[g].shortLabel}
+            </button>
+          ))}
+        </div>
         {world && (
           <button
             type="button"

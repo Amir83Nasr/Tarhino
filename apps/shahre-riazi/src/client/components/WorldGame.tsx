@@ -6,7 +6,7 @@ import { gameAudio } from "../game/audio";
 import { burstConfetti } from "../game/confetti";
 import { fa } from "../game/format";
 import { buildWorldQuestions, isTextQuestion, pickPraise, type Question } from "../game/questions";
-import { findMode, type WorldKey, WORLDS } from "../game/worlds";
+import { findMode, isMixedWorldKey, type WorldKey, WORLDS } from "../game/worlds";
 import { useProgress } from "../state/progress";
 import { Link } from "../state/router";
 import { QuestionPrompt } from "./QuestionPrompt";
@@ -320,12 +320,12 @@ function WorldRound({ worldKey, modeKey, onExit, onBackToMenu, onRestart }: Worl
             <button type="button" className="primary" onClick={onRestart}>
               دوباره بازی کن 🔁
             </button>
-            {worldKey !== "mixed" && (
+            {!isMixedWorldKey(worldKey) && (
               <button type="button" className="bigbtn" id="wBackMenuBtn" onClick={onBackToMenu}>
                 بخش‌های این سرزمین
               </button>
             )}
-            <Link className="bigbtn btn-link" href="index.html">
+            <Link className="bigbtn btn-link" href={`index.html?grade=${world.grade}`}>
               🏙️ شهر ریاضی
             </Link>
           </div>

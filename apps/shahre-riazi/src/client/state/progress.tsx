@@ -25,16 +25,19 @@ import {
   writeBestSpeed,
   writeStars,
 } from "../game/companions";
+import { type Grade, readGrade, writeGrade } from "../game/worlds";
 
 type ProgressValue = {
   stars: number;
   bestSpeed: number;
   companion: Companion;
   musicOn: boolean;
+  grade: Grade;
   addStar: () => void;
   recordBestSpeed: (speed: number) => void;
   selectCompanion: (id: string) => void;
   toggleMusic: () => void;
+  setGrade: (grade: Grade) => void;
 };
 
 const ProgressContext = createContext<ProgressValue | null>(null);
@@ -51,6 +54,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const [bestSpeed, setBestSpeed] = useState(readBestSpeed);
   const [companionId, setCompanionId] = useState(() => getSelectedId());
   const [musicOn, setMusicOn] = useState(() => gameAudio.isMusicEnabled());
+  const [grade, setGradeState] = useState<Grade>(() => readGrade());
 
   const companion = getCompanion(companionId) ?? COMPANIONS[0]!;
 
@@ -99,18 +103,36 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     gameAudio.playSfx("click");
   }, [musicOn]);
 
+  const setGrade = useCallback((next: Grade) => {
+    setGradeState(next);
+    writeGrade(next);
+  }, []);
+
   const value = useMemo<ProgressValue>(
     () => ({
       stars,
       bestSpeed,
       companion,
       musicOn,
+      grade,
       addStar,
       recordBestSpeed,
       selectCompanion,
       toggleMusic,
+      setGrade,
     }),
-    [stars, bestSpeed, companion, musicOn, addStar, recordBestSpeed, selectCompanion, toggleMusic],
+    [
+      stars,
+      bestSpeed,
+      companion,
+      musicOn,
+      grade,
+      addStar,
+      recordBestSpeed,
+      selectCompanion,
+      toggleMusic,
+      setGrade,
+    ],
   );
 
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;

@@ -41,11 +41,23 @@ export function resolveGameUrl(rawUrl: string, requestUrl?: URL): string {
   return isRoot ? url.origin : url.toString();
 }
 
+export function withQueryParam(rawUrl: string, key: string, value: string): string {
+  try {
+    const url = new URL(rawUrl);
+    url.searchParams.set(key, value);
+    return url.toString();
+  } catch {
+    const sep = rawUrl.includes("?") ? "&" : "?";
+    return `${rawUrl}${sep}${encodeURIComponent(key)}=${encodeURIComponent(value)}`;
+  }
+}
+
 export function getProjects(
   env: Record<string, string | undefined> = process.env,
   requestUrl?: URL,
 ): HubProject[] {
   const libraryEnabled = isLibraryEnabled(env);
+  const gameBaseUrl = resolveGameUrl(env.SHAHRE_RIAZI_URL ?? DEFAULT_GAME_URL, requestUrl);
   const projects: HubProject[] = [
     {
       id: "teacher-panel",
@@ -82,12 +94,22 @@ export function getProjects(
         : "برای فعال‌سازی کتابخانه، آبجکت استوریج (S3) را وصل کنید.",
     },
     {
+      id: "shahre-riazi-1",
+      title: "شهر ریاضی اول",
+      badge: "بازی آموزشی • پایه اول",
+      description:
+        "بازی ریاضی اول ابتدایی همراه میلو؛ شمارش، جمع، تفریق، ده‌تایی، شکل‌ها و ساعت کامل.",
+      cta: "شروع بازی اول",
+      href: withQueryParam(gameBaseUrl, "grade", "1"),
+      icon: "game",
+    },
+    {
       id: "shahre-riazi",
-      title: "شهر ریاضی",
-      badge: "بازی آموزشی",
+      title: "شهر ریاضی سوم",
+      badge: "بازی آموزشی • پایه سوم",
       description: "بازی ریاضی سوم ابتدایی همراه میلو؛ سرزمین‌ها را بگرد و ستاره جمع کن.",
-      cta: "شروع بازی",
-      href: resolveGameUrl(env.SHAHRE_RIAZI_URL ?? DEFAULT_GAME_URL, requestUrl),
+      cta: "شروع بازی سوم",
+      href: withQueryParam(gameBaseUrl, "grade", "3"),
       icon: "game",
     },
   ];

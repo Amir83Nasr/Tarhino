@@ -124,5 +124,96 @@ export function QuestionPrompt({ question, answered }: { question: Question; ans
           است؟
         </>
       );
+
+    case "g1_count":
+      return `چند تا ${question.theme.name} اینجاست؟`;
+
+    case "g1_compare":
+      return (
+        <span dir="ltr">
+          {fa(question.a)} <MysterySlot solved={answered} value={question.ans} /> {fa(question.b)}
+        </span>
+      );
+
+    case "g1_pattern":
+      return (
+        <span dir="ltr">
+          {fa(question.seq[0] ?? "")} ، {fa(question.seq[1] ?? "")} ، {fa(question.seq[2] ?? "")} ،{" "}
+          <MysterySlot solved={answered} value={fa(question.ans)} />
+        </span>
+      );
+
+    case "g1_add_visual":
+    case "g1_add_quiz":
+      return (
+        <span dir="ltr">
+          {fa(question.a)} <span className="op">+</span> {fa(question.b)}{" "}
+          <span className="op">=</span> ؟
+        </span>
+      );
+
+    case "g1_add_fill":
+      return (
+        <span dir="ltr">
+          {question.hideSecond ? (
+            <>
+              {fa(question.a)} <span className="op">+</span>{" "}
+              <MysterySlot solved={answered} value={fa(question.ans)} />{" "}
+              <span className="op">=</span> {fa(question.sum)}
+            </>
+          ) : (
+            <>
+              <MysterySlot solved={answered} value={fa(question.ans)} />{" "}
+              <span className="op">+</span> {fa(question.b)} <span className="op">=</span>{" "}
+              {fa(question.sum)}
+            </>
+          )}
+        </span>
+      );
+
+    case "g1_sub_visual":
+    case "g1_sub_quiz":
+      return (
+        <span dir="ltr">
+          {fa(question.a)} <span className="op">−</span> {fa(question.b)}{" "}
+          <span className="op">=</span> ؟
+        </span>
+      );
+
+    case "g1_sub_fill":
+      return (
+        <span dir="ltr">
+          {question.hideSecond ? (
+            <>
+              {fa(question.a)} <span className="op">−</span>{" "}
+              <MysterySlot solved={answered} value={fa(question.ans)} />{" "}
+              <span className="op">=</span> {fa(question.diff)}
+            </>
+          ) : (
+            <>
+              <MysterySlot solved={answered} value={fa(question.ans)} />{" "}
+              <span className="op">−</span> {fa(question.b)} <span className="op">=</span>{" "}
+              {fa(question.diff)}
+            </>
+          )}
+        </span>
+      );
+
+    case "g1_tens_read":
+      return "این بسته‌ها روی هم چه عددی هستند؟";
+
+    case "g1_tens_place":
+      return (
+        <>
+          در عدد <span dir="ltr">{fa(question.full)}</span> رقم <b>{question.targetName}</b> چند
+          است؟
+        </>
+      );
+
+    case "g1_shapes":
+      return "اسم این شکل چیست؟";
+
+    case "g1_clock_full":
+      return "ساعت چند است؟";
   }
 }

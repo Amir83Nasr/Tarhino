@@ -8,6 +8,7 @@ import { fa, timeFa } from "../game/format";
 import { fracStack, type Question } from "../game/questions";
 import { ClockSvg } from "./ClockSvg";
 import { PieSvg } from "./PieSvg";
+import { ShapeSvg } from "./ShapeSvg";
 
 type QuestionStageProps = {
   question: Question;
@@ -23,6 +24,7 @@ export function QuestionStage({
   onEmptyPaint,
 }: QuestionStageProps) {
   const [counted, setCounted] = useState<number[]>([]);
+  const [crossed, setCrossed] = useState<number[]>([]);
   const [divStep, setDivStep] = useState(0);
   const [tapped, setTapped] = useState(false);
   const [painted, setPainted] = useState<Set<number>>(() => new Set());
@@ -251,6 +253,151 @@ export function QuestionStage({
             {part}
           </span>
         ))}
+      </div>
+    );
+  }
+
+  if (question.mode === "g1_count") {
+    return (
+      <>
+        <div className="g1-items-grid">
+          {Array.from({ length: question.count }, (_, i) => {
+            const order = counted.indexOf(i);
+            const isCounted = order !== -1;
+            return (
+              <button
+                key={i}
+                type="button"
+                className={`g1-item-btn${isCounted ? " counted" : ""}`}
+                onClick={() => clickGroup(i)}
+              >
+                <span className="g1-item-emoji">{question.theme.icon}</span>
+                {isCounted && <span className="g1-item-badge">{fa(order + 1)}</span>}
+              </button>
+            );
+          })}
+        </div>
+        <div className="g1-counter-hint">
+          {counted.length > 0
+            ? `تا اینجا ${fa(counted.length)} تا شمردی!`
+            : "روی شکل‌ها بزن تا بشماری ✨"}
+        </div>
+      </>
+    );
+  }
+
+  if (question.mode === "g1_add_visual") {
+    const { a, b, theme } = question;
+    return (
+      <div className="g1-add-row" dir="ltr">
+        <div className="group g1-group">
+          <div className="group-items">
+            {Array.from({ length: a }, (_, i) => (
+              <span key={i}>{theme.icon}</span>
+            ))}
+          </div>
+          <div className="group-foot">
+            <span className="group-count">{fa(a)}</span>
+          </div>
+        </div>
+        <span className="g1-op-badge">+</span>
+        <div className="group g1-group">
+          <div className="group-items">
+            {Array.from({ length: b }, (_, i) => (
+              <span key={i}>{theme.icon}</span>
+            ))}
+          </div>
+          <div className="group-foot">
+            <span className="group-count">{fa(b)}</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (question.mode === "g1_sub_visual") {
+    const { a, b, theme } = question;
+    const toggleCross = (idx: number) => {
+      if (answered) return;
+      if (crossed.includes(idx)) {
+        setCrossed(crossed.filter((x) => x !== idx));
+        gameAudio.playSfx("deselect");
+      } else {
+        const next = [...crossed, idx];
+        setCrossed(next);
+        gameAudio.playSfx("type", next.length);
+      }
+    };
+    return (
+      <>
+        <div className="g1-items-grid">
+          {Array.from({ length: a }, (_, i) => {
+            const isCrossed = crossed.includes(i);
+            return (
+              <button
+                key={i}
+                type="button"
+                className={`g1-item-btn${isCrossed ? " crossed" : ""}`}
+                onClick={() => toggleCross(i)}
+                aria-pressed={isCrossed}
+              >
+                <span className="g1-item-emoji">{theme.icon}</span>
+                {isCrossed && <span className="g1-cross-mark">✕</span>}
+              </button>
+            );
+          })}
+        </div>
+        <div className="g1-counter-hint">
+          {crossed.length > 0
+            ? `${fa(crossed.length)} تا از ${fa(b)} تا را خط زدی • باقی‌مانده: ${fa(a - crossed.length)}`
+            : `روی ${fa(b)} شکل بزن تا خط بخورند!`}
+        </div>
+      </>
+    );
+  }
+
+  if (question.mode === "g1_tens_read") {
+    return (
+      <div className="tens-board">
+        <div className="tens-group">
+          <div className="tens-bundles">
+            {Array.from({ length: question.tens }, (_, i) => (
+              <div key={i} className="ten-bundle">
+                <div className="ten-dots">
+                  {Array.from({ length: 10 }, (_, d) => (
+                    <span key={d} className="ten-dot" />
+                  ))}
+                </div>
+                <small>۱۰</small>
+              </div>
+            ))}
+          </div>
+          <span className="tens-label">{fa(question.tens)} ده‌تایی</span>
+        </div>
+        <div className="tens-group">
+          <div className="ones-pile">
+            {Array.from({ length: question.ones }, (_, i) => (
+              <span key={i} className="one-cube" />
+            ))}
+          </div>
+          <span className="tens-label">{fa(question.ones)} یکی</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (question.mode === "g1_shapes") {
+    return (
+      <div className="visual-board">
+        <ShapeSvg shape={question.shape} color={question.color} />
+      </div>
+    );
+  }
+
+  if (question.mode === "g1_clock_full") {
+    return (
+      <div className="visual-board">
+        <ClockSvg hour={question.h} min={0} />
       </div>
     );
   }

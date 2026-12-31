@@ -2,66 +2,20 @@
 
 import { COMPANIONS } from "../game/companions";
 import { fa } from "../game/format";
+import { type Grade, GRADES, isMixedWorldKey, WORLD_KEYS_BY_GRADE, WORLDS } from "../game/worlds";
 import { useProgress } from "../state/progress";
 import { Link } from "../state/router";
 
 type HubPageProps = {
+  grade: Grade;
+  onSelectGrade: (grade: Grade) => void;
   onOpenPicker: () => void;
 };
 
-const HUB_WORLDS = [
-  {
-    key: "multiplication",
-    color: "m1",
-    icon: "✖️",
-    title: "سرزمین ضرب",
-    desc: "مأموریت قهرمانی، شهر جدول ضرب، ضرب تصویری و جای خالی!",
-    tag: "۴ بازی شاد",
-  },
-  {
-    key: "division",
-    color: "m2",
-    icon: "➗",
-    title: "سرزمین تقسیم",
-    desc: "تقسیم تصویری بین سبدها، رابطه ضرب و تقسیم و چالش تقسیم.",
-    tag: "۳ بخش",
-  },
-  {
-    key: "fractions",
-    color: "m3",
-    icon: "🍕",
-    title: "سرزمین کسرها",
-    desc: "تشخیص کسر از روی شکل، رنگ‌آمیزی پیتزا و مقایسه کسرها!",
-    tag: "۳ بخش",
-  },
-  {
-    key: "clock",
-    color: "m4",
-    icon: "⏰",
-    title: "سرزمین ساعت و زمان",
-    desc: "خواندن ساعت عقربه‌ای، ساعت ۲۴ ساعته صبح و بعدازظهر و زمان گذشته.",
-    tag: "۳ بخش",
-  },
-  {
-    key: "numbers",
-    color: "m6",
-    icon: "🔢",
-    title: "الگوها و عددهای چهاررقمی",
-    desc: "کشف الگوهای عددی، ارزش مکانی و مقایسه عددهای بزرگ.",
-    tag: "۳ بخش",
-  },
-  {
-    key: "mixed",
-    color: "m5",
-    icon: "🎯",
-    title: "آزمونک مرور کل کتاب",
-    desc: "۱۰ سوال ترکیبی از ضرب، تقسیم، کسر، ساعت و الگوها برای آمادگی کامل!",
-    tag: "چالش جامع",
-  },
-] as const;
-
-export function HubPage({ onOpenPicker }: HubPageProps) {
+export function HubPage({ grade, onSelectGrade, onOpenPicker }: HubPageProps) {
   const { stars, companion, selectCompanion } = useProgress();
+  const gradeMeta = GRADES[grade];
+  const worldKeys = WORLD_KEYS_BY_GRADE[grade];
 
   const nextFriend = COMPANIONS.find((c) => stars < c.req);
   let progressText: string;
@@ -79,20 +33,20 @@ export function HubPage({ onOpenPicker }: HubPageProps) {
       <div className="hero">
         <div className="hero-copy">
           <span className="kicker" id="heroKicker">
-            🌈 ویژه پایه سوم ابتدایی • با {companion.name} و دوستانش
+            🌈 {gradeMeta.kickerSuffix} • با {companion.name} و دوستانش
           </span>
           <h1>
-            به شهر جادویی
+            {gradeMeta.heroTitleLine1}
             <br />
-            ریاضی سوم خوش آمدی!
+            {gradeMeta.heroTitleLine2}
           </h1>
-          <p>
-            هر سرزمین را که دوست داری انتخاب کن، بازی کن، ستاره جمع کن و دوستان جدید میلو را آزاد
-            کن!
-          </p>
+          <p>{gradeMeta.heroDesc}</p>
           <div className="hero-actions">
-            <Link className="primary btn-link" href="world.html?world=mixed">
-              🎯 آزمونک مرور کل کتاب
+            <Link
+              className="primary btn-link"
+              href={`world.html?world=${gradeMeta.mixedWorldKey}&grade=${grade}`}
+            >
+              {gradeMeta.heroCta}
             </Link>
             <button
               type="button"
@@ -104,6 +58,19 @@ export function HubPage({ onOpenPicker }: HubPageProps) {
               <span id="heroCompanionName">{companion.name}</span>
               <span className="swap-hint">تغییر دوست 🔁</span>
             </button>
+          </div>
+          <div className="hero-grade-bar">
+            {(["1", "3"] as const).map((g) => (
+              <button
+                key={g}
+                type="button"
+                className={`hero-grade-chip${grade === g ? " active" : ""}`}
+                aria-pressed={grade === g}
+                onClick={() => onSelectGrade(g)}
+              >
+                {g === "1" ? "🎈 ریاضی کلاس اول" : "🚀 ریاضی کلاس سوم"}
+              </button>
+            ))}
           </div>
         </div>
         <div className="hero-art">
@@ -132,30 +99,33 @@ export function HubPage({ onOpenPicker }: HubPageProps) {
       </div>
 
       <div className="section-head">
-        <h2>🗺️ سرزمین‌های ریاضی سوم</h2>
+        <h2>{gradeMeta.sectionTitle}</h2>
         <span>سرزمین دلخواهت را انتخاب کن!</span>
       </div>
 
       <div className="worlds-grid">
-        {HUB_WORLDS.map((world) => (
-          <Link
-            key={world.key}
-            className={`mode ${world.color} world-card${world.key === "mixed" ? " world-mixed" : ""}`}
-            href={`world.html?world=${world.key}`}
-          >
-            <div className="emoji">{world.icon}</div>
-            <h3>{world.title}</h3>
-            <p>{world.desc}</p>
-            <span className="world-tag">{world.tag}</span>
-          </Link>
-        ))}
+        {worldKeys.map((worldKey) => {
+          const world = WORLDS[worldKey];
+          return (
+            <Link
+              key={worldKey}
+              className={`mode ${world.color} world-card${isMixedWorldKey(worldKey) ? " world-mixed" : ""}`}
+              href={`world.html?world=${worldKey}&grade=${grade}`}
+            >
+              <div className="emoji">{world.icon}</div>
+              <h3>{world.title}</h3>
+              <p>{world.cardDesc}</p>
+              <span className="world-tag">{world.tag}</span>
+            </Link>
+          );
+        })}
       </div>
 
       <div className="bottom-grid">
         <div className="panel">
           <h3>🌟 مسیر پیشرفت کل تو</h3>
           <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 800 }}>
-            <span>قهرمان ریاضی سوم</span>
+            <span>{gradeMeta.progressTitle}</span>
             <span>
               <b id="hubStars">{fa(stars)}</b> ستاره
             </span>
@@ -213,7 +183,7 @@ export function HubPage({ onOpenPicker }: HubPageProps) {
         </div>
       </div>
 
-      <footer>ساخته‌شده برای یادگیری شاد ریاضی پایه سوم ابتدایی ✨ • مناسب خانه و کلاس</footer>
+      <footer>{gradeMeta.footer}</footer>
     </section>
   );
 }

@@ -33,7 +33,21 @@ export const TEXT_QUESTION_MODES = new Set([
   "clock_24",
   "clock_elapsed",
   "num_place",
+  "g1_count",
+  "g1_tens_read",
+  "g1_tens_place",
+  "g1_shapes",
+  "g1_clock_full",
 ]);
+
+export type ShapeKind = "circle" | "triangle" | "square" | "rectangle";
+
+export const SHAPES: { kind: ShapeKind; name: string; color: string }[] = [
+  { kind: "circle", name: "دایره", color: "var(--theme-pie-a)" },
+  { kind: "triangle", name: "مثلث", color: "var(--theme-pie-c)" },
+  { kind: "square", name: "مربع", color: "var(--theme-pie-b)" },
+  { kind: "rectangle", name: "مستطیل", color: "var(--theme-pie-d)" },
+];
 
 export function fracStack(n: number, d: number): ReactNode {
   return (
@@ -151,6 +165,78 @@ export type Question =
       placeParts?: undefined;
       full: number;
       targetName: string;
+    })
+  | (QuestionBase & {
+      mode: "g1_count";
+      count: number;
+      theme: VisualTheme;
+    })
+  | (QuestionBase & {
+      mode: "g1_compare";
+      a: number;
+      b: number;
+    })
+  | (QuestionBase & {
+      mode: "g1_pattern";
+      seq: number[];
+    })
+  | (QuestionBase & {
+      mode: "g1_add_visual";
+      a: number;
+      b: number;
+      theme: VisualTheme;
+    })
+  | (QuestionBase & {
+      mode: "g1_add_quiz";
+      a: number;
+      b: number;
+    })
+  | (QuestionBase & {
+      mode: "g1_add_fill";
+      a: number;
+      b: number;
+      sum: number;
+      hideSecond: boolean;
+    })
+  | (QuestionBase & {
+      mode: "g1_sub_visual";
+      a: number;
+      b: number;
+      theme: VisualTheme;
+    })
+  | (QuestionBase & {
+      mode: "g1_sub_quiz";
+      a: number;
+      b: number;
+    })
+  | (QuestionBase & {
+      mode: "g1_sub_fill";
+      a: number;
+      b: number;
+      diff: number;
+      hideSecond: boolean;
+    })
+  | (QuestionBase & {
+      mode: "g1_tens_read";
+      tens: number;
+      ones: number;
+      full: number;
+    })
+  | (QuestionBase & {
+      mode: "g1_tens_place";
+      full: number;
+      tens: number;
+      ones: number;
+      targetName: "دهگان" | "یکان";
+    })
+  | (QuestionBase & {
+      mode: "g1_shapes";
+      shape: ShapeKind;
+      color: string;
+    })
+  | (QuestionBase & {
+      mode: "g1_clock_full";
+      h: number;
     });
 
 export function rand(a: number, b: number): number {
@@ -492,6 +578,232 @@ export function makeWorldQuestion(mode: string, previousVisualThemeIdx = -1): Qu
     };
   }
 
+  // ── GRADE 1 GENERATORS ──────────────────────────────────
+  if (mode === "g1_count") {
+    const count = rand(2, 15);
+    const { theme } = pickVisualTheme(previousVisualThemeIdx);
+    return {
+      mode: "g1_count",
+      count,
+      theme,
+      ans: count,
+      subtext: `روی هر ${theme.name} بزن تا با هم بشماریم!`,
+      options: uniqueNumOptions(count, 1, 20).map((v) => ({ val: v, label: fa(v) })),
+    };
+  }
+
+  if (mode === "g1_compare") {
+    const a = rand(1, 20);
+    let b = a + rand(-6, 6);
+    if (Math.random() < 0.18) b = a;
+    if (b < 1) b = a + rand(1, 5);
+    if (b > 20) b = Math.max(1, a - rand(1, 5));
+    const ans = a === b ? "=" : a > b ? ">" : "<";
+    return {
+      mode: "g1_compare",
+      a,
+      b,
+      ans,
+      subtext: "کدام عدد بزرگ‌تر است؟ علامت درست را انتخاب کن!",
+      options: compareOptions(),
+    };
+  }
+
+  if (mode === "g1_pattern") {
+    const steps = [1, 2, 5, 10];
+    const step = steps[rand(0, steps.length - 1)] ?? 1;
+    const start = step === 10 ? rand(1, 5) * 10 : step === 5 ? rand(1, 6) * 5 : rand(1, 10);
+    const seq = [start, start + step, start + step * 2, start + step * 3];
+    const ans = seq[3]!;
+    return {
+      mode: "g1_pattern",
+      seq,
+      ans,
+      subtext: `ببین عددها چندتا چندتا زیاد می‌شوند!`,
+      options: uniqueNumOptions(
+        ans,
+        Math.max(1, ans - step * 3),
+        ans + step * 3,
+        step === 10 ? 10 : step === 5 ? 5 : 1,
+      ).map((v) => ({ val: v, label: fa(v) })),
+    };
+  }
+
+  if (mode === "g1_add_visual") {
+    const a = rand(1, 7);
+    const b = rand(1, 7);
+    const sum = a + b;
+    const { theme } = pickVisualTheme(previousVisualThemeIdx);
+    return {
+      mode: "g1_add_visual",
+      a,
+      b,
+      theme,
+      ans: sum,
+      subtext: `${fa(a)} ${theme.name} و ${fa(b)} ${theme.name} روی هم چند تا می‌شوند؟`,
+      options: uniqueNumOptions(sum, Math.max(2, sum - 4), Math.min(20, sum + 5)).map((v) => ({
+        val: v,
+        label: fa(v),
+      })),
+    };
+  }
+
+  if (mode === "g1_add_quiz") {
+    const a = rand(1, 10);
+    const b = rand(1, 10);
+    const sum = a + b;
+    return {
+      mode: "g1_add_quiz",
+      a,
+      b,
+      ans: sum,
+      subtext: "جواب درست جمع را انتخاب کن!",
+      options: uniqueNumOptions(sum, Math.max(2, sum - 5), Math.min(25, sum + 5)).map((v) => ({
+        val: v,
+        label: fa(v),
+      })),
+    };
+  }
+
+  if (mode === "g1_add_fill") {
+    const a = rand(1, 9);
+    const b = rand(1, 9);
+    const sum = a + b;
+    const hideSecond = Math.random() < 0.5;
+    const ans = hideSecond ? b : a;
+    return {
+      mode: "g1_add_fill",
+      a,
+      b,
+      sum,
+      hideSecond,
+      ans,
+      subtext: "چه عددی را در جای خالی بگذاریم؟",
+      options: uniqueNumOptions(ans, 0, Math.max(10, sum)).map((v) => ({ val: v, label: fa(v) })),
+    };
+  }
+
+  if (mode === "g1_sub_visual") {
+    const a = rand(4, 12);
+    const b = rand(1, a - 1);
+    const diff = a - b;
+    const { theme } = pickVisualTheme(previousVisualThemeIdx);
+    return {
+      mode: "g1_sub_visual",
+      a,
+      b,
+      theme,
+      ans: diff,
+      subtext: `از ${fa(a)} ${theme.name}، ${fa(b)} تا را خط بزن و باقی‌مانده را بشمار!`,
+      options: uniqueNumOptions(diff, 0, a).map((v) => ({ val: v, label: fa(v) })),
+    };
+  }
+
+  if (mode === "g1_sub_quiz") {
+    const a = rand(3, 18);
+    const b = rand(1, Math.min(10, a));
+    const diff = a - b;
+    return {
+      mode: "g1_sub_quiz",
+      a,
+      b,
+      ans: diff,
+      subtext: "جواب درست تفریق را انتخاب کن!",
+      options: uniqueNumOptions(diff, 0, Math.max(10, a)).map((v) => ({ val: v, label: fa(v) })),
+    };
+  }
+
+  if (mode === "g1_sub_fill") {
+    const a = rand(4, 12);
+    const b = rand(1, a - 1);
+    const diff = a - b;
+    const hideSecond = Math.random() < 0.7;
+    const ans = hideSecond ? b : a;
+    return {
+      mode: "g1_sub_fill",
+      a,
+      b,
+      diff,
+      hideSecond,
+      ans,
+      subtext: "عدد پنهان‌شده در تفریق را پیدا کن!",
+      options: uniqueNumOptions(ans, 1, Math.max(12, a + 2)).map((v) => ({ val: v, label: fa(v) })),
+    };
+  }
+
+  if (mode === "g1_tens_read") {
+    const tens = rand(1, 5);
+    const ones = rand(1, 9);
+    const full = tens * 10 + ones;
+    const wrongs = new Set([full]);
+    wrongs.add(ones * 10 + tens);
+    if (tens < 9) wrongs.add((tens + 1) * 10 + ones);
+    if (tens > 1) wrongs.add((tens - 1) * 10 + ones);
+    while (wrongs.size < 4) wrongs.add(rand(11, 69));
+    return {
+      mode: "g1_tens_read",
+      tens,
+      ones,
+      full,
+      ans: full,
+      subtext: `هر بسته یک ده‌تایی است؛ ده‌تایی‌ها و یکی‌ها را با هم حساب کن!`,
+      options: [...wrongs].sort(() => Math.random() - 0.5).map((v) => ({ val: v, label: fa(v) })),
+    };
+  }
+
+  if (mode === "g1_tens_place") {
+    const tens = rand(1, 9);
+    let ones = rand(0, 9);
+    if (ones === tens) ones = (ones + 1) % 10;
+    const full = tens * 10 + ones;
+    const askTens = Math.random() < 0.5;
+    const targetName = askTens ? "دهگان" : "یکان";
+    const ans = askTens ? tens : ones;
+    return {
+      mode: "g1_tens_place",
+      full,
+      tens,
+      ones,
+      targetName,
+      ans,
+      subtext: "از راست به چپ: یکان، دهگان.",
+      options: uniqueNumOptions(ans, 0, 9).map((v) => ({ val: v, label: fa(v) })),
+    };
+  }
+
+  if (mode === "g1_shapes") {
+    const target = SHAPES[rand(0, SHAPES.length - 1)] ?? SHAPES[0]!;
+    return {
+      mode: "g1_shapes",
+      shape: target.kind,
+      color: target.color,
+      ans: target.name,
+      subtext: "به گوشه‌ها و ضلع‌های شکل نگاه کن و اسمش را بگو!",
+      options: [...SHAPES]
+        .sort(() => Math.random() - 0.5)
+        .map((s) => ({ val: s.name, label: s.name })),
+    };
+  }
+
+  if (mode === "g1_clock_full") {
+    const h = rand(1, 12);
+    const ans = `ساعت ${fa(h)}`;
+    const values = new Set([ans]);
+    let guard = 0;
+    while (values.size < 4 && guard < 40) {
+      guard++;
+      const h2 = ((h - 1 + rand(-3, 3) + 12) % 12) + 1;
+      values.add(`ساعت ${fa(h2)}`);
+    }
+    return {
+      mode: "g1_clock_full",
+      h,
+      ans,
+      subtext: "وقتی عقربه بزرگ روی ۱۲ است، عقربه کوچک ساعت را نشان می‌دهد!",
+      options: [...values].sort(() => Math.random() - 0.5).map((v) => ({ val: v, label: v })),
+    };
+  }
+
   const th = rand(1, 8);
   const hu = rand(1, 9);
   const te = rand(1, 9);
@@ -545,16 +857,34 @@ const MIX_POOL = [
   "num_place",
 ];
 
+const G1_MIX_POOL = [
+  "g1_count",
+  "g1_compare",
+  "g1_pattern",
+  "g1_add_visual",
+  "g1_add_quiz",
+  "g1_sub_visual",
+  "g1_sub_quiz",
+  "g1_tens_read",
+  "g1_shapes",
+  "g1_clock_full",
+];
+
+const VISUAL_THEME_MODES = new Set(["mul_visual", "g1_count", "g1_add_visual", "g1_sub_visual"]);
+
 export function buildWorldQuestions(mode: string): Question[] {
   if (mode === "mixed") {
     return MIX_POOL.map((kind) => makeWorldQuestion(kind));
+  }
+  if (mode === "g1_mixed") {
+    return G1_MIX_POOL.map((kind) => makeWorldQuestion(kind));
   }
   const count = mode === "mul_speed" ? 120 : 10;
   const questions: Question[] = [];
   let previousVisualThemeIdx = -1;
   for (let i = 0; i < count; i++) {
     const question = makeWorldQuestion(mode, previousVisualThemeIdx);
-    if (question.mode === "mul_visual") {
+    if (VISUAL_THEME_MODES.has(question.mode) && "theme" in question) {
       previousVisualThemeIdx = VISUAL_THEMES.findIndex((t) => t.icon === question.theme.icon);
     }
     questions.push(question);

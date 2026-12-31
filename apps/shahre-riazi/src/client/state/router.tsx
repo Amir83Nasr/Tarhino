@@ -14,15 +14,28 @@ import {
   useState,
 } from "react";
 
-import { normalizeWorldKey, type WorldKey } from "../game/worlds";
+import {
+  type Grade,
+  isGrade,
+  isWorldKey,
+  normalizeWorldKey,
+  type WorldKey,
+  WORLDS,
+} from "../game/worlds";
 
-export type Route = { page: "hub" } | { page: "world"; worldKey: WorldKey };
+export type Route =
+  { page: "hub"; grade?: Grade } | { page: "world"; worldKey: WorldKey; grade: Grade };
 
 export function parseRoute(url: URL): Route {
+  const gradeParam = url.searchParams.get("grade");
+  const explicitGrade = isGrade(gradeParam) ? gradeParam : undefined;
   if (/\/world(?:\.html)?\/?$/.test(url.pathname)) {
-    return { page: "world", worldKey: normalizeWorldKey(url.searchParams.get("world")) };
+    const worldParam = url.searchParams.get("world");
+    const worldKey = normalizeWorldKey(worldParam, explicitGrade);
+    const grade = isWorldKey(worldParam) ? WORLDS[worldKey].grade : (explicitGrade ?? "3");
+    return { page: "world", worldKey, grade };
   }
-  return { page: "hub" };
+  return explicitGrade ? { page: "hub", grade: explicitGrade } : { page: "hub" };
 }
 
 type RouterValue = {

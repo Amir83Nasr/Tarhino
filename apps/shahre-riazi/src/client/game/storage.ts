@@ -5,6 +5,7 @@ export const STORAGE_KEYS = {
   bestSpeed: "zd_speed",
   companion: "zd_companion",
   music: "zd_music",
+  grade: "zd_grade",
 } as const;
 
 export function readStorage(key: string): string | null {

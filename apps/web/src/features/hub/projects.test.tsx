@@ -19,7 +19,8 @@ describe("getProjects", () => {
       ["teacher-panel", TEACHER_PANEL_PATH],
       ["teacher-planner", TEACHER_PLANNER_PATH],
       ["library", LIBRARY_PATH],
-      ["shahre-riazi", DEFAULT_GAME_URL],
+      ["shahre-riazi-1", `${DEFAULT_GAME_URL}/?grade=1`],
+      ["shahre-riazi", `${DEFAULT_GAME_URL}/?grade=3`],
     ]);
   });
 
@@ -34,7 +35,8 @@ describe("getProjects", () => {
       TEACHER_PANEL_PATH,
       TEACHER_PLANNER_PATH,
       LIBRARY_PATH,
-      "https://game.example.com",
+      "https://game.example.com/?grade=1",
+      "https://game.example.com/?grade=3",
     ]);
   });
 
