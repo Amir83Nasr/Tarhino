@@ -19,25 +19,30 @@ describe("getProjects", () => {
       ["teacher-panel", TEACHER_PANEL_PATH],
       ["teacher-planner", TEACHER_PLANNER_PATH],
       ["library", LIBRARY_PATH],
-      ["shahre-riazi-1", `${DEFAULT_GAME_URL}/?grade=1`],
-      ["shahre-riazi", `${DEFAULT_GAME_URL}/?grade=3`],
+      ["shahre-danayi", DEFAULT_GAME_URL],
     ]);
   });
 
-  test("keeps internal paths even when legacy env URLs are set, and uses SHAHRE_RIAZI_URL for the game", () => {
+  test("keeps internal paths even when legacy env URLs are set, and uses SHAHRE_DANAYI_URL / SHAHRE_RIAZI_URL for the game", () => {
     const projects = getProjects({
       TEACHER_PANEL_URL: "http://localhost:3999/class",
       TEACHER_PLANNER_URL: "http://localhost:3999/planner",
       TEACHER_LIBRARY_URL: "http://localhost:3999/library",
-      SHAHRE_RIAZI_URL: "https://game.example.com",
+      SHAHRE_DANAYI_URL: "https://danayi.example.com",
     });
     expect(projects.map((project) => project.href)).toEqual([
       TEACHER_PANEL_PATH,
       TEACHER_PLANNER_PATH,
       LIBRARY_PATH,
-      "https://game.example.com/?grade=1",
-      "https://game.example.com/?grade=3",
+      "https://danayi.example.com",
     ]);
+
+    const legacyProjects = getProjects({
+      SHAHRE_RIAZI_URL: "https://game.example.com",
+    });
+    expect(legacyProjects.find((p) => p.id === "shahre-danayi")?.href).toBe(
+      "https://game.example.com",
+    );
   });
 
   test("disables the library card in production when object storage is not configured", () => {
@@ -71,7 +76,8 @@ describe("HubContent", () => {
     const html = renderToStaticMarkup(<HubContent projects={getProjects({})} />);
     expect(html).toContain("کلاس معلم");
     expect(html).toContain("برنامه‌ریز معلم");
-    expect(html).toContain("شهر ریاضی");
+    expect(html).toContain("شهر دانایی");
+    expect(html).toContain("ریاضی و فارسی");
     expect(html).toContain("کتابخانه معلم");
     expect(html).toContain('href="/class"');
     expect(html).toContain('href="/planner"');

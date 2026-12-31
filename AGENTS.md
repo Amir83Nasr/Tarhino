@@ -17,7 +17,7 @@ This file provides essential project rules, architecture boundaries, and workflo
   - `/library` — «کتابخانه معلم» (آپلود، پیش‌نمایش و دانلود ویدیو/PDF/فایل کلاس؛ فایل‌ها در S3)
   - `/` — وقتی وارد نشده باشی فرم ورود را نشان می‌دهد؛ ورود با یک رمز عبور مشترک (کوکی امضاشده‌ی HttpOnly) و همه‌ی بخش‌ها و APIها پشت `src/proxy.ts` محافظت می‌شوند (بدون ورود جداگانه برای هر بخش). اپ روی پورت `3000` اجرا می‌شود
   - `/api/*` — Route Handlers (داده‌ی معلم و API کتابخانه)
-- **Shahr Riyazi Game (`apps/shahre-riazi`):** Standalone React 19 SPA bundled by Bun (`src/client/`, built to `dist/client/`) and served by a Bun server (`src/server.ts`) on port `3002`; the built client is also directly deployable to any static host (GitHub Pages via `.github/workflows/deploy-game.yml`)
+- **Shahr Danayi Game (`apps/shahre-danayi`):** Standalone React 19 SPA («شهر دانایی» — multi-grade, multi-subject math & Persian game) bundled by Bun (`src/client/`, built to `dist/client/`) and served by a Bun server (`src/server.ts`) on port `3002`; the built client is also directly deployable to any static host (GitHub Pages via `.github/workflows/deploy-game.yml`)
 - **Database (`packages/db`):** PostgreSQL 19 + Prisma `7.10.1` (`prisma.config.ts` + `@prisma/adapter-pg`) — stores `teacher_data` (teacher panel document) and `library_files` metadata
 - **Object Storage:** S3-compatible (e.g. Hamravesh Object Storage) for teacher library blobs, accessed with SigV4 presigned URLs (`apps/web/src/lib/s3.ts`); no `@aws-sdk` dependency
 - **Shared Contracts (`packages/shared`):** Shared TypeScript types and helpers
@@ -33,7 +33,7 @@ This file provides essential project rules, architecture boundaries, and workflo
 Tarhino/
 ├── apps/
 │   ├── web/            # Next.js app: hub, class, planner, library, auth, APIs (@tarhino/web)
-│   └── shahre-riazi/   # Shahr Riyazi math game (@tarhino/shahre-riazi)
+│   └── shahre-danayi/  # Shahr Danayi game: math & Persian (@tarhino/shahre-danayi)
 ├── packages/
 │   ├── db/             # Prisma 7 schema, migrations, and client (@tarhino/db)
 │   ├── shared/         # Shared TypeScript types and helpers (@tarhino/shared)
@@ -72,7 +72,7 @@ Tarhino/
    - PostgreSQL is the single source of truth: one JSON document in `teacher_data` (`id = 1`, `payload`, `version`), shared by `/class` and `/planner` and across all devices. No accounts, phone numbers/OTP, or third-party cloud services.
    - `use-app-data.ts` loads via `GET /api/teacher-data`, applies changes optimistically, debounces `PUT /api/teacher-data` with `baseVersion`, rebases queued updaters on `409` conflicts, and refreshes on focus/visibility/polling. On first load, legacy `localStorage` data (`tarhino.mom-teacher.v1`) is migrated once and the key removed.
    - Keep the app's `src/app/print.css` for report-card and lesson-plan printing.
-   - PWA assets and branding for `apps/web` live in `apps/web/public/` (`manifest.webmanifest`, `sw.js`, `favicon.ico`, `icons/*`, installed name `Tarhino`). The service worker must never cache `/api/*` or `/files/*` responses. Standalone game `apps/shahre-riazi` keeps its own static manifest and icons (`src/client/public/`, copied to `dist/client/`) with relative paths for GitHub Pages.
+   - PWA assets and branding for `apps/web` live in `apps/web/public/` (`manifest.webmanifest`, `sw.js`, `favicon.ico`, `icons/*`, installed name `Tarhino`). The service worker must never cache `/api/*` or `/files/*` responses. Standalone game `apps/shahre-danayi` keeps its own static manifest and icons (`src/client/public/`, copied to `dist/client/`) with relative paths for GitHub Pages.
    - Feature code lives under `src/features/`; domain helpers (`data.ts`, `holidays.ts`, `lesson-plan.ts`, `teacher-data.ts`, `library-file.ts`, `lib/auth.ts`, `lib/s3.ts`) stay pure and unit-tested, and UI reuses the shared Jalali/Persian helpers from `@tarhino/ui/lib/*`.
 7. **Teacher Library (`apps/web/src/features/library`, `/library`):**
    - File metadata lives in PostgreSQL (`library_files`); blobs live in S3-compatible object storage. Browser uploads go directly to S3 with a short-lived presigned `PUT` URL (`/api/files/presign`), never through the Next.js server. When `S3_*` is unset in local dev, blobs are stored under `<repo>/data/library/<uuid>` with uploads to `/api/files/upload` and streaming from `/files/[id]`.

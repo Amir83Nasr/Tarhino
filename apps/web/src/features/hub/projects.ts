@@ -57,7 +57,10 @@ export function getProjects(
   requestUrl?: URL,
 ): HubProject[] {
   const libraryEnabled = isLibraryEnabled(env);
-  const gameBaseUrl = resolveGameUrl(env.SHAHRE_RIAZI_URL ?? DEFAULT_GAME_URL, requestUrl);
+  const gameBaseUrl = resolveGameUrl(
+    env.SHAHRE_DANAYI_URL ?? env.SHAHRE_RIAZI_URL ?? DEFAULT_GAME_URL,
+    requestUrl,
+  );
   const projects: HubProject[] = [
     {
       id: "teacher-panel",
@@ -94,22 +97,13 @@ export function getProjects(
         : "برای فعال‌سازی کتابخانه، آبجکت استوریج (S3) را وصل کنید.",
     },
     {
-      id: "shahre-riazi-1",
-      title: "شهر ریاضی اول",
-      badge: "بازی آموزشی • پایه اول",
+      id: "shahre-danayi",
+      title: "شهر دانایی",
+      badge: "بازی آموزشی • ریاضی و فارسی",
       description:
-        "بازی ریاضی اول ابتدایی همراه میلو؛ شمارش، جمع، تفریق، ده‌تایی، شکل‌ها و ساعت کامل.",
-      cta: "شروع بازی اول",
-      href: withQueryParam(gameBaseUrl, "grade", "1"),
-      icon: "game",
-    },
-    {
-      id: "shahre-riazi",
-      title: "شهر ریاضی سوم",
-      badge: "بازی آموزشی • پایه سوم",
-      description: "بازی ریاضی سوم ابتدایی همراه میلو؛ سرزمین‌ها را بگرد و ستاره جمع کن.",
-      cta: "شروع بازی سوم",
-      href: withQueryParam(gameBaseUrl, "grade", "3"),
+        "بازی آموزشی چندپایه همراه میلو؛ ریاضی اول و سوم و فارسی اول با سرزمین‌های متنوع و ستاره.",
+      cta: "ورود به شهر دانایی",
+      href: gameBaseUrl,
       icon: "game",
     },
   ];

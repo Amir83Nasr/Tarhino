@@ -10,8 +10,8 @@
         "typescript": "7.0.2",
       },
     },
-    "apps/shahre-riazi": {
-      "name": "@tarhino/shahre-riazi",
+    "apps/shahre-danayi": {
+      "name": "@tarhino/shahre-danayi",
       "version": "0.1.0",
       "dependencies": {
         "react": "19.3.1",
@@ -332,7 +332,7 @@
 
     "@tarhino/db": ["@tarhino/db@workspace:packages/db"],
 
-    "@tarhino/shahre-riazi": ["@tarhino/shahre-riazi@workspace:apps/shahre-riazi"],
+    "@tarhino/shahre-danayi": ["@tarhino/shahre-danayi@workspace:apps/shahre-danayi"],
 
     "@tarhino/shared": ["@tarhino/shared@workspace:packages/shared"],
 

@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     default: "طرحینو",
     template: "%s | طرحینو",
   },
-  description: "هاب پروژه‌های طرحینو؛ کلاس معلم، برنامه‌ریز، کتابخانه و شهر ریاضی",
+  description: "هاب پروژه‌های طرحینو؛ کلاس معلم، برنامه‌ریز، کتابخانه و شهر دانایی",
   applicationName: "Tarhino",
   manifest: "/manifest.webmanifest",
   appleWebApp: {

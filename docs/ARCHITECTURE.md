@@ -55,6 +55,7 @@ Tarhino uses **Bun workspaces** orchestrated by **Turborepo** (`turbo.json`).
 ## Shahr Riyazi Game (`apps/shahre-riazi`)
 
 - Standalone React 19 SPA (`src/client/`) built by `src/build-client.ts` into a self-contained `dist/client/` (relative asset paths), served by a Bun static server (`src/server.ts`) with byte-range support for background audio.
+- Clean query-based routes defined in `src/routes.ts` and `src/client/state/routes.ts`: hub at `/?grade=…&subject=…` and worlds at `/world/?world=…`; legacy `index.html` / `world.html` routes redirect to canonical URLs.
 - Deployable statically to GitHub Pages (`.github/workflows/deploy-game.yml`) or by running the Bun server. Progress is stored in browser `localStorage` (public, no login).
 
 ## Database (`packages/db`)

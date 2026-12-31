@@ -19,7 +19,7 @@ dev: ## Run the web app (hub, teacher panel, library) and the game in parallel
 dev-web: ## Run the web app (hub, teacher panel, planner, library) only
 	bun run dev:web
 
-dev-game: ## Run Shahr Riyazi game only
+dev-game: ## Run Shahr Danayi game only
 	bun run dev:game
 
 build: ## Build all apps and packages
