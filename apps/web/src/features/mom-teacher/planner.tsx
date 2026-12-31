@@ -48,6 +48,12 @@ interface PlannerProps {
   update: (updater: (current: AppData) => AppData) => void;
 }
 
+const CATEGORY_DOT_SELECTED: Record<TaskCategory, string> = {
+  school: "bg-sky-700 dark:bg-sky-700",
+  hosseiniyeh: "bg-violet-700 dark:bg-violet-700",
+  home: "bg-rose-700 dark:bg-rose-700",
+};
+
 const CATEGORY_DOT: Record<TaskCategory, string> = {
   school: "bg-sky-400",
   hosseiniyeh: "bg-violet-400",
@@ -87,7 +93,7 @@ export function Planner({ data, update }: PlannerProps) {
     setSelectedKey(key);
     if (typeof window === "undefined") return;
     const frame = document.querySelector<HTMLElement>("[data-app-frame]");
-    const layoutWidth = frame ? frame.getBoundingClientRect().width : window.innerWidth;
+    const layoutWidth = frame ? frame.clientWidth : window.innerWidth;
     if (layoutWidth < 768) {
       window.requestAnimationFrame(() => {
         document
@@ -120,12 +126,12 @@ export function Planner({ data, update }: PlannerProps) {
               >
                 <ChevronRight className="size-4" aria-hidden="true" />
               </Button>
-              <div className="text-center">
-                <p aria-live="polite" className="text-base font-bold">
+              <div className="min-w-0 text-center">
+                <p aria-live="polite" className="text-base font-bold whitespace-nowrap">
                   {JALALI_MONTH_NAMES[view.month - 1]} {toPersianDigits(view.year)}
                 </p>
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex shrink-0 items-center gap-1">
                 <Button type="button" variant="outline" size="sm" onClick={goToToday}>
                   امروز
                 </Button>
@@ -215,7 +221,10 @@ export function Planner({ data, update }: PlannerProps) {
                         {taskCategories.map((category) => (
                           <span
                             key={category}
-                            className={cn("size-1.5 rounded-full", CATEGORY_DOT[category])}
+                            className={cn(
+                              "size-1.5 rounded-full",
+                              isSelected ? CATEGORY_DOT_SELECTED[category] : CATEGORY_DOT[category],
+                            )}
                           />
                         ))}
                       </span>
@@ -350,7 +359,7 @@ function DayPanel({
                 <div className="min-w-0 flex-1">
                   <p
                     className={cn(
-                      "text-sm leading-6 font-medium",
+                      "text-sm leading-6 font-medium break-words",
                       task.done && "text-muted-foreground line-through",
                     )}
                   >

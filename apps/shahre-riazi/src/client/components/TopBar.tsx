@@ -7,20 +7,16 @@ type TopBarProps = {
   world?: WorldConfig;
   grade: Grade;
   onSelectGrade: (grade: Grade) => void;
-  onOpenPicker: () => void;
 };
 
-export function TopBar({ world, grade, onSelectGrade, onOpenPicker }: TopBarProps) {
-  const { companion, musicOn, toggleMusic } = useProgress();
+export function TopBar({ world, grade, onSelectGrade }: TopBarProps) {
+  const { musicOn, toggleMusic } = useProgress();
   const gradeMeta = GRADES[grade];
 
   return (
     <div className="topbar">
       {world ? (
         <div className="brand">
-          <div className="brandmark" id="worldBrandMark">
-            {world.icon}
-          </div>
           <div>
             <span id="worldTitle">{world.title}</span>
             <small id="worldSubtitle">{world.subtitle}</small>
@@ -28,17 +24,6 @@ export function TopBar({ world, grade, onSelectGrade, onOpenPicker }: TopBarProp
         </div>
       ) : (
         <div className="brand">
-          <button
-            type="button"
-            className="brandmark"
-            id="hubBrandMark"
-            onClick={onOpenPicker}
-            aria-haspopup="dialog"
-            title={`همراه فعلی: ${companion.name} — برای تغییر بزن`}
-            aria-label={`تغییر دوست؛ همراه فعلی ${companion.name}`}
-          >
-            {companion.icon}
-          </button>
           <div>
             {gradeMeta.title}
             <small>{gradeMeta.subtitle}</small>
@@ -60,21 +45,6 @@ export function TopBar({ world, grade, onSelectGrade, onOpenPicker }: TopBarProp
             </button>
           ))}
         </div>
-        {world && (
-          <button
-            type="button"
-            className="pill companion-pill"
-            id="worldCompanionBtn"
-            onClick={onOpenPicker}
-            aria-haspopup="dialog"
-            title={`همراه فعال: ${companion.name} — برای تغییر بزن`}
-          >
-            <span id="worldCompanionIcon">{companion.icon}</span>
-            <span className="hide-sm" id="worldCompanionName">
-              {companion.name}
-            </span>
-          </button>
-        )}
         <button type="button" className="pill" id="musicBtn" onClick={toggleMusic}>
           {musicOn ? "🎵 آهنگ روشن" : "🎵 آهنگ خاموش"}
         </button>

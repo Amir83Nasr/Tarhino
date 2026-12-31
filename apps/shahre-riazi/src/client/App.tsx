@@ -7,17 +7,16 @@ import { HubPage } from "./components/HubPage";
 import { TopBar } from "./components/TopBar";
 import { WorldPage } from "./components/WorldPage";
 import { gameAudio } from "./game/audio";
-import { type Grade, GRADES, WORLDS } from "./game/worlds";
+import { type Grade, WORLDS } from "./game/worlds";
 import { useProgress } from "./state/progress";
 import { RouterProvider, useRouter } from "./state/router";
 
 function AppShell() {
   const { route, navigate } = useRouter();
-  const { companion, grade: storedGrade, setGrade } = useProgress();
+  const { grade: storedGrade, setGrade, companion } = useProgress();
   const [pickerOpen, setPickerOpen] = useState(false);
 
   const activeGrade: Grade = route.grade ?? storedGrade;
-  const gradeMeta = GRADES[activeGrade];
 
   useEffect(() => {
     if (route.grade && route.grade !== storedGrade) {
@@ -41,20 +40,27 @@ function AppShell() {
   }, []);
   const closePicker = useCallback(() => setPickerOpen(false), []);
 
-  useEffect(() => {
-    document.title = `${gradeMeta.title} | ماجراجویی با ${companion.name}`;
-  }, [gradeMeta.title, companion.name]);
-
   const world = route.page === "world" ? WORLDS[route.worldKey] : undefined;
+
+  const ambientIcons = [
+    companion.floats[0] ?? companion.icon,
+    companion.floats[1] ?? "✨",
+    companion.floats[2] ?? "⭐",
+    companion.icon,
+    companion.floats[0] ?? "✨",
+    companion.floats[1] ?? companion.icon,
+  ];
 
   return (
     <div className="app">
-      <TopBar
-        world={world}
-        grade={activeGrade}
-        onSelectGrade={handleSelectGrade}
-        onOpenPicker={openPicker}
-      />
+      <div className="ambient-theme-layer" aria-hidden="true">
+        {ambientIcons.map((icon, i) => (
+          <span key={`${companion.id}-${i}`} className={`ambient-ico a${i + 1}`}>
+            {icon}
+          </span>
+        ))}
+      </div>
+      <TopBar world={world} grade={activeGrade} onSelectGrade={handleSelectGrade} />
       {route.page === "hub" ? (
         <HubPage grade={activeGrade} onSelectGrade={handleSelectGrade} onOpenPicker={openPicker} />
       ) : (

@@ -1069,20 +1069,22 @@ function EvaluationPanel({ data, update }: ClassBookProps) {
                     className="border-border flex flex-col gap-3 rounded-xl border p-3"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold">{assessment.title}</p>
-                        <p className="text-muted-foreground mt-0.5 text-[11px]">
-                          {formatJalaliLong(assessmentDay)}
-                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-2">
+                          <span className="text-muted-foreground text-[11px]">
+                            {formatJalaliLong(assessmentDay)}
+                          </span>
+                          {score?.level ? (
+                            <Badge variant="outline" className={LEVEL_BADGE[score.level]}>
+                              {levelLabel(score.level)}
+                            </Badge>
+                          ) : (
+                            <span className="text-muted-foreground text-[11px]">نمره ثبت نشده</span>
+                          )}
+                        </div>
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
-                        {score?.level ? (
-                          <Badge variant="outline" className={LEVEL_BADGE[score.level]}>
-                            {levelLabel(score.level)}
-                          </Badge>
-                        ) : (
-                          <span className="text-muted-foreground text-xs">نمره ثبت نشده</span>
-                        )}
                         <Button
                           type="button"
                           variant="ghost"
@@ -1153,7 +1155,7 @@ function EvaluationPanel({ data, update }: ClassBookProps) {
                       placeholder="توضیح اختیاری برای این ارزشیابی…"
                       aria-label={`توضیح ${assessment.title} برای ${getStudentFullName(activeStudent)}`}
                       rows={2}
-                      className="min-h-16 text-xs"
+                      className="min-h-16 text-base md:text-xs"
                     />
 
                     {pendingDelete ? (
@@ -1361,7 +1363,7 @@ function ReportPanel({ data, update }: ClassBookProps) {
                         placeholder="توضیح اختیاری این درس در کارنامه…"
                         aria-label={`توضیح کارنامه‌ی ${subject.name} برای ${fullName}`}
                         rows={2}
-                        className="min-h-16 text-xs"
+                        className="min-h-16 text-base md:text-xs"
                       />
                     </div>
                   );

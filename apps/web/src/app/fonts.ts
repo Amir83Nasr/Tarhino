@@ -27,6 +27,10 @@ export const iranYekanX = localFont({
       path: "../../../../packages/ui/fonts/iran-yekan-x/IRANYekanX-ExtraBold.woff2",
       weight: "800",
     },
+    {
+      path: "../../../../packages/ui/fonts/iran-yekan-x/IRANYekanX-Black.woff2",
+      weight: "900",
+    },
   ],
   variable: "--font-sans",
   display: "swap",

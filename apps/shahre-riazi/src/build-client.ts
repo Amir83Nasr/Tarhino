@@ -8,6 +8,7 @@ import { join, resolve } from "node:path";
 
 const root = resolve(import.meta.dir, "..");
 const clientSrc = join(root, "src", "client");
+const sharedFontsDir = resolve(root, "..", "..", "packages", "ui", "fonts", "iran-yekan-x");
 const outDir = join(root, "dist", "client");
 
 const minify = process.env.NODE_ENV !== "development";
@@ -34,6 +35,7 @@ const css = await Bun.build({
   outdir: outDir,
   minify,
   naming: "styles.[ext]",
+  external: ["./fonts/*"],
 });
 if (!css.success) {
   console.error("Client stylesheet build failed:");
@@ -46,5 +48,7 @@ await Bun.write(join(outDir, "index.html"), html);
 // Static hosts serve one HTML shell for every page route.
 await Bun.write(join(outDir, "world.html"), html);
 await cp(join(clientSrc, "assets"), join(outDir, "assets"), { recursive: true });
+await cp(sharedFontsDir, join(outDir, "fonts"), { recursive: true });
+await cp(join(clientSrc, "public"), outDir, { recursive: true });
 
 console.log(`Built Shahr Riyazi client → ${outDir}`);

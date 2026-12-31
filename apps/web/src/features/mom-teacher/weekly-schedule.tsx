@@ -289,7 +289,7 @@ export function WeeklySchedule({ data, update }: WeeklyScheduleProps) {
             </DrawerDescription>
           </DrawerHeader>
           <form onSubmit={handleAdd} className="flex flex-col gap-3">
-            <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="روز هفته">
+            <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="روز هفته">
               {SCHOOL_DAYS.map((day) => {
                 const active = weekday === day;
                 return (
@@ -299,7 +299,7 @@ export function WeeklySchedule({ data, update }: WeeklyScheduleProps) {
                     aria-pressed={active}
                     onClick={() => setWeekday(day)}
                     className={cn(
-                      "focus-visible:ring-ring/50 h-11 rounded-xl border px-1 text-xs font-medium transition-colors outline-none focus-visible:ring-3",
+                      "focus-visible:ring-ring/50 h-11 rounded-xl border px-2 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3",
                       active
                         ? "bg-primary text-primary-foreground border-transparent"
                         : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground",

@@ -39,7 +39,12 @@
   }
 
   [data-sonner-toaster],
-  [data-slot="drawer-portal"] {
+  [data-slot="drawer-portal"],
+  [data-slot="dialog-portal"],
+  [data-slot="sheet-portal"],
+  [data-slot="popover-portal"],
+  [data-slot="select-portal"],
+  [data-slot="tooltip-portal"] {
     display: none !important;
   }
 }

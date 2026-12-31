@@ -1,6 +1,6 @@
-# شهر ریاضی سوم
+# شهر ریاضی
 
-بازی آموزشی ریاضی سوم ابتدایی با ماجراجویی و شخصیت همراه میلو؛ یک اپلیکیشن مستقل React 19 که با Bun بیلد و سرو می‌شود.
+بازی آموزشی ریاضی با ماجراجویی و شخصیت همراه میلو؛ یک اپلیکیشن مستقل React 19 که با Bun بیلد و سرو می‌شود.
 
 ## اجرا در مونوریپو
 
@@ -27,6 +27,7 @@ bun run --filter @tarhino/shahre-riazi start
 - `dist/client/index.html` و `dist/client/world.html` — پوسته‌ی HTML اپ (هر دو مسیرها را پوشش می‌دهند)
 - `dist/client/app.js` — باندل React (با Bun bundler)
 - `dist/client/styles.css` — استایل‌های باندل‌شده و مینیفای‌شده
+- `dist/client/manifest.webmanifest`، `dist/client/favicon.ico` و `dist/client/icons/*` — فایل‌های PWA و آیکون‌های نصب بازی
 - `dist/client/assets/audio/bgm.mp3` — آهنگ پس‌زمینه
 
 `dist/server.js` همان `dist/client/` را با پشتیبانی از درخواست‌های Range برای صدا سرو می‌کند (`GAME_CLIENT_DIR` این مسیر را بازنویسی می‌کند).

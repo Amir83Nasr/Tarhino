@@ -73,13 +73,13 @@ export function LoginForm({ next }: { next?: string }) {
                 autoComplete="current-password"
                 autoFocus
                 required
-                className="bg-background pr-11 text-left"
+                className="bg-background pr-12 text-left md:pr-10"
               />
               <button
                 type="button"
                 onClick={() => setVisible((current) => !current)}
                 aria-label={visible ? "پنهان کردن رمز" : "نمایش رمز"}
-                className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute top-1/2 right-1 flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-xl outline-none focus-visible:ring-2"
+                className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute top-1/2 right-0.5 flex size-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-xl outline-none focus-visible:ring-2 md:right-1 md:size-8"
               >
                 {visible ? (
                   <EyeOff className="size-4" aria-hidden="true" />

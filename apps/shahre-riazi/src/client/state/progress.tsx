@@ -25,6 +25,13 @@ import {
   writeBestSpeed,
   writeStars,
 } from "../game/companions";
+import {
+  type Difficulty,
+  readDifficulty,
+  readTypingMode,
+  writeDifficulty,
+  writeTypingMode,
+} from "../game/difficulty";
 import { type Grade, readGrade, writeGrade } from "../game/worlds";
 
 type ProgressValue = {
@@ -33,11 +40,15 @@ type ProgressValue = {
   companion: Companion;
   musicOn: boolean;
   grade: Grade;
-  addStar: () => void;
+  difficulty: Difficulty;
+  typingMode: boolean;
+  addStars: (count?: number) => void;
   recordBestSpeed: (speed: number) => void;
   selectCompanion: (id: string) => void;
   toggleMusic: () => void;
   setGrade: (grade: Grade) => void;
+  setDifficulty: (difficulty: Difficulty) => void;
+  setTypingMode: (enabled: boolean) => void;
 };
 
 const ProgressContext = createContext<ProgressValue | null>(null);
@@ -55,6 +66,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const [companionId, setCompanionId] = useState(() => getSelectedId());
   const [musicOn, setMusicOn] = useState(() => gameAudio.isMusicEnabled());
   const [grade, setGradeState] = useState<Grade>(() => readGrade());
+  const [difficulty, setDifficultyState] = useState<Difficulty>(() => readDifficulty());
+  const [typingMode, setTypingModeState] = useState<boolean>(() => readTypingMode());
 
   const companion = getCompanion(companionId) ?? COMPANIONS[0]!;
 
@@ -66,11 +79,13 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     document.body.classList.add("class-mode");
   }, []);
 
-  const addStar = useCallback(() => {
-    const next = stars + 1;
-    setStars(next);
-    writeStars(next);
-  }, [stars]);
+  const addStars = useCallback((count = 1) => {
+    setStars((prev) => {
+      const next = prev + count;
+      writeStars(next);
+      return next;
+    });
+  }, []);
 
   const recordBestSpeed = useCallback((speed: number) => {
     setBestSpeed(speed);
@@ -108,6 +123,16 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     writeGrade(next);
   }, []);
 
+  const setDifficulty = useCallback((next: Difficulty) => {
+    setDifficultyState(next);
+    writeDifficulty(next);
+  }, []);
+
+  const setTypingMode = useCallback((enabled: boolean) => {
+    setTypingModeState(enabled);
+    writeTypingMode(enabled);
+  }, []);
+
   const value = useMemo<ProgressValue>(
     () => ({
       stars,
@@ -115,11 +140,15 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       companion,
       musicOn,
       grade,
-      addStar,
+      difficulty,
+      typingMode,
+      addStars,
       recordBestSpeed,
       selectCompanion,
       toggleMusic,
       setGrade,
+      setDifficulty,
+      setTypingMode,
     }),
     [
       stars,
@@ -127,11 +156,15 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       companion,
       musicOn,
       grade,
-      addStar,
+      difficulty,
+      typingMode,
+      addStars,
       recordBestSpeed,
       selectCompanion,
       toggleMusic,
       setGrade,
+      setDifficulty,
+      setTypingMode,
     ],
   );
 

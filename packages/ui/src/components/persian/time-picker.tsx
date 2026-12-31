@@ -219,7 +219,7 @@ export function TimePicker({
           type="button"
           disabled={disabled}
           aria-label={ariaLabel}
-          className="border-input bg-background text-foreground focus-visible:border-ring focus-visible:ring-ring/50 data-[popup-open]:border-ring data-[popup-open]:ring-ring/50 flex h-11 w-full items-center gap-2 rounded-2xl border px-3 pe-9 text-base transition-colors outline-none focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-50 md:h-10 md:text-sm"
+          className="border-input bg-background text-foreground focus-visible:border-ring focus-visible:ring-ring/50 data-[popup-open]:border-ring data-[popup-open]:ring-ring/50 flex h-11 w-full items-center gap-2 rounded-2xl border px-3 pe-11 text-base transition-colors outline-none focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-50 md:h-10 md:pe-9 md:text-sm"
         >
           <Clock className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
           <span
@@ -261,7 +261,7 @@ export function TimePicker({
           aria-label={`پاک کردن ${ariaLabel}`}
           disabled={disabled}
           onClick={() => onChange("")}
-          className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 absolute end-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50"
+          className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 absolute end-0.5 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-xl transition-colors outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 md:end-1.5 md:size-7 md:rounded-lg"
         >
           <X className="size-3.5" aria-hidden="true" />
         </button>

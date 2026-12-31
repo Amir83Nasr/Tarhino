@@ -64,7 +64,7 @@ export function LibraryView({ tab = "files" }: { tab?: "files" | "upload" }) {
               role="tabpanel"
               aria-labelledby="tab-upload"
               hidden={!uploadActive}
-              className="flex flex-col gap-4"
+              className={uploadActive ? "flex flex-col gap-4" : "hidden flex-col gap-4"}
             >
               <Card className="gap-0 p-0">
                 <CardContent className="p-5 sm:p-6">
@@ -108,7 +108,7 @@ export function LibraryView({ tab = "files" }: { tab?: "files" | "upload" }) {
                       type="submit"
                       id="upload-button"
                       hidden
-                      className={`${buttonVariants({ size: "default" })} gap-1.5 self-start`}
+                      className={`${buttonVariants({ size: "default" }).replace(/\binline-flex\b/, "hidden")} gap-1.5 self-start`}
                     >
                       <Upload className="size-4" aria-hidden="true" />
                       بارگذاری
@@ -132,7 +132,7 @@ export function LibraryView({ tab = "files" }: { tab?: "files" | "upload" }) {
               role="tabpanel"
               aria-labelledby="tab-files"
               hidden={!filesActive}
-              className="flex flex-col gap-4"
+              className={filesActive ? "flex flex-col gap-4" : "hidden flex-col gap-4"}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-lg font-bold tracking-tight">فایل‌های من</h2>
@@ -164,7 +164,7 @@ export function LibraryView({ tab = "files" }: { tab?: "files" | "upload" }) {
                   type="search"
                   placeholder="جست‌وجو در نام فایل‌ها…"
                   aria-label="جست‌وجو در فایل‌ها"
-                  className="border-input bg-background placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-11 w-full rounded-2xl border px-3 text-sm transition-colors outline-none focus-visible:ring-3 sm:w-64 md:h-10"
+                  className="border-input bg-background placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-11 w-full rounded-2xl border px-3 text-base transition-colors outline-none focus-visible:ring-3 sm:w-64 md:h-10 md:text-sm"
                 />
                 <div id="kind-filter-root" className="relative w-full sm:w-40">
                   <button
@@ -174,7 +174,7 @@ export function LibraryView({ tab = "files" }: { tab?: "files" | "upload" }) {
                     aria-expanded="false"
                     aria-controls="kind-filter-menu"
                     aria-label="فیلتر نوع فایل"
-                    className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 flex h-11 w-full items-center justify-between gap-2 rounded-2xl border px-3 text-start text-sm transition-colors outline-none select-none focus-visible:ring-3 md:h-10"
+                    className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 flex h-11 w-full items-center justify-between gap-2 rounded-2xl border px-3 text-start text-base transition-colors outline-none select-none focus-visible:ring-3 md:h-10 md:text-sm"
                   >
                     <span id="kind-filter-label" className="min-w-0 flex-1 truncate">
                       همه
@@ -205,7 +205,9 @@ export function LibraryView({ tab = "files" }: { tab?: "files" | "upload" }) {
                         <span
                           data-check
                           hidden={option.value !== "all"}
-                          className="pointer-events-none absolute end-2 flex size-4 items-center justify-center"
+                          className={`pointer-events-none absolute end-2 size-4 items-center justify-center ${
+                            option.value === "all" ? "flex" : "hidden"
+                          }`}
                         >
                           <Check className="size-4" aria-hidden="true" />
                         </span>

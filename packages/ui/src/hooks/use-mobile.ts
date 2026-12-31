@@ -5,7 +5,9 @@ const APP_FRAME_SELECTOR = "[data-app-frame]";
 
 function getLayoutWidth(): number {
   const frame = document.querySelector<HTMLElement>(APP_FRAME_SELECTOR);
-  return frame ? frame.getBoundingClientRect().width : window.innerWidth;
+  // Use layout width (`clientWidth`), not visual width (`getBoundingClientRect`),
+  // so CSS `scale` on `.app-chassis` never flips mobile/desktop mode.
+  return frame ? frame.clientWidth : window.innerWidth;
 }
 
 export function useIsMobile() {

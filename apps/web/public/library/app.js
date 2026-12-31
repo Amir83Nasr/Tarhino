@@ -130,10 +130,15 @@ function activateTab(name) {
     }
   }
   for (const [key, panel] of Object.entries(panels)) {
-    panel.hidden = key !== name;
+    const isHidden = key !== name;
+    panel.hidden = isHidden;
+    panel.classList.toggle("hidden", isHidden);
+    panel.classList.toggle("flex", !isHidden);
   }
   syncTabUrl(name);
 }
+
+const roleTabs = tabs.filter((tab) => tab.getAttribute("role") === "tab");
 
 for (const tab of tabs) {
   tab.addEventListener("click", () => activateTab(tab.dataset.tab));
@@ -141,9 +146,10 @@ for (const tab of tabs) {
     if (tab.getAttribute("role") !== "tab") return;
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
-    const index = tabs.indexOf(tab);
+    const index = roleTabs.indexOf(tab);
     const direction = event.key === "ArrowLeft" ? 1 : -1;
-    const next = tabs[(index + direction + tabs.length) % tabs.length];
+    const next = roleTabs[(index + direction + roleTabs.length) % roleTabs.length];
+    if (!next) return;
     next.focus();
     activateTab(next.dataset.tab);
   });
@@ -169,7 +175,11 @@ function selectKind(option) {
     const selected = item === option;
     item.setAttribute("aria-selected", String(selected));
     const check = item.querySelector("[data-check]");
-    if (check) check.hidden = !selected;
+    if (check) {
+      check.hidden = !selected;
+      check.classList.toggle("hidden", !selected);
+      check.classList.toggle("flex", selected);
+    }
   }
   render();
 }
@@ -267,6 +277,8 @@ function openFileSheet(file) {
   sheetDownload.href = `${fileUrl(file.id)}?download=1`;
   const canPreview = previewType(file) !== null;
   sheetOpen.hidden = !canPreview;
+  sheetOpen.classList.toggle("hidden", !canPreview);
+  sheetOpen.classList.toggle("inline-flex", canPreview);
   sheetNoPreview.classList.toggle("hidden", canPreview);
   sheetBackdrop.classList.remove("hidden");
   fileSheet.classList.remove("hidden");
@@ -291,8 +303,16 @@ function closeFileSheet(fromHistory = false) {
     cancelAnimationFrame(sheetOpenFrame);
     sheetOpenFrame = null;
   }
-  closePreview(fromHistory);
-  if (!fromHistory) dismissModalHistory("sheet");
+  const previewWasOpen = !previewDialog.classList.contains("hidden");
+  closePreview(true);
+  if (!fromHistory) {
+    if (previewWasOpen && modalHistoryState() === "preview") {
+      historyBackGuard += 1;
+      history.go(-2);
+    } else {
+      dismissModalHistory("sheet");
+    }
+  }
   activeFile = null;
   sheetBackdrop.removeAttribute("data-open");
   fileSheet.removeAttribute("data-open");
@@ -745,6 +765,8 @@ function updateSelectedFiles() {
   selectedFiles.classList.toggle("hidden", !hasFiles);
   selectedFiles.classList.toggle("flex", hasFiles);
   uploadButton.hidden = !hasFiles;
+  uploadButton.classList.toggle("hidden", !hasFiles);
+  uploadButton.classList.toggle("inline-flex", hasFiles);
 
   if (!hasFiles) return;
 

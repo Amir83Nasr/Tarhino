@@ -8,6 +8,7 @@ import { fa } from "../game/format";
 import { isMixedWorldKey, type WorldConfig, type WorldKey, WORLDS } from "../game/worlds";
 import { useProgress } from "../state/progress";
 import { Link, useRouter } from "../state/router";
+import { DifficultyBar } from "./DifficultyBar";
 import { WorldGame } from "./WorldGame";
 
 type WorldPageProps = {
@@ -45,8 +46,9 @@ function WorldMenu({
         <p className="subtext" id="worldMenuDesc" style={{ marginTop: 0 }}>
           {world.desc}
         </p>
+        <DifficultyBar showTypingToggle />
         <div
-          className={`world-modes${world.modes.length === 5 ? " five" : ""}`}
+          className={`world-modes${world.modes.length === 5 ? " five" : world.modes.length === 4 ? " four" : ""}`}
           id="worldModesGrid"
         >
           {world.modes.map((mode) => (

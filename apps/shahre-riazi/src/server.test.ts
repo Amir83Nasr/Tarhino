@@ -17,6 +17,13 @@ beforeAll(async () => {
   );
   await writeFile(join(clientDir, "app.js"), "console.log('game');");
   await writeFile(join(clientDir, "styles.css"), "body { color: red; }");
+  await writeFile(
+    join(clientDir, "manifest.webmanifest"),
+    JSON.stringify({ name: "شهر ریاضی", icons: [] }),
+  );
+  await mkdir(join(clientDir, "icons"), { recursive: true });
+  await writeFile(join(clientDir, "icons", "icon-192.png"), new Uint8Array(16).fill(1));
+  await writeFile(join(clientDir, "favicon.ico"), new Uint8Array(16).fill(2));
   await writeFile(join(clientDir, "assets", "audio", "bgm.mp3"), new Uint8Array(200).fill(7));
   handler = createHandler(clientDir);
 });
@@ -65,6 +72,18 @@ describe("game server", () => {
     const styles = await handler(new Request("http://localhost/styles.css"));
     expect(styles.status).toBe(200);
     expect(styles.headers.get("content-type")).toContain("text/css");
+
+    const manifest = await handler(new Request("http://localhost/manifest.webmanifest"));
+    expect(manifest.status).toBe(200);
+    expect(manifest.headers.get("content-type")).toContain("application/manifest+json");
+
+    const icon = await handler(new Request("http://localhost/icons/icon-192.png"));
+    expect(icon.status).toBe(200);
+    expect(icon.headers.get("content-type")).toContain("image/png");
+
+    const favicon = await handler(new Request("http://localhost/favicon.ico"));
+    expect(favicon.status).toBe(200);
+    expect(favicon.headers.get("content-type")).toContain("image/x-icon");
   });
 
   test("supports HEAD requests and byte ranges for audio", async () => {

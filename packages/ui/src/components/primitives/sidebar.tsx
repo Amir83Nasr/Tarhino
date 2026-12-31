@@ -563,6 +563,7 @@ function SidebarMenuButton({
         side="left"
         align="center"
         hidden={state !== "collapsed" || isMobile}
+        className={cn(state !== "collapsed" || isMobile ? "md:hidden" : undefined)}
         {...tooltip}
       />
     </Tooltip>

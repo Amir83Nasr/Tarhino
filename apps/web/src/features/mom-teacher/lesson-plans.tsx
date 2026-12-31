@@ -331,7 +331,7 @@ export function LessonPlans({ data, update }: LessonPlansProps) {
                           )
                         }
                         className={cn(
-                          "h-10 rounded-xl border px-3 text-xs font-medium transition-colors",
+                          "focus-visible:ring-ring/50 h-11 min-w-20 flex-1 rounded-xl border px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-3 sm:text-sm",
                           active
                             ? "bg-primary text-primary-foreground border-transparent"
                             : "border-border bg-background text-muted-foreground hover:bg-muted",

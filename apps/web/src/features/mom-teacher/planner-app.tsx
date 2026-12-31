@@ -33,7 +33,7 @@ export function PlannerApp({ initialTab }: { initialTab?: TabId }) {
         aria-hidden="true"
         className="bg-grid-pattern pointer-events-none absolute inset-0 print:hidden"
       />
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-6 md:pb-8 print:max-w-none print:p-0">
+      <div className="relative mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-[calc(8.5rem+env(safe-area-inset-bottom))] sm:px-6 md:pb-8 print:max-w-none print:p-0">
         <AppTabs
           tabs={TABS}
           activeTab={activeTab}

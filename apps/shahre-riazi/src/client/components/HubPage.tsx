@@ -1,10 +1,11 @@
 // ── HUB PAGE ───────────────────────────────────────────────
 
-import { COMPANIONS } from "../game/companions";
+import { COMPANIONS, MAX_COMPANION_STARS } from "../game/companions";
 import { fa } from "../game/format";
 import { type Grade, GRADES, isMixedWorldKey, WORLD_KEYS_BY_GRADE, WORLDS } from "../game/worlds";
 import { useProgress } from "../state/progress";
 import { Link } from "../state/router";
+import { DifficultyBar } from "./DifficultyBar";
 
 type HubPageProps = {
   grade: Grade;
@@ -27,6 +28,8 @@ export function HubPage({ grade, onSelectGrade, onOpenPicker }: HubPageProps) {
   } else {
     progressText = `فوق‌العاده! با ${fa(stars)} ستاره همه دوستان میلو را آزاد کردی! 🏆`;
   }
+
+  const progressPct = Math.min(100, (stars / MAX_COMPANION_STARS) * 100);
 
   return (
     <section className="screen active" id="hubHome">
@@ -72,6 +75,7 @@ export function HubPage({ grade, onSelectGrade, onOpenPicker }: HubPageProps) {
               </button>
             ))}
           </div>
+          <DifficultyBar compact />
         </div>
         <div className="hero-art">
           <div className="orbit" />
@@ -122,23 +126,23 @@ export function HubPage({ grade, onSelectGrade, onOpenPicker }: HubPageProps) {
       </div>
 
       <div className="bottom-grid">
-        <div className="panel">
+        <div className="panel progress-panel">
           <h3>🌟 مسیر پیشرفت کل تو</h3>
           <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 800 }}>
             <span>{gradeMeta.progressTitle}</span>
             <span>
-              <b id="hubStars">{fa(stars)}</b> ستاره
+              <b id="hubStars">{fa(stars)}</b> از {fa(MAX_COMPANION_STARS)} ستاره
             </span>
           </div>
           <div className="progress-line">
-            <span id="hubProgress" style={{ width: `${Math.min(100, stars)}%` }} />
+            <span id="hubProgress" style={{ width: `${progressPct}%` }} />
           </div>
           <small id="hubProgressText" style={{ color: "var(--theme-muted)", fontWeight: 700 }}>
             {progressText}
           </small>
         </div>
-        <div className="panel">
-          <h3>🐾 کلکسیون دوستان میلو</h3>
+        <div className="panel companions-panel">
+          <h3>🐾 کلکسیون دوستان میلو ({fa(COMPANIONS.length)} حیوان)</h3>
           <div className="companions-row" id="companionsRow">
             {COMPANIONS.map((c) => {
               const unlocked = stars >= c.req;

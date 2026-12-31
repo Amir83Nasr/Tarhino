@@ -4,11 +4,27 @@ import { useEffect, useRef, useState } from "react";
 
 import { gameAudio } from "../game/audio";
 import { burstConfetti } from "../game/confetti";
+import {
+  EFFECTIVE_META,
+  type EffectiveDifficulty,
+  initialEffectiveDifficulty,
+  starsForAnswer,
+  stepAdaptiveDifficulty,
+} from "../game/difficulty";
 import { fa } from "../game/format";
-import { buildWorldQuestions, isTextQuestion, pickPraise, type Question } from "../game/questions";
+import {
+  buildWorldQuestions,
+  canTypeAnswer,
+  INTERACTIVE_MODES,
+  isTextQuestion,
+  makeWorldQuestion,
+  pickPraise,
+  type Question,
+} from "../game/questions";
 import { findMode, isMixedWorldKey, type WorldKey, WORLDS } from "../game/worlds";
 import { useProgress } from "../state/progress";
 import { Link } from "../state/router";
+import { NumericKeypad } from "./NumericKeypad";
 import { QuestionPrompt } from "./QuestionPrompt";
 import { QuestionStage } from "./QuestionStage";
 
@@ -102,14 +118,34 @@ type WorldRoundProps = WorldGameProps & { onRestart: () => void };
 
 function WorldRound({ worldKey, modeKey, onExit, onBackToMenu, onRestart }: WorldRoundProps) {
   const world = WORLDS[worldKey];
-  const { companion, bestSpeed, addStar, recordBestSpeed, musicOn, toggleMusic } = useProgress();
+  const {
+    companion,
+    bestSpeed,
+    difficulty,
+    typingMode,
+    addStars,
+    recordBestSpeed,
+    musicOn,
+    toggleMusic,
+  } = useProgress();
   const isTables = modeKey === "mul_tables";
   const isSpeed = modeKey === "mul_speed";
+  const isAdaptive = difficulty === "adaptive";
   const modeInfo = findMode(worldKey, modeKey);
 
-  const [questions] = useState<Question[]>(() => (isTables ? [] : buildWorldQuestions(modeKey)));
+  const [effectiveDiff, setEffectiveDiff] = useState<EffectiveDifficulty>(() =>
+    initialEffectiveDifficulty(difficulty),
+  );
+  const [adaptiveStreak, setAdaptiveStreak] = useState(0);
+  const [levelBanner, setLevelBanner] = useState<{ text: string; tone: "up" | "down" } | null>(
+    null,
+  );
+  const [questions, setQuestions] = useState<Question[]>(() =>
+    isTables ? [] : buildWorldQuestions(modeKey, initialEffectiveDifficulty(difficulty)),
+  );
   const [qi, setQi] = useState(0);
   const [score, setScore] = useState(0);
+  const [earnedStars, setEarnedStars] = useState(0);
   const [answered, setAnswered] = useState(false);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<{ text: string; tone: "good" | "bad" } | null>(null);
@@ -119,6 +155,8 @@ function WorldRound({ worldKey, modeKey, onExit, onBackToMenu, onRestart }: Worl
   const [bestStreak, setBestStreak] = useState(0);
   const [speedPop, setSpeedPop] = useState<{ text: string; key: number }>({ text: "", key: 0 });
   const [lastCorrect, setLastCorrect] = useState(false);
+  const [comboStreak, setComboStreak] = useState(0);
+  const [roundHistory, setRoundHistory] = useState<("good" | "bad")[]>([]);
   const [ended, setEnded] = useState<EndResult | null>(null);
   const [selectedTable, setSelectedTable] = useState<number | null>(null);
   const endedRef = useRef(false);
@@ -163,23 +201,24 @@ function WorldRound({ worldKey, modeKey, onExit, onBackToMenu, onRestart }: Worl
     const isNewRecord = isSpeed && got > bestSpeed;
     if (isNewRecord) recordBestSpeed(got);
 
+    const ratio = questions.length > 0 ? got / questions.length : 0;
     const title = isSpeed
       ? isNewRecord
         ? "رکورد جدید رعدوبرق! 🏆⚡"
         : "رعدوبرق واقعی!"
-      : got >= 8
+      : ratio >= 0.8
         ? "قهرمانِ قهرمان‌ها!"
-        : got >= 5
+        : ratio >= 0.5
           ? "آفرین، رو به پیشرفتی!"
           : "تلاش قشنگی بود!";
-    const emoji = isNewRecord ? "⚡" : got >= 8 ? "🏆" : got >= 4 ? "🌟" : "🦊";
+    const emoji = isNewRecord ? "⚡" : ratio >= 0.8 ? "🏆" : ratio >= 0.4 ? "🌟" : "🦊";
     const message = isSpeed
       ? `قهرمان، در ۶۰ ثانیه ${fa(speedCount)} جواب درست دادی! بیشترین زنجیره رعدوبرق تو: ${fa(bestStreak)} 🔥`
-      : `قهرمان، از ${fa(questions.length)} سوال، ${fa(got)} تا را درست جواب دادی!`;
+      : `قهرمان، از ${fa(questions.length)} چالش، ${fa(got)} تا را درست انجام دادی!`;
 
-    setEnded({ emoji, title, message, score: got });
-    gameAudio.playSfx(got >= 5 || (isSpeed && got >= 1) ? "win" : "nav");
-    if (got >= 5 || isNewRecord) burstConfetti(companion.confetti);
+    setEnded({ emoji, title, message, score: earnedStars });
+    gameAudio.playSfx(ratio >= 0.5 || (isSpeed && got >= 1) ? "win" : "nav");
+    if (ratio >= 0.5 || isNewRecord) burstConfetti(companion.confetti);
   }
 
   function advanceQuestion() {
@@ -202,19 +241,29 @@ function WorldRound({ worldKey, modeKey, onExit, onBackToMenu, onRestart }: Worl
     if (answered || ended || !question) return;
     setAnswered(true);
     setSelectedIdx(optionIdx);
+    const useTyping = Boolean(!isSpeed && question && typingMode && canTypeAnswer(question));
     setLastCorrect(correct);
+    setRoundHistory((prev) => [...prev, correct ? "good" : "bad"]);
 
     if (correct) {
       const nextScore = score + 1;
+      const nextCombo = comboStreak + 1;
+      const starBonus = starsForAnswer(effectiveDiff, useTyping);
       setScore(nextScore);
-      addStar();
+      setEarnedStars((prev) => prev + starBonus);
+      setComboStreak(nextCombo);
+      addStars(starBonus);
+      const bonusTag = starBonus > 1 ? ` (+${fa(starBonus)} ⭐)` : "";
       if (isSpeed) {
         const nextStreak = speedStreak + 1;
         setSpeedCount((count) => count + 1);
         setSpeedStreak(nextStreak);
         setBestStreak((previous) => Math.max(previous, nextStreak));
         setSpeedPop((previous) => ({
-          text: nextStreak >= 3 ? `+۱ ⚡ رعدوبرق (×${fa(nextStreak)})` : "+۱ ⭐",
+          text:
+            nextStreak >= 3
+              ? `+${fa(starBonus)} ⚡ رعدوبرق (×${fa(nextStreak)})`
+              : `+${fa(starBonus)} ⭐`,
           key: previous.key + 1,
         }));
         setFeedback({
@@ -224,17 +273,40 @@ function WorldRound({ worldKey, modeKey, onExit, onBackToMenu, onRestart }: Worl
         gameAudio.playSfx(nextStreak >= 3 ? "match" : "correct");
         if (nextStreak % 3 === 0) burstConfetti(companion.confetti);
       } else {
-        setFeedback({ text: pickPraise(), tone: "good" });
-        gameAudio.playSfx("correct");
-        if (nextScore % 3 === 0) burstConfetti(companion.confetti);
+        setFeedback({
+          text:
+            nextCombo >= 3
+              ? `فوق‌العاده! زنجیره ${fa(nextCombo)}تایی! 🔥${bonusTag}`
+              : `${pickPraise()}${bonusTag}`,
+          tone: "good",
+        });
+        gameAudio.playSfx(nextCombo >= 3 ? "match" : "correct");
+        if (nextCombo % 3 === 0 || nextScore % 3 === 0) burstConfetti(companion.confetti);
       }
     } else {
+      setComboStreak(0);
       const shownAnswer =
         question.mode === "frac_read"
           ? `${fa(question.num)} از ${fa(question.den)}`
-          : typeof correctVal === "number"
-            ? fa(correctVal)
-            : String(correctVal);
+          : question.mode === "frac_add"
+            ? `${fa(question.n1 + question.n2)} از ${fa(question.den)}`
+            : question.mode === "frac_sub"
+              ? `${fa(question.n1 - question.n2)} از ${fa(question.den)}`
+              : question.mode === "geo_perimeter"
+                ? `${fa(question.ans)} ${question.unit}`
+                : question.mode === "geo_area" || question.mode === "g1_measure_len"
+                  ? `${fa(question.ans)} واحد`
+                  : question.mode === "geo_length" || question.mode === "mass_convert"
+                    ? `${fa(question.ans)} ${question.toUnit}`
+                    : question.mode === "money_shop"
+                      ? `${fa(question.ans)} تومان`
+                      : question.mode === "geo_symmetry"
+                        ? `${fa(question.ans)} خط تقارن`
+                        : question.mode === "clock_elapsed"
+                          ? `${fa(question.ans)} دقیقه`
+                          : typeof correctVal === "number"
+                            ? fa(correctVal)
+                            : String(correctVal);
       setFeedback({ text: `نزدیک بود! جواب درست ${shownAnswer} است 💜`, tone: "bad" });
       gameAudio.playSfx("wrong");
       if (isSpeed) {
@@ -243,6 +315,34 @@ function WorldRound({ worldKey, modeKey, onExit, onBackToMenu, onRestart }: Worl
           text: `جواب درست: ${fa(question.ans)}`,
           key: previous.key + 1,
         }));
+      }
+    }
+
+    if (isAdaptive && !isTables && qi + 1 < questions.length) {
+      const stepped = stepAdaptiveDifficulty(effectiveDiff, adaptiveStreak, correct);
+      setAdaptiveStreak(stepped.nextStreak);
+      if (stepped.changed) {
+        setEffectiveDiff(stepped.next);
+        const nextMeta = EFFECTIVE_META[stepped.next];
+        setLevelBanner({
+          text:
+            stepped.changed === "up"
+              ? `⬆️ آفرین! سطح بالا رفت: ${nextMeta.icon} ${nextMeta.label}${stepped.next === "hard" ? " (۶ گزینه • ۲⭐)" : ""}`
+              : `⬇️ دوباره تمرین می‌کنیم: ${nextMeta.icon} ${nextMeta.label}`,
+          tone: stepped.changed,
+        });
+        setQuestions((prev) => {
+          const copy = [...prev];
+          const upcoming = copy[qi + 1];
+          if (upcoming) {
+            const regenMode =
+              worldKey === "mixed" || worldKey === "g1_mixed" ? upcoming.mode : modeKey;
+            copy[qi + 1] = makeWorldQuestion(regenMode, -1, stepped.next);
+          }
+          return copy;
+        });
+      } else {
+        setLevelBanner(null);
       }
     }
   }
@@ -264,6 +364,26 @@ function WorldRound({ worldKey, modeKey, onExit, onBackToMenu, onRestart }: Worl
     gameAudio.playSfx("wrong");
     setFeedback({ text: "اول چند تکه را با لمس کردن رنگ کن!", tone: "bad" });
   }
+
+  function handleInteractiveComplete(correct: boolean, correctLabel?: string | number) {
+    if (answered || ended || !question) return;
+    handleResult(correct, correctLabel ?? question.ans, null);
+  }
+
+  function handleValidationMessage(text: string) {
+    if (answered || ended) return;
+    setFeedback({ text, tone: "bad" });
+  }
+
+  function handleKeypadSubmit(value: number) {
+    if (answered || ended || !question) return;
+    handleResult(value === Number(question.ans), question.ans, null);
+  }
+
+  const useTypingHere = Boolean(
+    !isTables && !isSpeed && question && typingMode && canTypeAnswer(question),
+  );
+  const diffMeta = EFFECTIVE_META[effectiveDiff];
 
   function openTable(table: number) {
     setSelectedTable(table);
@@ -347,9 +467,10 @@ function WorldRound({ worldKey, modeKey, onExit, onBackToMenu, onRestart }: Worl
               className={`mini-pill${musicOn ? "" : " is-off"}`}
               onClick={toggleMusic}
               id="gameMusicBtn"
-              aria-label="تغییر وضعیت آهنگ"
+              aria-pressed={musicOn}
+              aria-label={musicOn ? "خاموش کردن آهنگ" : "روشن کردن آهنگ"}
             >
-              🎵
+              {musicOn ? "🎵 آهنگ روشن" : "🎵 آهنگ خاموش"}
             </button>
           </div>
         </div>
@@ -357,19 +478,26 @@ function WorldRound({ worldKey, modeKey, onExit, onBackToMenu, onRestart }: Worl
           <div className="stat" id="wModeLabel">
             {modeLabel}
           </div>
-          <div className="stat" id="wScoreWrap" style={{ display: isTables ? "none" : "block" }}>
-            ⭐ <span id="wScore">{fa(score)}</span>
+          {!isTables && (
+            <div className={`stat diff-stat${effectiveDiff === "hard" ? " is-hard" : ""}`}>
+              {useTypingHere
+                ? "⌨️ تایپ • ۳⭐"
+                : `${diffMeta.icon} ${diffMeta.label}${diffMeta.stars > 1 ? " • ۲⭐" : ""}`}
+            </div>
+          )}
+          <div className="stat" id="wScoreWrap" style={{ display: isTables ? "none" : undefined }}>
+            ⭐ <span id="wScore">{fa(earnedStars)}</span>
           </div>
-          <div className="stat" id="wCounter" style={{ display: isTables ? "none" : "block" }}>
+          <div className="stat" id="wCounter" style={{ display: isTables ? "none" : undefined }}>
             {counterText}
           </div>
-          <div className="stat" id="wBestStat" style={{ display: isSpeed ? "block" : "none" }}>
+          <div className="stat" id="wBestStat" style={{ display: isSpeed ? undefined : "none" }}>
             🏅 رکورد: <span id="wBestSpeed">{fa(bestSpeed)}</span>
           </div>
           <div
             className={`stat${isSpeed && seconds <= 10 ? " timer-urgent" : ""}`}
             id="wTimer"
-            style={{ display: isSpeed ? "block" : "none" }}
+            style={{ display: isSpeed ? undefined : "none" }}
           >
             {"⏱ " + fa(seconds)}
           </div>
@@ -406,6 +534,30 @@ function WorldRound({ worldKey, modeKey, onExit, onBackToMenu, onRestart }: Worl
           </div>
         )}
 
+        {!isSpeed && !isTables && questions.length > 0 && (
+          <div className="round-dots-bar" aria-label="پیشرفت مرحله">
+            <div className="round-dots">
+              {questions.map((_, idx) => {
+                const state = roundHistory[idx];
+                const isCurrent = idx === qi && !answered;
+                return (
+                  <span
+                    key={idx}
+                    className={`round-dot${state ? ` ${state}` : ""}${isCurrent ? " current" : ""}`}
+                  />
+                );
+              })}
+            </div>
+            {comboStreak >= 3 && (
+              <span className="combo-badge">🔥 زنجیره {fa(comboStreak)}تایی!</span>
+            )}
+          </div>
+        )}
+
+        {levelBanner && (
+          <div className={`level-banner ${levelBanner.tone}`}>{levelBanner.text}</div>
+        )}
+
         <span className="game-label" id="wQuestionLabel">
           {questionLabel}
         </span>
@@ -432,44 +584,58 @@ function WorldRound({ worldKey, modeKey, onExit, onBackToMenu, onRestart }: Worl
               answered={answered}
               onSubmitPaint={handlePaintSubmit}
               onEmptyPaint={handleEmptyPaint}
+              onInteractiveComplete={handleInteractiveComplete}
+              onValidationMessage={handleValidationMessage}
             />
           ) : null}
         </div>
-        <div
-          id="wAnswers"
-          className="answers"
-          style={
-            !isTables && question && question.mode !== "frac_paint"
-              ? {
-                  gridTemplateColumns:
-                    question.options.length === 3 ? "repeat(3, 1fr)" : "repeat(2, 1fr)",
+        {useTypingHere ? (
+          <NumericKeypad
+            key={qi}
+            answered={answered}
+            onSubmit={handleKeypadSubmit}
+            onEmpty={() => handleValidationMessage("اول جواب را روی صفحه‌کلید وارد کن!")}
+          />
+        ) : (
+          <div
+            id="wAnswers"
+            className={`answers${!isTables && question && question.options.length === 6 ? " six" : ""}`}
+            style={
+              !isTables &&
+              question &&
+              !INTERACTIVE_MODES.has(question.mode) &&
+              question.options.length !== 6
+                ? {
+                    gridTemplateColumns:
+                      question.options.length === 3 ? "repeat(3, 1fr)" : "repeat(2, 1fr)",
+                  }
+                : undefined
+            }
+          >
+            {!isTables &&
+              question &&
+              !INTERACTIVE_MODES.has(question.mode) &&
+              question.options.map((option, idx) => {
+                const correct = option.val === question.ans;
+                const classes = ["answer"];
+                if (answered) {
+                  if (correct) classes.push("correct");
+                  if (selectedIdx === idx && !correct) classes.push("wrong");
                 }
-              : undefined
-          }
-        >
-          {!isTables &&
-            question &&
-            question.mode !== "frac_paint" &&
-            question.options.map((option, idx) => {
-              const correct = option.val === question.ans;
-              const classes = ["answer"];
-              if (answered) {
-                if (correct) classes.push("correct");
-                if (selectedIdx === idx && !correct) classes.push("wrong");
-              }
-              return (
-                <button
-                  key={idx}
-                  type="button"
-                  className={classes.join(" ")}
-                  data-val={String(option.val)}
-                  onClick={() => handleOptionClick(idx)}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-        </div>
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    className={classes.join(" ")}
+                    data-val={String(option.val)}
+                    onClick={() => handleOptionClick(idx)}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+          </div>
+        )}
         <div className={`game-action-area${showNext ? " is-answered" : ""}`} id="wActionArea">
           <div className="feedback" id="wFeedback" style={{ color: feedbackColor }}>
             {feedback?.text ?? ""}
@@ -479,7 +645,7 @@ function WorldRound({ worldKey, modeKey, onExit, onBackToMenu, onRestart }: Worl
             className="bigbtn"
             id="wNextBtn"
             onClick={nextWorldQuestion}
-            style={{ display: showNext ? "inline-block" : "none" }}
+            style={{ display: showNext ? "inline-flex" : "none" }}
           >
             سوال بعدی ✨
           </button>

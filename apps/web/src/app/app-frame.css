@@ -37,7 +37,10 @@ body {
 }
 
 .app-chassis {
-  position: relative;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
   box-sizing: border-box;
   width: var(--app-chassis-width);
   height: var(--app-chassis-height);
@@ -113,6 +116,10 @@ body {
   }
 
   .app-chassis {
+    position: relative;
+    top: auto;
+    left: auto;
+    translate: none;
     width: 100vw;
     height: 100dvh;
     padding: 0;
@@ -143,6 +150,10 @@ body {
   }
 
   .app-chassis {
+    position: static;
+    top: auto;
+    left: auto;
+    translate: none;
     width: auto;
     height: auto;
     padding: 0;
