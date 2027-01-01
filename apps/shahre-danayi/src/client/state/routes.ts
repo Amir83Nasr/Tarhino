@@ -68,11 +68,17 @@ export function parseRoute(url: URL): Route {
   const explicitSubject = isSubject(subjectParam) ? subjectParam : undefined;
   if (isWorldPathname(url.pathname)) {
     const worldParam = url.searchParams.get("world");
-    const worldKey = normalizeWorldKey(worldParam, explicitGrade);
-    const grade = isWorldKey(worldParam) ? WORLDS[worldKey].grade : (explicitGrade ?? "3");
-    const subject = isWorldKey(worldParam)
-      ? getWorldSubject(worldKey)
-      : normalizeSubject(explicitSubject, grade);
+    if (isWorldKey(worldParam)) {
+      return {
+        page: "world",
+        worldKey: worldParam,
+        grade: WORLDS[worldParam].grade,
+        subject: getWorldSubject(worldParam),
+      };
+    }
+    const grade = explicitGrade ?? "3";
+    const subject = normalizeSubject(explicitSubject, grade);
+    const worldKey = normalizeWorldKey(worldParam, grade, subject);
     return { page: "world", worldKey, grade, subject };
   }
   const hubRoute: Route = { page: "hub" };

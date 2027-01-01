@@ -1090,6 +1090,238 @@ export const WORLDS = {
     color: "m5",
     modes: [],
   },
+
+  // ── GRADE 3 FARSI WORLDS ─────────────────────────────────
+  g3f_words: {
+    grade: "3",
+    subject: "farsi",
+    icon: "📚",
+    title: "گنجینه‌ی واژه‌ها",
+    subtitle: "هم‌معنی، متضاد، کلمه‌های مرکب و هم‌خانواده ✨",
+    desc: "با واژه‌های فارسی سوم بازی کن و معنی، متضاد و خانواده‌ی کلمه‌ها را بشناس!",
+    cardDesc: "هم‌معنی، متضاد، ساختن کلمه‌های مرکب و شناخت کلمه‌های هم‌خانواده.",
+    tag: "۴ بخش",
+    color: "m1",
+    modes: [
+      {
+        key: "g3f_synonym",
+        icon: "📚",
+        title: "هم‌معنی‌ها",
+        desc: "کلمه‌ای را انتخاب کن که با کلمه‌ی داده‌شده هم‌معنی است.",
+        color: "m1",
+      },
+      {
+        key: "g3f_opposite",
+        icon: "↔️",
+        title: "متضادها",
+        desc: "بگو متضاد هر کلمه چیست و معنی مخالفش را پیدا کن.",
+        color: "m3",
+      },
+      {
+        key: "g3f_compound",
+        icon: "🧩",
+        title: "کلمه‌ی مرکب",
+        desc: "ببین هر کلمه‌ی مرکب از کدام دو کلمه ساخته شده است.",
+        color: "m2",
+      },
+      {
+        key: "g3f_word_family",
+        icon: "👨‍👩‍👧",
+        title: "کلمه‌های هم‌خانواده",
+        desc: "خویشاوندان هر کلمه را پیدا کن و هم‌خانواده‌اش را انتخاب کن.",
+        color: "m4",
+      },
+    ],
+  },
+  g3f_grammar: {
+    grade: "3",
+    subject: "farsi",
+    icon: "✍️",
+    title: "کارگاه جمله و دستور",
+    subtitle: "فعل، زمان فعل، نشانه‌های نگارشی و جمع کلمه‌ها ✨",
+    desc: "فعل جمله را پیدا کن، زمانش را بشناس و علائم نگارشی را درست بگذار!",
+    cardDesc: "شناخت فعل، گذشته و حال و آینده، علائم نگارشی و مفرد و جمع.",
+    tag: "۴ بخش",
+    color: "m2",
+    modes: [
+      {
+        key: "g3f_verb",
+        icon: "🏃",
+        title: "فعل جمله",
+        desc: "در هر جمله پیدا کن کدام کلمه کاری را نشان می‌دهد.",
+        color: "m1",
+      },
+      {
+        key: "g3f_tense",
+        icon: "⏳",
+        title: "گذشته، حال، آینده",
+        desc: "ببین جمله مربوط به گذشته است، حال است یا آینده.",
+        color: "m4",
+      },
+      {
+        key: "g3f_punct",
+        icon: "❓",
+        title: "نشانه‌های نگارشی",
+        desc: "انتخاب کن جمله با نقطه، علامت سوال یا علامت تعجب تمام شود.",
+        color: "m5",
+      },
+      {
+        key: "g3f_plural",
+        icon: "🧺",
+        title: "مفرد و جمع",
+        desc: "جمع درست کلمه‌ها را با «ها» یا «ان» بشناس.",
+        color: "m2",
+      },
+    ],
+  },
+  g3f_spelling: {
+    grade: "3",
+    subject: "farsi",
+    icon: "🔍",
+    title: "کارگاه املا و هم‌آوا",
+    subtitle: "املای درست، حروف هم‌آوا و حرف گمشده ✨",
+    desc: "املای درست کلمه‌های فارسی سوم را پیدا کن و راز هم‌آواها را کشف کن!",
+    cardDesc: "انتخاب املای درست، حروف هم‌آوا (س/ص/ث، ز/ذ/ض/ظ و...) و حرف گمشده.",
+    tag: "۳ بخش",
+    color: "m3",
+    modes: [
+      {
+        key: "g3f_spell_choose",
+        icon: "🎯",
+        title: "کدام املا درست است؟",
+        desc: "از بین چهار نوشته، شکل درست کلمه را انتخاب کن.",
+        color: "m3",
+      },
+      {
+        key: "g3f_homophone",
+        icon: "👯",
+        title: "دو شکل، یک صدا",
+        desc: "نشانه‌ی درست را برای کامل کردن املای کلمه پیدا کن.",
+        color: "m1",
+      },
+      {
+        key: "g3f_missing_letter",
+        icon: "✏️",
+        title: "حرفِ گمشده",
+        desc: "حرف جاافتاده در کلمه‌های فارسی سوم را پیدا کن.",
+        color: "m6",
+      },
+    ],
+  },
+  g3f_reading: {
+    grade: "3",
+    subject: "farsi",
+    icon: "📖",
+    title: "سفر به دنیای متن",
+    subtitle: "درک متن، جای خالی در جمله و چیستان‌ها ✨",
+    desc: "متن‌های کوتاه را بخوان، جواب سوال‌ها را پیدا کن و چیستان‌ها را حل کن!",
+    cardDesc: "خواندن متن و پاسخ به سوال، کامل کردن جمله و حل چیستان‌های واژه.",
+    tag: "۳ بخش",
+    color: "m4",
+    modes: [
+      {
+        key: "g3f_reading",
+        icon: "📖",
+        title: "درک متن",
+        desc: "متن کوتاه را با دقت بخوان و جواب درست سوال را انتخاب کن.",
+        color: "m4",
+      },
+      {
+        key: "g3f_fill",
+        icon: "📝",
+        title: "جای خالی در جمله",
+        desc: "کلمه‌ی مناسب را انتخاب کن تا جمله کامل و بامعنا شود.",
+        color: "m6",
+      },
+      {
+        key: "g3f_riddle",
+        icon: "🧠",
+        title: "چیستان‌ها",
+        desc: "با دقت به سرنخ‌ها گوش کن و جواب چیستان را پیدا کن.",
+        color: "m2",
+      },
+    ],
+  },
+  g3f_poetry: {
+    grade: "3",
+    subject: "farsi",
+    icon: "🎵",
+    title: "باغ شعر و ضرب‌المثل",
+    subtitle: "بیت‌های زیبا، ضرب‌المثل‌ها و هم‌قافیه‌ها ✨",
+    desc: "با شعرهای قشنگ فارسی سوم بازی کن، معنی ضرب‌المثل‌ها را یاد بگیر و قافیه پیدا کن!",
+    cardDesc: "کامل کردن بیت‌های معروف، معنی ضرب‌المثل‌ها و پیدا کردن هم‌قافیه.",
+    tag: "۳ بخش",
+    color: "m5",
+    modes: [
+      {
+        key: "g3f_poem",
+        icon: "🎵",
+        title: "کامل کردن بیت",
+        desc: "کلمه‌ی جاافتاده در بیت‌های زیبای فارسی را پیدا کن.",
+        color: "m5",
+      },
+      {
+        key: "g3f_proverb",
+        icon: "💡",
+        title: "معنی ضرب‌المثل",
+        desc: "ببین هر ضرب‌المثل چه پیامی برای ما دارد.",
+        color: "m2",
+      },
+      {
+        key: "g3f_rhyme",
+        icon: "🎤",
+        title: "هم‌قافیه‌ها",
+        desc: "کلمه‌ای را پیدا کن که آهنگ آخرش با کلمه‌ی داده‌شده یکی است.",
+        color: "m1",
+      },
+    ],
+  },
+  g3f_lab: {
+    grade: "3",
+    subject: "farsi",
+    icon: "🎮",
+    title: "آزمایشگاه بازی و واژه",
+    subtitle: "بازی‌های لمسی: جفت‌سازی، حروف‌چین و قطار جمله ✨",
+    desc: "کارت‌های هم‌معنی را جفت کن، کلمه بساز و واگن‌های جمله را مرتب بچین!",
+    cardDesc: "حافظه و جفت‌سازی هم‌معنی‌ها، حروف‌چین واژه و قطار جمله‌سازی.",
+    tag: "۳ بازی لمسی",
+    color: "m6",
+    modes: [
+      {
+        key: "g3f_match",
+        icon: "🃏",
+        title: "حافظه و جفت‌سازی",
+        desc: "هر کلمه را با هم‌معنی‌اش جفت کن و صفحه را سبز کن!",
+        color: "m1",
+      },
+      {
+        key: "g3f_word_builder",
+        icon: "🧱",
+        title: "حروف‌چین جادویی",
+        desc: "روی حروف به ترتیب بزن و کلمه‌ی تصویری را بساز!",
+        color: "m3",
+      },
+      {
+        key: "g3f_sentence_train",
+        icon: "🚂",
+        title: "قطار جمله‌سازی",
+        desc: "واگن‌های کلمه‌ها را به ترتیب درست بچین تا جمله کامل شود!",
+        color: "m4",
+      },
+    ],
+  },
+  g3f_mixed: {
+    grade: "3",
+    subject: "farsi",
+    icon: "🎯",
+    title: "آزمونک جامع فارسی سوم",
+    subtitle: "ترکیبی از تمام درس‌های فارسی سوم ابتدایی ✨",
+    desc: "۱۵ سوال ترکیبی از واژه‌ها، دستور زبان، املا، درک متن، شعر و ضرب‌المثل!",
+    cardDesc: "۱۵ سوال ترکیبی از همه‌ی درس‌های فارسی سوم برای آمادگی کامل!",
+    tag: "چالش جامع",
+    color: "m5",
+    modes: [],
+  },
 } satisfies Record<string, WorldConfig>;
 
 export type WorldKey = keyof typeof WORLDS;
@@ -1133,7 +1365,7 @@ export const GRADES: Record<Grade, GradeMeta> = {
 
 export const SUBJECTS_BY_GRADE: Record<Grade, Subject[]> = {
   "1": ["math", "farsi"],
-  "3": ["math"],
+  "3": ["math", "farsi"],
 };
 
 export const FARSI_G1_WORLD_KEYS: WorldKey[] = [
@@ -1145,6 +1377,16 @@ export const FARSI_G1_WORLD_KEYS: WorldKey[] = [
   "farsi_spelling",
   "farsi_lab",
   "farsi_mixed",
+];
+
+export const FARSI_G3_WORLD_KEYS: WorldKey[] = [
+  "g3f_words",
+  "g3f_grammar",
+  "g3f_spelling",
+  "g3f_reading",
+  "g3f_poetry",
+  "g3f_lab",
+  "g3f_mixed",
 ];
 
 export const WORLD_KEYS_BY_GRADE: Record<Grade, WorldKey[]> = {
@@ -1174,6 +1416,7 @@ export const WORLD_KEYS_BY_GRADE: Record<Grade, WorldKey[]> = {
 
 export function getWorldKeys(grade: Grade, subject: Subject): WorldKey[] {
   if (grade === "1" && subject === "farsi") return FARSI_G1_WORLD_KEYS;
+  if (grade === "3" && subject === "farsi") return FARSI_G3_WORLD_KEYS;
   return WORLD_KEYS_BY_GRADE[grade];
 }
 
@@ -1192,12 +1435,26 @@ export function getHeroMeta(grade: Grade, subject: Subject): GradeMeta {
       mixedWorldKey: "farsi_mixed",
     };
   }
+  if (grade === "3" && subject === "farsi") {
+    return {
+      ...base,
+      subtitle: "بازی و یادگیری فارسی کلاس سوم ✨",
+      heroTitleLine1: "به شهر جادویی",
+      heroTitleLine2: "فارسی سوم خوش آمدی!",
+      heroDesc:
+        "هم‌معنی و متضاد، دستور زبان، املا و هم‌آوا، درک متن، شعر و ضرب‌المثل را با بازی یاد بگیر و ستاره جمع کن!",
+      heroCta: "🎯 آزمونک جامع فارسی سوم",
+      sectionTitle: "🗺️ سرزمین‌های فارسی سوم",
+      mixedWorldKey: "g3f_mixed",
+    };
+  }
   return base;
 }
 
 export const DEFAULT_WORLD: WorldKey = "multiplication";
 
-export function defaultWorldForGrade(grade: Grade): WorldKey {
+export function defaultWorldForGrade(grade: Grade, subject: Subject = "math"): WorldKey {
+  if (subject === "farsi") return grade === "1" ? "farsi_letters" : "g3f_words";
   return grade === "1" ? "g1_counting" : DEFAULT_WORLD;
 }
 
@@ -1247,12 +1504,18 @@ export function isWorldKey(value: string | null | undefined): value is WorldKey 
 export function normalizeWorldKey(
   value: string | null | undefined,
   grade: Grade = DEFAULT_GRADE,
+  subject: Subject = "math",
 ): WorldKey {
-  return isWorldKey(value) ? value : defaultWorldForGrade(grade);
+  return isWorldKey(value) ? value : defaultWorldForGrade(grade, subject);
 }
 
 export function isMixedWorldKey(worldKey: WorldKey): boolean {
-  return worldKey === "mixed" || worldKey === "g1_mixed" || worldKey === "farsi_mixed";
+  return (
+    worldKey === "mixed" ||
+    worldKey === "g1_mixed" ||
+    worldKey === "farsi_mixed" ||
+    worldKey === "g3f_mixed"
+  );
 }
 
 export function findMode(worldKey: WorldKey, modeKey: string): WorldMode | undefined {

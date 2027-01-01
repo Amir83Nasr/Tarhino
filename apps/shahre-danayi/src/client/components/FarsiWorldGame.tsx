@@ -83,9 +83,10 @@ function FarsiWorldRound({
     if (endedRef.current) return;
     endedRef.current = true;
     const ratio = questions.length > 0 ? finalScore / questions.length : 0;
+    const gradeLabel = world.grade === "1" ? "اول" : "سوم";
     const title =
       ratio >= 0.8
-        ? "قهرمانِ فارسی اول!"
+        ? `قهرمانِ فارسی ${gradeLabel}!`
         : ratio >= 0.5
           ? "آفرین، عالی پیش رفتی!"
           : "تلاش قشنگی بود!";
@@ -139,7 +140,7 @@ function FarsiWorldRound({
     return (
       <section className="screen active" id="worldEndScreen">
         <div className="game-top">
-          <Link className="back btn-link" href={hubHref("1", "farsi")}>
+          <Link className="back btn-link" href={hubHref(world.grade, "farsi")}>
             🏠 برگشت به شهر دانایی
           </Link>
         </div>
@@ -159,7 +160,7 @@ function FarsiWorldRound({
                 🗺️ انتخاب بازی دیگر
               </button>
             )}
-            <Link className="secondary-hero btn-link" href={hubHref("1", "farsi")}>
+            <Link className="secondary-hero btn-link" href={hubHref(world.grade, "farsi")}>
               🏠 صفحه اصلی
             </Link>
           </div>
@@ -216,7 +217,13 @@ function FarsiWorldRound({
         {(question.emoji || question.highlight) && !question.interactive && (
           <div className="sf-stage" dir="rtl">
             {question.emoji && <div className="sf-emoji">{question.emoji}</div>}
-            {question.highlight && <div className="sf-highlight">{question.highlight}</div>}
+            {question.highlight && (
+              <div
+                className={`sf-highlight${question.mode === "g3f_reading" ? " sf-passage" : ""}`}
+              >
+                {question.highlight}
+              </div>
+            )}
             {question.subHighlight && (
               <div className="sf-sub-highlight">{question.subHighlight}</div>
             )}

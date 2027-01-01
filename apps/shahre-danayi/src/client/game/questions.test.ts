@@ -15,7 +15,15 @@ import {
   makeWorldQuestion,
   type Question,
 } from "./questions";
-import { isGrade, isWorldKey, normalizeGrade, normalizeWorldKey, WORLDS } from "./worlds";
+import {
+  getWorldSubject,
+  isGrade,
+  isWorldKey,
+  normalizeGrade,
+  normalizeWorldKey,
+  type WorldKey,
+  WORLDS,
+} from "./worlds";
 
 const MIX_MODES = [
   "mul_challenge",
@@ -53,9 +61,13 @@ const G1_MIX_MODES = [
   "g1_graph",
 ] as const;
 
+const MATH_WORLDS = (Object.keys(WORLDS) as WorldKey[]).filter(
+  (key) => getWorldSubject(key) === "math",
+);
+
 const QUESTION_MODES = Array.from(
   new Set([
-    ...Object.values(WORLDS).flatMap((world) => world.modes.map((mode) => mode.key)),
+    ...MATH_WORLDS.flatMap((key) => WORLDS[key].modes.map((mode) => mode.key)),
     ...MIX_MODES,
     ...G1_MIX_MODES,
   ]),
@@ -311,10 +323,11 @@ describe("question generation", () => {
 
 describe("companions", () => {
   test("unlocks companions according to strictly increasing star thresholds", () => {
-    expect(COMPANIONS.length).toBe(65);
-    expect(COMPANIONS.at(-2)?.id).toBe("peacock");
-    expect(COMPANIONS.at(-1)?.id).toBe("dragon");
-    expect(COMPANIONS.at(-1)?.req).toBe(20000);
+    expect(COMPANIONS.length).toBe(79);
+    expect(COMPANIONS.at(-1)?.id).toBe("alien");
+    expect(COMPANIONS.at(-1)?.req).toBe(30000);
+    expect(COMPANIONS.at(-11)?.id).toBe("dragon");
+    expect(COMPANIONS.at(-11)?.req).toBe(20000);
     expect(new Set(COMPANIONS.map((c) => c.icon)).size).toBe(COMPANIONS.length);
     for (let i = 0; i < COMPANIONS.length; i++) {
       expect(COMPANIONS[i]!.req % 50).toBe(0);

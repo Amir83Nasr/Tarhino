@@ -68,5 +68,23 @@ describe("parseRoute", () => {
     expect(
       parseRoute(new URL("https://user.github.io/Tarhino/world/?world=mixed&grade=1")),
     ).toMatchObject({ page: "world", worldKey: "mixed" });
+    expect(parseRoute(new URL("http://localhost:3002/world/?world=g3f_words&grade=1"))).toEqual({
+      page: "world",
+      worldKey: "g3f_words",
+      grade: "3",
+      subject: "farsi",
+    });
+  });
+
+  test("falls back to the subject default world for unknown or missing world keys", () => {
+    expect(
+      parseRoute(new URL("http://localhost:3002/world/?world=unknown&grade=3&subject=farsi")),
+    ).toEqual({ page: "world", worldKey: "g3f_words", grade: "3", subject: "farsi" });
+    expect(parseRoute(new URL("http://localhost:3002/world/?grade=1&subject=farsi"))).toEqual({
+      page: "world",
+      worldKey: "farsi_letters",
+      grade: "1",
+      subject: "farsi",
+    });
   });
 });

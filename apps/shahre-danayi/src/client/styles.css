@@ -6261,6 +6261,14 @@ footer {
   color: var(--theme-ink, #231942);
 }
 
+.sf-highlight.sf-passage {
+  font-size: clamp(1rem, 2.6vw, 1.2rem);
+  font-weight: 700;
+  line-height: 2;
+  text-align: right;
+  letter-spacing: 0;
+}
+
 .sf-sub-highlight {
   direction: rtl;
   font-size: 1rem;

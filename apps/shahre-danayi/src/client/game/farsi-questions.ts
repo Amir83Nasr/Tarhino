@@ -25,6 +25,27 @@ import {
   WORD_BANK,
   type WordItem,
 } from "./farsi-data";
+import {
+  G3_COMPOUND_ITEMS,
+  G3_HOMOPHONE_ITEMS,
+  G3_OPPOSITE_PAIRS,
+  G3_PLURAL_PAIRS,
+  G3_POEM_ITEMS,
+  G3_PROVERB_ITEMS,
+  G3_PUNCT_ITEMS,
+  G3_READING_ITEMS,
+  G3_RHYME_GROUPS,
+  G3_RIDDLE_ITEMS,
+  G3_SENTENCE_FILL_ITEMS,
+  G3_SENTENCE_TRAIN_BANK,
+  G3_SPELLING_ITEMS,
+  G3_SYNONYMS,
+  G3_TENSE_ITEMS,
+  G3_VERB_ITEMS,
+  G3_WORD_BANK,
+  G3_WORD_FAMILY_ITEMS,
+  type G3Punct,
+} from "./farsi-g3-data";
 import { fa } from "./format";
 
 export type MatchPair = {
@@ -51,7 +72,14 @@ export type Question = {
   interactive?: InteractivePayload;
 };
 
-export const INTERACTIVE_MODES = new Set(["lab_match", "lab_word_builder", "lab_sentence_train"]);
+export const INTERACTIVE_MODES = new Set([
+  "lab_match",
+  "lab_word_builder",
+  "lab_sentence_train",
+  "g3f_match",
+  "g3f_word_builder",
+  "g3f_sentence_train",
+]);
 
 const PRAISES = [
   "آفرین قهرمان! عالی بود! 🌟",
@@ -537,6 +565,336 @@ function genLabSentenceTrain(): Question {
   };
 }
 
+// ── GRADE 3 GENERATORS ─────────────────────────────────────
+
+function genG3Synonym(): Question {
+  const item = pick(G3_SYNONYMS);
+  const pool = G3_SYNONYMS.map((x) => x.synonym);
+  return {
+    mode: "g3f_synonym",
+    badge: "📚 هم‌معنی",
+    prompt: `کدام کلمه هم‌معنی «${item.word}» است؟`,
+    emoji: item.emoji,
+    highlight: item.word,
+    options: makeOptions(item.synonym, pool, 4),
+    answer: item.synonym,
+    explain: `«${item.word}» و «${item.synonym}» هم‌معنی هستند.`,
+  };
+}
+
+function genG3Opposite(): Question {
+  const pair = pick(G3_OPPOSITE_PAIRS);
+  const flip = Math.random() < 0.5;
+  const word = flip ? pair[1] : pair[0];
+  const answer = flip ? pair[0] : pair[1];
+  const pool = G3_OPPOSITE_PAIRS.flatMap(([a, b]) => [a, b]);
+  return {
+    mode: "g3f_opposite",
+    badge: "↔️ متضاد",
+    prompt: `متضاد کلمه‌ی «${word}» کدام است؟`,
+    highlight: word,
+    options: makeOptions(answer, pool, 4),
+    answer,
+    explain: `متضاد «${word}»، «${answer}» است.`,
+  };
+}
+
+function genG3Compound(): Question {
+  const item = pick(G3_COMPOUND_ITEMS);
+  return {
+    mode: "g3f_compound",
+    badge: "🧩 کلمه‌ی مرکب",
+    prompt: `کلمه‌ی «${item.word}» از کدام دو کلمه ساخته شده است؟`,
+    emoji: item.emoji,
+    highlight: item.word,
+    options: shuffle(item.options),
+    answer: item.answer,
+    explain: `«${item.word}» از «${item.answer}» ساخته شده است.`,
+  };
+}
+
+function genG3WordFamily(): Question {
+  const item = pick(G3_WORD_FAMILY_ITEMS);
+  return {
+    mode: "g3f_word_family",
+    badge: "👨‍👩‍👧 هم‌خانواده‌ها",
+    prompt: `کدام کلمه با «${item.root}» هم‌خانواده است؟`,
+    emoji: item.emoji,
+    highlight: item.root,
+    options: shuffle(item.options),
+    answer: item.answer,
+    explain: `«${item.answer}» با «${item.root}» هم‌خانواده است.`,
+  };
+}
+
+function genG3Verb(): Question {
+  const item = pick(G3_VERB_ITEMS);
+  const pool = G3_VERB_ITEMS.map((x) => x.verb);
+  return {
+    mode: "g3f_verb",
+    badge: "🏃 فعل جمله",
+    prompt: "در این جمله، فعل کدام کلمه است؟",
+    emoji: item.emoji,
+    highlight: item.sentence,
+    options: makeOptions(item.verb, pool, 4),
+    answer: item.verb,
+    explain: `فعل جمله «${item.verb}» است؛ این کلمه کاری را نشان می‌دهد که انجام شده است.`,
+  };
+}
+
+function genG3Tense(): Question {
+  const item = pick(G3_TENSE_ITEMS);
+  return {
+    mode: "g3f_tense",
+    badge: "⏳ زمان فعل",
+    prompt: "این جمله مربوط به کدام زمان است؟",
+    emoji: item.emoji,
+    highlight: item.sentence,
+    options: shuffle(["گذشته", "حال", "آینده"]),
+    answer: item.answer,
+    explain: `این جمله درباره‌ی زمان «${item.answer}» است.`,
+  };
+}
+
+const PUNCT_LABELS: Record<G3Punct, string> = {
+  ".": ". (خبری)",
+  "؟": "؟ (پرسشی)",
+  "!": "! (تعجبی)",
+};
+
+function genG3Punct(): Question {
+  const item = pick(G3_PUNCT_ITEMS);
+  const answer = PUNCT_LABELS[item.answer];
+  return {
+    mode: "g3f_punct",
+    badge: "❓ نشانه‌های نگارشی",
+    prompt: "آخر این جمله کدام علامت می‌آید؟",
+    highlight: `${item.sentence} ___`,
+    options: shuffle([PUNCT_LABELS["."], PUNCT_LABELS["؟"], PUNCT_LABELS["!"]]),
+    answer,
+    explain: `جمله‌ی «${item.sentence}${item.answer}» با علامت «${item.answer}» تمام می‌شود.`,
+  };
+}
+
+function genG3Plural(): Question {
+  const item = pick(G3_PLURAL_PAIRS);
+  const pool = G3_PLURAL_PAIRS.map((p) => p.plural);
+  return {
+    mode: "g3f_plural",
+    badge: "🧺 مفرد و جمع",
+    prompt: `جمع کلمه‌ی «${item.singular}» کدام است؟`,
+    emoji: item.emoji,
+    highlight: item.singular,
+    options: makeOptions(item.plural, pool, 4),
+    answer: item.plural,
+    explain: `جمع «${item.singular}» می‌شود «${item.plural}».`,
+  };
+}
+
+function genG3Reading(): Question {
+  const item = pick(G3_READING_ITEMS);
+  return {
+    mode: "g3f_reading",
+    badge: "📖 درک متن",
+    prompt: item.question,
+    emoji: item.emoji,
+    highlight: item.passage,
+    options: shuffle(item.options),
+    answer: item.answer,
+    explain: `پاسخ درست: «${item.answer}»`,
+  };
+}
+
+function genG3Fill(): Question {
+  const item = pick(G3_SENTENCE_FILL_ITEMS);
+  return {
+    mode: "g3f_fill",
+    badge: "📝 جای خالی در جمله",
+    prompt: "کدام کلمه برای کامل کردن جمله مناسب است؟",
+    emoji: item.emoji,
+    highlight: item.template,
+    options: shuffle(item.options),
+    answer: item.answer,
+    explain: item.template.replace("___", item.answer),
+  };
+}
+
+function genG3Riddle(): Question {
+  const item = pick(G3_RIDDLE_ITEMS);
+  const pool = G3_RIDDLE_ITEMS.map((x) => x.answer);
+  return {
+    mode: "g3f_riddle",
+    badge: "🧠 چیستان",
+    prompt: item.question,
+    emoji: "❓",
+    highlight: "❓",
+    options: makeOptions(item.answer, pool, 4),
+    answer: item.answer,
+    explain: `جواب چیستان «${item.answer}» است.`,
+  };
+}
+
+function genG3SpellChoose(): Question {
+  const item = pick(G3_SPELLING_ITEMS);
+  return {
+    mode: "g3f_spell_choose",
+    badge: "🎯 کدام املا درست است؟",
+    prompt: "کدام کلمه درست نوشته شده است؟",
+    emoji: item.emoji,
+    options: shuffle([item.correct, ...item.wrong]),
+    answer: item.correct,
+    explain: `املای درست: «${item.correct}»`,
+  };
+}
+
+function genG3Homophone(): Question {
+  const item = pick(G3_HOMOPHONE_ITEMS);
+  return {
+    mode: "g3f_homophone",
+    badge: "👯 دو شکل، یک صدا",
+    prompt: "کدام نشانه برای املای درست این کلمه می‌آید؟",
+    emoji: item.emoji,
+    highlight: item.blanked,
+    options: shuffle(item.options),
+    answer: item.answer,
+    explain: `املای درست: «${item.word}»`,
+  };
+}
+
+function g3WordsForDiff(diff: EffectiveDifficulty): { word: string; emoji: string }[] {
+  if (diff === "easy") return G3_WORD_BANK.filter((w) => w.word.length <= 5);
+  if (diff === "medium") return G3_WORD_BANK.filter((w) => w.word.length <= 7);
+  return G3_WORD_BANK;
+}
+
+function genG3MissingLetter(diff: EffectiveDifficulty): Question {
+  const pool = g3WordsForDiff(diff).filter((w) => !w.word.includes("\u200c") && w.word.length >= 4);
+  const item = pick(
+    pool.length > 0 ? pool : G3_WORD_BANK.filter((x) => !x.word.includes("\u200c")),
+  );
+  const chars = [...item.word];
+  const idx = randInt(0, chars.length - 1);
+  const answer = chars[idx]!;
+  const masked = chars.map((c, i) => (i === idx ? "⬜" : c)).join(" ");
+  return {
+    mode: "g3f_missing_letter",
+    badge: "✏️ حرفِ گمشده",
+    prompt: "کدام حرف را به جای مربع بگذاریم؟",
+    emoji: item.emoji,
+    highlight: masked,
+    options: makeOptions(answer, PERSIAN_ALPHABET, 4),
+    answer,
+    explain: `با گذاشتن «${answer}»، کلمه‌ی «${item.word}» ساخته می‌شود!`,
+  };
+}
+
+function genG3Poem(): Question {
+  const item = pick(G3_POEM_ITEMS);
+  return {
+    mode: "g3f_poem",
+    badge: "🎵 شعر و بیت",
+    prompt: "کدام کلمه در جای خالی این بیت می‌آید؟",
+    emoji: item.emoji,
+    highlight: item.template,
+    options: shuffle(item.options),
+    answer: item.answer,
+    explain: item.template.replace("___", item.answer),
+  };
+}
+
+function genG3Proverb(): Question {
+  const item = pick(G3_PROVERB_ITEMS);
+  const pool = G3_PROVERB_ITEMS.map((x) => x.meaning);
+  return {
+    mode: "g3f_proverb",
+    badge: "💡 ضرب‌المثل",
+    prompt: `معنی ضرب‌المثل «${item.proverb}» کدام است؟`,
+    emoji: item.emoji,
+    highlight: item.proverb,
+    options: makeOptions(item.meaning, pool, 4),
+    answer: item.meaning,
+    explain: `«${item.proverb}» یعنی: ${item.meaning}.`,
+  };
+}
+
+function genG3Rhyme(): Question {
+  const group = pick(G3_RHYME_GROUPS);
+  const [target, answer] = shuffle(group);
+  const otherWords = G3_RHYME_GROUPS.filter((g) => g !== group).flat();
+  return {
+    mode: "g3f_rhyme",
+    badge: "🎤 هم‌قافیه‌ها",
+    prompt: `کدام کلمه با «${target}» هم‌قافیه است؟`,
+    highlight: target!,
+    options: makeOptions(answer!, otherWords, 4),
+    answer: answer!,
+    explain: `«${target}» و «${answer}» آخرشان هم‌صدا و هم‌قافیه است!`,
+  };
+}
+
+function genG3Match(): Question {
+  const pool = shuffle(G3_SYNONYMS);
+  const pairs: MatchPair[] = [];
+  for (const item of pool) {
+    if (pairs.length >= 4) break;
+    pairs.push({ id: item.word, left: `${item.emoji} ${item.word}`, right: item.synonym });
+  }
+  return {
+    mode: "g3f_match",
+    badge: "🃏 حافظه و جفت‌سازی",
+    prompt: "هر کلمه را با هم‌معنی‌اش جفت کن!",
+    options: [],
+    answer: "done",
+    explain: "آفرین! همه‌ی کلمه‌ها را با هم‌معنی‌شان درست جفت کردی! 🎉",
+    interactive: { kind: "match_pairs", pairs },
+  };
+}
+
+function genG3WordBuilder(diff: EffectiveDifficulty): Question {
+  const pool = g3WordsForDiff(diff).filter(
+    (w) => !w.word.includes("\u200c") && w.word.length >= 3 && w.word.length <= 8,
+  );
+  const item = pick(
+    pool.length > 0 ? pool : G3_WORD_BANK.filter((x) => !x.word.includes("\u200c")),
+  );
+  const letters = [...item.word];
+  const extras = shuffle(PERSIAN_ALPHABET.filter((l) => !letters.includes(l))).slice(0, 2);
+  const tiles = shuffle([...letters, ...extras]);
+  return {
+    mode: "g3f_word_builder",
+    badge: "🧱 حروف‌چین جادویی",
+    prompt: "روی حروف به ترتیب بزن تا کلمه‌ی درست ساخته شود!",
+    emoji: item.emoji,
+    options: [],
+    answer: item.word,
+    explain: `آفرین! کلمه‌ی «${item.word}» را درست ساختی!`,
+    interactive: { kind: "word_builder", target: item.word, emoji: item.emoji, tiles },
+  };
+}
+
+function genG3SentenceTrain(): Question {
+  const item = pick(G3_SENTENCE_TRAIN_BANK);
+  let shuffled = shuffle(item.words);
+  if (shuffled.join(" ") === item.words.join(" ")) {
+    shuffled = [...item.words].reverse();
+  }
+  return {
+    mode: "g3f_sentence_train",
+    badge: "🚂 قطار جمله‌سازی",
+    prompt: "واگن‌ها را به ترتیب درست بچین تا جمله ساخته شود!",
+    emoji: item.emoji,
+    options: [],
+    answer: item.words.join(" "),
+    explain: `آفرین! جمله‌ی «${item.words.join(" ")}» ساخته شد!`,
+    interactive: {
+      kind: "sentence_train",
+      targetWords: item.words,
+      shuffled,
+      emoji: item.emoji,
+    },
+  };
+}
+
 // ── DISPATCHER ─────────────────────────────────────────────
 
 const STANDARD_MODES = [
@@ -563,6 +921,26 @@ const STANDARD_MODES = [
   "spl_pairs",
   "spl_choose",
   "spl_khwa",
+];
+
+const G3_STANDARD_MODES = [
+  "g3f_synonym",
+  "g3f_opposite",
+  "g3f_compound",
+  "g3f_word_family",
+  "g3f_verb",
+  "g3f_tense",
+  "g3f_punct",
+  "g3f_plural",
+  "g3f_reading",
+  "g3f_fill",
+  "g3f_riddle",
+  "g3f_spell_choose",
+  "g3f_homophone",
+  "g3f_missing_letter",
+  "g3f_poem",
+  "g3f_proverb",
+  "g3f_rhyme",
 ];
 
 export function makeWorldQuestion(modeKey: string, diff: EffectiveDifficulty = "medium"): Question {
@@ -621,6 +999,48 @@ export function makeWorldQuestion(modeKey: string, diff: EffectiveDifficulty = "
       return genLabSentenceTrain();
     case "farsi_mixed":
       return makeWorldQuestion(pick(STANDARD_MODES), diff);
+    case "g3f_synonym":
+      return genG3Synonym();
+    case "g3f_opposite":
+      return genG3Opposite();
+    case "g3f_compound":
+      return genG3Compound();
+    case "g3f_word_family":
+      return genG3WordFamily();
+    case "g3f_verb":
+      return genG3Verb();
+    case "g3f_tense":
+      return genG3Tense();
+    case "g3f_punct":
+      return genG3Punct();
+    case "g3f_plural":
+      return genG3Plural();
+    case "g3f_reading":
+      return genG3Reading();
+    case "g3f_fill":
+      return genG3Fill();
+    case "g3f_riddle":
+      return genG3Riddle();
+    case "g3f_spell_choose":
+      return genG3SpellChoose();
+    case "g3f_homophone":
+      return genG3Homophone();
+    case "g3f_missing_letter":
+      return genG3MissingLetter(diff);
+    case "g3f_poem":
+      return genG3Poem();
+    case "g3f_proverb":
+      return genG3Proverb();
+    case "g3f_rhyme":
+      return genG3Rhyme();
+    case "g3f_match":
+      return genG3Match();
+    case "g3f_word_builder":
+      return genG3WordBuilder(diff);
+    case "g3f_sentence_train":
+      return genG3SentenceTrain();
+    case "g3f_mixed":
+      return makeWorldQuestion(pick(G3_STANDARD_MODES), diff);
     default:
       return genLetSound(diff);
   }
@@ -630,7 +1050,12 @@ export function buildWorldQuestions(
   modeKey: string,
   diff: EffectiveDifficulty = "medium",
 ): Question[] {
-  const count = modeKey === "farsi_mixed" ? 15 : INTERACTIVE_MODES.has(modeKey) ? 5 : 10;
+  const count =
+    modeKey === "farsi_mixed" || modeKey === "g3f_mixed"
+      ? 15
+      : INTERACTIVE_MODES.has(modeKey)
+        ? 5
+        : 10;
   const list: Question[] = [];
   for (let i = 0; i < count; i++) {
     list.push(makeWorldQuestion(modeKey, diff));
