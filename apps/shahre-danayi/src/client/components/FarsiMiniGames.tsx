@@ -264,12 +264,93 @@ function SentenceTrainGame({
   );
 }
 
+function CombBuilderGame({
+  payload,
+  disabled,
+  onComplete,
+}: {
+  payload: Extract<InteractivePayload, { kind: "comb_builder" }>;
+  disabled: boolean;
+  onComplete: (correct: boolean) => void;
+}) {
+  const [picked, setPicked] = useState<number[]>([]);
+  const targetLen = payload.targetParts.length;
+  const builtParts = picked.map((idx) => payload.tiles[idx] ?? "");
+
+  function pickTile(idx: number) {
+    if (disabled || picked.includes(idx) || picked.length >= targetLen) return;
+    gameAudio.playSfx("type", picked.length + 1);
+    const next = [...picked, idx];
+    setPicked(next);
+    if (next.length === targetLen) {
+      const result = next.map((i) => payload.tiles[i] ?? "").join("|");
+      const target = payload.targetParts.join("|");
+      window.setTimeout(() => onComplete(result === target), 200);
+    }
+  }
+
+  function removeLast() {
+    if (disabled || picked.length === 0) return;
+    gameAudio.playSfx("backspace");
+    setPicked((prev) => prev.slice(0, -1));
+  }
+
+  return (
+    <div className="sf-builder" dir="rtl">
+      <div className="sf-builder-emoji" aria-hidden="true">
+        {payload.emoji}
+      </div>
+      <div className="sf-slots" aria-live="polite">
+        {Array.from({ length: targetLen }, (_, i) => {
+          const tileIdx = picked[i];
+          const part = tileIdx !== undefined ? payload.tiles[tileIdx] : "";
+          return (
+            <span key={i} className={`sf-slot sf-slot-wide${part ? " filled" : ""}`}>
+              {part || "؟"}
+            </span>
+          );
+        })}
+      </div>
+      {builtParts.length > 0 && <div className="sf-built-preview">{builtParts.join(" + ")}</div>}
+      <div className="sf-tiles">
+        {payload.tiles.map((part, idx) => {
+          const used = picked.includes(idx);
+          return (
+            <button
+              key={`${part}-${idx}`}
+              type="button"
+              className={`sf-tile sf-tile-wide${used ? " used" : ""}`}
+              disabled={disabled || used}
+              onClick={() => pickTile(idx)}
+            >
+              {part}
+            </button>
+          );
+        })}
+      </div>
+      <div className="sf-builder-actions">
+        <button
+          type="button"
+          className="pill"
+          disabled={disabled || picked.length === 0}
+          onClick={removeLast}
+        >
+          ⌫ پاک کردن ترکیب آخر
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function InteractiveMiniGames({ payload, disabled, onComplete }: Props) {
   if (payload.kind === "match_pairs") {
     return <MatchPairsGame payload={payload} disabled={disabled} onComplete={onComplete} />;
   }
   if (payload.kind === "word_builder") {
     return <WordBuilderGame payload={payload} disabled={disabled} onComplete={onComplete} />;
+  }
+  if (payload.kind === "comb_builder") {
+    return <CombBuilderGame payload={payload} disabled={disabled} onComplete={onComplete} />;
   }
   return <SentenceTrainGame payload={payload} disabled={disabled} onComplete={onComplete} />;
 }

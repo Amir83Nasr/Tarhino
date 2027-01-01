@@ -1247,6 +1247,12 @@ export const TASHDID_WORDS = [
   "پرّه",
   "سکّه",
   "قطّاره",
+  "مدّت",
+  "اوّل",
+  "لذّت",
+  "نجّار",
+  "بقّال",
+  "توجّه",
 ];
 export const NON_TASHDID_WORDS = [
   "چتر",
@@ -1259,6 +1265,12 @@ export const NON_TASHDID_WORDS = [
   "درخت",
   "کفش",
   "سبد",
+  "بادام",
+  "پنجره",
+  "آفتاب",
+  "گنجشک",
+  "نانوا",
+  "آسمان",
 ];
 
 export const OPPOSITE_PAIRS: [string, string][] = [
@@ -1292,9 +1304,15 @@ export const PLURAL_PAIRS: { singular: string; plural: string; emoji: string }[]
   { singular: "درخت", plural: "درختان", emoji: "🌳" },
   { singular: "دانش‌آموز", plural: "دانش‌آموزان", emoji: "🎒" },
   { singular: "پرنده", plural: "پرندگان", emoji: "🐦" },
-  { singular: "ستاره", plural: "ستارگان", emoji: "🌟" },
+  { singular: "فرشته", plural: "فرشتگان", emoji: "✨" },
   { singular: "کودک", plural: "کودکان", emoji: "🧒" },
   { singular: "دوست", plural: "دوستان", emoji: "🤝" },
+  { singular: "ماهی", plural: "ماهی‌ها", emoji: "🐟" },
+  { singular: "ابر", plural: "ابرها", emoji: "☁️" },
+  { singular: "دفتر", plural: "دفترها", emoji: "📓" },
+  { singular: "باغ", plural: "باغ‌ها", emoji: "🏡" },
+  { singular: "گوسفند", plural: "گوسفندان", emoji: "🐑" },
+  { singular: "همسایه", plural: "همسایگان", emoji: "🏘️" },
 ];
 
 export const RHYME_GROUPS: string[][] = [
@@ -1308,6 +1326,12 @@ export const RHYME_GROUPS: string[][] = [
   ["کتاب", "آفتاب", "حساب"],
   ["دست", "بست", "هست"],
   ["کوه", "انبوه", "گروه"],
+  ["گل", "پل", "بلبل", "کل"],
+  ["مار", "کار", "بهار", "انار"],
+  ["روز", "سوز", "دوز", "نوروز"],
+  ["ماه", "راه", "کلاه", "نگاه"],
+  ["شیر", "پیر", "دیر", "تیر"],
+  ["سرد", "مرد", "درد", "زرد"],
 ];
 
 export const ODD_ONE_OUT_GROUPS: { items: string[]; odd: string; category: string }[] = [
@@ -1323,6 +1347,10 @@ export const ODD_ONE_OUT_GROUPS: { items: string[]; odd: string; category: strin
   { items: ["شنبه", "یک‌شنبه", "دوشنبه", "سیب"], odd: "سیب", category: "روزهای هفته" },
   { items: ["بهار", "تابستان", "پاییز", "مداد"], odd: "مداد", category: "فصل‌ها" },
   { items: ["ماشین", "قطار", "هواپیما", "عسل"], odd: "عسل", category: "وسیله‌های نقلیه" },
+  { items: ["قاشق", "چنگال", "بشقاب", "درخت"], odd: "درخت", category: "وسایل غذاخوری" },
+  { items: ["کبوتر", "گنجشک", "کلاغ", "صندلی"], odd: "صندلی", category: "پرندگان" },
+  { items: ["دایره", "مربع", "مثلث", "نان"], odd: "نان", category: "شکل‌های هندسی" },
+  { items: ["خیار", "گوجه‌فرنگی", "هویج", "کفش"], odd: "کفش", category: "سبزیجات" },
 ];
 
 export type SentenceFillItem = {
@@ -1405,6 +1433,30 @@ export const SENTENCE_FILL_ITEMS: SentenceFillItem[] = [
     options: ["چتر", "کتاب", "توپ", "قاشق"],
     emoji: "☂️",
   },
+  {
+    template: "من هر شب قبل از خواب، ___ می‌زنم.",
+    answer: "مسواک",
+    options: ["مسواک", "مداد", "بادکنک", "قفل"],
+    emoji: "🪥",
+  },
+  {
+    template: "در آسمان شب، ___ می‌درخشد.",
+    answer: "ستاره",
+    options: ["ستاره", "درخت", "ماشین", "کیف"],
+    emoji: "⭐",
+  },
+  {
+    template: "ما برای نوشتن در دفتر از ___ استفاده می‌کنیم.",
+    answer: "مداد",
+    options: ["مداد", "لیوان", "نان", "برگ"],
+    emoji: "✏️",
+  },
+  {
+    template: "زنبور از گل‌ها ___ جمع می‌کند.",
+    answer: "شهد",
+    options: ["شهد", "برف", "سنگ", "دود"],
+    emoji: "🐝",
+  },
 ];
 
 export type PunctuationItem = {
@@ -1425,6 +1477,10 @@ export const PUNCTUATION_ITEMS: PunctuationItem[] = [
   { sentence: "امروز چه روزی است", answer: "؟" },
   { sentence: "ما به مدرسه می‌رویم", answer: "." },
   { sentence: "این توپ مال کیست", answer: "؟" },
+  { sentence: "پرنده روی درخت نشست", answer: "." },
+  { sentence: "چرا دیر رسیدی", answer: "؟" },
+  { sentence: "شب آسمان پر از ستاره شد", answer: "." },
+  { sentence: "کی به پارک می‌رویم", answer: "؟" },
 ];
 
 export type PronounItem = {
@@ -1482,6 +1538,42 @@ export const PRONOUN_ITEMS: PronounItem[] = [
     sentence: "ما دست ___ .",
     answer: "زدیم",
     options: ["زدیم", "زدم", "زدی", "زد"],
+  },
+  {
+    pronoun: "تو",
+    sentence: "تو آب ___ .",
+    answer: "نوشیدی",
+    options: ["نوشیدی", "نوشیدم", "نوشید", "نوشیدیم"],
+  },
+  {
+    pronoun: "او",
+    sentence: "او نامه ___ .",
+    answer: "نوشت",
+    options: ["نوشت", "نوشتم", "نوشتی", "نوشتیم"],
+  },
+  {
+    pronoun: "آن‌ها",
+    sentence: "آن‌ها به پارک ___ .",
+    answer: "رفتند",
+    options: ["رفتند", "رفتیم", "رفتید", "رفتم"],
+  },
+  {
+    pronoun: "شما",
+    sentence: "شما غذا ___ .",
+    answer: "خوردید",
+    options: ["خوردید", "خوردیم", "خوردند", "خوردم"],
+  },
+  {
+    pronoun: "من",
+    sentence: "من گل ___ .",
+    answer: "چیدم",
+    options: ["چیدم", "چیدی", "چید", "چیدیم"],
+  },
+  {
+    pronoun: "او",
+    sentence: "او آرام ___ .",
+    answer: "خوابید",
+    options: ["خوابید", "خوابیدم", "خوابیدی", "خوابیدیم"],
   },
 ];
 
@@ -1556,9 +1648,313 @@ export const SPELLING_CHOICE_ITEMS: SpellingChoiceItem[] = [
   { correct: "صبح", wrong: ["سبح", "صبه", "سبـه"], emoji: "🌅" },
   { correct: "قاشق", wrong: ["غاشق", "قاشغ", "کاشق"], emoji: "🥄" },
   { correct: "حلزون", wrong: ["هلزون", "حلذون", "حله‌زون"], emoji: "🐌" },
+  { correct: "مثلث", wrong: ["مثلس", "مصلث", "مسلث"], emoji: "🔺" },
+  { correct: "صورت", wrong: ["سورت", "ثورت", "صورط"], emoji: "🙂" },
+  { correct: "صدا", wrong: ["سدا", "ثدا", "صضا"], emoji: "🔊" },
+  { correct: "سلام", wrong: ["صلام", "ثلام", "شلام"], emoji: "👋" },
+  { correct: "سیب", wrong: ["صیب", "ثیب", "شیب"], emoji: "🍎" },
+  { correct: "سوت", wrong: ["صوت", "ثوت", "سوط"], emoji: "📯" },
+  { correct: "خروس", wrong: ["خروص", "خروث", "حروس"], emoji: "🐓" },
+  { correct: "ستاره", wrong: ["صتاره", "ثتاره", "سطاره"], emoji: "⭐" },
+  { correct: "آسمان", wrong: ["آصمان", "آثمان", "اسمان"], emoji: "🌌" },
+  { correct: "مدرسه", wrong: ["مدرصه", "مدرثه", "مطرسه"], emoji: "🏫" },
+  { correct: "بستنی", wrong: ["بصتنی", "بثتنی", "بسطنی"], emoji: "🍦" },
+  { correct: "دوست", wrong: ["دوصت", "دوثت", "دوسط"], emoji: "🤝" },
+  { correct: "خط", wrong: ["خت", "حط", "غت"], emoji: "📏" },
+  { correct: "قطار", wrong: ["غطار", "قتار", "غتار"], emoji: "🚂" },
+  { correct: "توپ", wrong: ["طوپ", "توب", "طوب"], emoji: "⚽" },
+  { correct: "توت", wrong: ["طوت", "توط", "طوط"], emoji: "🫐" },
+  { correct: "درخت", wrong: ["درخط", "دَرَقت", "درحت"], emoji: "🌳" },
+  { correct: "چتر", wrong: ["چطر", "جتر", "چتره"], emoji: "☂️" },
+  { correct: "کتاب", wrong: ["کطاب", "گتاب", "قتاب"], emoji: "📚" },
+  { correct: "پرتقال", wrong: ["پرطقال", "پرتغال", "برتقال"], emoji: "🍊" },
+  { correct: "زنبور", wrong: ["ذنبور", "ظنبور", "ضنبور"], emoji: "🐝" },
+  { correct: "سبز", wrong: ["صبر", "سبذ", "سبض"], emoji: "🟢" },
+  { correct: "مریض", wrong: ["مریز", "مریذ", "مریظ"], emoji: "🤒" },
+  { correct: "موز", wrong: ["موذ", "موض", "موظ"], emoji: "🍌" },
+  { correct: "حوله", wrong: ["هوله", "خوله", "حله"], emoji: "🧻" },
+  { correct: "هویج", wrong: ["حویج", "هویچ", "حویچ"], emoji: "🥕" },
+  { correct: "هواپیما", wrong: ["حواپیما", "هوابیما", "حوابیما"], emoji: "✈️" },
+  { correct: "خانه", wrong: ["حانه", "قانه", "خنه"], emoji: "🏠" },
+  { correct: "شانه", wrong: ["سانه", "صانه", "شنه"], emoji: "🪮" },
+  { correct: "کلاه", wrong: ["کلاح", "گلاه", "قلاه"], emoji: "🧢" },
+  { correct: "روباه", wrong: ["روباح", "روبآه", "رباه"], emoji: "🦊" },
+  { correct: "قورباغه", wrong: ["غورباقه", "قورباقه", "غورباغه"], emoji: "🐸" },
+  { correct: "مرغ", wrong: ["مرق", "مرخ", "مرگ"], emoji: "🐔" },
+  { correct: "غاز", wrong: ["قاز", "خاز", "غاذ"], emoji: "🪿" },
+  { correct: "ساعت", wrong: ["صاعت", "سااط", "ساعط"], emoji: "⏰" },
+  { correct: "عینک", wrong: ["اینک", "غینک", "عینگ"], emoji: "👓" },
+  { correct: "بچّه", wrong: ["پچّه", "بجه", "بحه"], emoji: "🧒" },
+  { correct: "نقّاش", wrong: ["نغاش", "نگاش", "نقاس"], emoji: "🎨" },
+  { correct: "سنجاب", wrong: ["صنجاب", "سنچاب", "سنجاپ"], emoji: "🐿️" },
+  { correct: "خورشید", wrong: ["حورشید", "خورسید", "قورشید"], emoji: "☀️" },
 ];
 
-export const KHWA_WORDS = ["خواب", "خواهر", "خواستن", "خواندن", "خوار"];
+export type CombinationConsonant = {
+  char: string;
+  join: string;
+  level: 1 | 2 | 3;
+  forms: {
+    a: string;
+    i: string;
+    u: string;
+    fatha: string;
+    kasra: string;
+    damma: string;
+  };
+};
+
+export type VowelKey = "a" | "i" | "u" | "fatha" | "kasra" | "damma";
+
+export const VOWEL_META: {
+  key: VowelKey;
+  label: string;
+  symbol: string;
+  isLong: boolean;
+}[] = [
+  { key: "a", label: "آ / ا", symbol: "آ", isLong: true },
+  { key: "i", label: "ای / ی", symbol: "ای", isLong: true },
+  { key: "u", label: "او / و", symbol: "او", isLong: true },
+  { key: "fatha", label: "ـَ (زِبَر)", symbol: "ـَ", isLong: false },
+  { key: "kasra", label: "ـِ (زیر)", symbol: "ـِ", isLong: false },
+  { key: "damma", label: "ـُ (پیش)", symbol: "ـُ", isLong: false },
+];
+
+function makeConsonant(
+  char: string,
+  join: string,
+  nonConnector: boolean,
+  level: 1 | 2 | 3,
+): CombinationConsonant {
+  const stem = nonConnector ? char : join;
+  return {
+    char,
+    join,
+    level,
+    forms: {
+      a: `${stem}ا`,
+      i: `${stem}ی`,
+      u: `${stem}و`,
+      fatha: `${char}\u064e`,
+      kasra: `${char}\u0650`,
+      damma: `${char}\u064f`,
+    },
+  };
+}
+
+/** Authentic Grade 1 Persian CV combination table (۳۱ حرف × ۶ مصوت = ۱۸۶ ترکیب) */
+export const COMBINATION_CONSONANTS: CombinationConsonant[] = [
+  makeConsonant("ب", "ب", false, 1),
+  makeConsonant("پ", "پ", false, 1),
+  makeConsonant("ت", "ت", false, 1),
+  makeConsonant("د", "د", true, 1),
+  makeConsonant("ر", "ر", true, 1),
+  makeConsonant("ز", "ز", true, 1),
+  makeConsonant("س", "س", false, 1),
+  makeConsonant("ش", "ش", false, 1),
+  makeConsonant("ک", "ک", false, 1),
+  makeConsonant("گ", "گ", false, 1),
+  makeConsonant("ل", "ل", false, 1),
+  makeConsonant("م", "م", false, 1),
+  makeConsonant("ن", "ن", false, 1),
+  makeConsonant("و", "و", true, 1),
+  makeConsonant("ی", "ی", false, 1),
+  makeConsonant("خ", "خ", false, 2),
+  makeConsonant("ف", "ف", false, 2),
+  makeConsonant("ج", "ج", false, 2),
+  makeConsonant("چ", "چ", false, 2),
+  makeConsonant("ق", "ق", false, 2),
+  makeConsonant("ه", "ه", false, 2),
+  makeConsonant("ژ", "ژ", true, 2),
+  makeConsonant("ث", "ث", false, 3),
+  makeConsonant("ح", "ح", false, 3),
+  makeConsonant("ذ", "ذ", true, 3),
+  makeConsonant("ص", "ص", false, 3),
+  makeConsonant("ض", "ض", false, 3),
+  makeConsonant("ط", "ط", false, 3),
+  makeConsonant("ظ", "ظ", false, 3),
+  makeConsonant("ع", "ع", false, 3),
+  makeConsonant("غ", "غ", false, 3),
+];
+
+export type CombinationWordItem = {
+  word: string;
+  parts: string[];
+  emoji: string;
+  level: 1 | 2 | 3;
+};
+
+/** Authentic Grade 1 words built by joining syllables/combinations */
+export const COMBINATION_WORD_ITEMS: CombinationWordItem[] = [
+  { word: "بابا", parts: ["با", "با"], emoji: "👨", level: 1 },
+  { word: "ماما", parts: ["ما", "ما"], emoji: "👩", level: 1 },
+  { word: "دادا", parts: ["دا", "دا"], emoji: "🧒", level: 1 },
+  { word: "سارا", parts: ["سا", "را"], emoji: "👧", level: 1 },
+  { word: "دارا", parts: ["دا", "را"], emoji: "👦", level: 1 },
+  { word: "آباد", parts: ["آ", "باد"], emoji: "🏡", level: 1 },
+  { word: "آزاد", parts: ["آ", "زاد"], emoji: "🕊️", level: 1 },
+  { word: "ماهی", parts: ["ما", "هی"], emoji: "🐟", level: 1 },
+  { word: "سینی", parts: ["سی", "نی"], emoji: "🍽️", level: 1 },
+  { word: "بینی", parts: ["بی", "نی"], emoji: "👃", level: 1 },
+  { word: "شادی", parts: ["شا", "دی"], emoji: "😄", level: 1 },
+  { word: "بازی", parts: ["با", "زی"], emoji: "🎲", level: 1 },
+  { word: "آبی", parts: ["آ", "بی"], emoji: "🔵", level: 1 },
+  { word: "سودا", parts: ["سو", "دا"], emoji: "💧", level: 1 },
+  { word: "مادر", parts: ["ما", "دَر"], emoji: "👩", level: 1 },
+  { word: "برادر", parts: ["بَ", "را", "دَر"], emoji: "👦", level: 2 },
+  { word: "پدر", parts: ["پِ", "دَر"], emoji: "👨", level: 1 },
+  { word: "سبد", parts: ["سَ", "بَد"], emoji: "🧺", level: 1 },
+  { word: "انار", parts: ["اَ", "نار"], emoji: "🍎", level: 1 },
+  { word: "باران", parts: ["با", "ران"], emoji: "🌧️", level: 1 },
+  { word: "بادام", parts: ["با", "دام"], emoji: "🌰", level: 1 },
+  { word: "آفتاب", parts: ["آف", "تاب"], emoji: "☀️", level: 2 },
+  { word: "کتاب", parts: ["کِ", "تاب"], emoji: "📚", level: 2 },
+  { word: "مداد", parts: ["مِ", "داد"], emoji: "✏️", level: 2 },
+  { word: "لیوان", parts: ["لی", "وان"], emoji: "🥛", level: 2 },
+  { word: "صابون", parts: ["صا", "بون"], emoji: "🧼", level: 2 },
+  { word: "طوطی", parts: ["طو", "طی"], emoji: "🦜", level: 2 },
+  { word: "روباه", parts: ["رو", "باه"], emoji: "🦊", level: 2 },
+  { word: "جوجه", parts: ["جو", "جِه"], emoji: "🐥", level: 2 },
+  { word: "خانه", parts: ["خا", "نِه"], emoji: "🏠", level: 2 },
+  { word: "شانه", parts: ["شا", "نِه"], emoji: "🪮", level: 2 },
+  { word: "نامه", parts: ["نا", "مِه"], emoji: "✉️", level: 2 },
+  { word: "دانه", parts: ["دا", "نِه"], emoji: "🌱", level: 2 },
+  { word: "لانه", parts: ["لا", "نِه"], emoji: "🪺", level: 2 },
+  { word: "عسل", parts: ["عَ", "سَل"], emoji: "🍯", level: 2 },
+  { word: "کلاه", parts: ["کُ", "لاه"], emoji: "🧢", level: 2 },
+  { word: "درخت", parts: ["دِ", "رَخت"], emoji: "🌳", level: 2 },
+  { word: "خرگوش", parts: ["خَر", "گوش"], emoji: "🐰", level: 2 },
+  { word: "زنبور", parts: ["زَن", "بور"], emoji: "🐝", level: 2 },
+  { word: "سنجاب", parts: ["سَن", "جاب"], emoji: "🐿️", level: 2 },
+  { word: "انگور", parts: ["اَن", "گور"], emoji: "🍇", level: 2 },
+  { word: "ستاره", parts: ["سِ", "تا", "رِه"], emoji: "⭐", level: 3 },
+  { word: "پروانه", parts: ["پَر", "وا", "نِه"], emoji: "🦋", level: 3 },
+  { word: "مدرسه", parts: ["مَد", "رِ", "سِه"], emoji: "🏫", level: 3 },
+  { word: "قورباغه", parts: ["قور", "با", "غِه"], emoji: "🐸", level: 3 },
+  { word: "کبوتر", parts: ["کَ", "بو", "تَر"], emoji: "🕊️", level: 3 },
+  { word: "بستنی", parts: ["بَس", "تَ", "نی"], emoji: "🍦", level: 3 },
+  { word: "پرتقال", parts: ["پُر", "تِ", "قال"], emoji: "🍊", level: 3 },
+  { word: "بادکنک", parts: ["باد", "کُ", "نَک"], emoji: "🎈", level: 3 },
+];
+
+export type TwoPartCombItem = {
+  word: string;
+  first: string;
+  second: string;
+  emoji: string;
+  level: 1 | 2;
+};
+
+/** Short VC / CV+C words for quick combination synthesis */
+export const TWO_PART_COMB_ITEMS: TwoPartCombItem[] = [
+  { word: "آب", first: "آ", second: "ب", emoji: "💧", level: 1 },
+  { word: "باد", first: "با", second: "د", emoji: "💨", level: 1 },
+  { word: "تاب", first: "تا", second: "ب", emoji: "🎠", level: 1 },
+  { word: "نان", first: "نا", second: "ن", emoji: "🍞", level: 1 },
+  { word: "مار", first: "ما", second: "ر", emoji: "🐍", level: 1 },
+  { word: "ماه", first: "ما", second: "ه", emoji: "🌙", level: 1 },
+  { word: "باغ", first: "با", second: "غ", emoji: "🏡", level: 1 },
+  { word: "گاو", first: "گا", second: "و", emoji: "🐄", level: 1 },
+  { word: "شام", first: "شا", second: "م", emoji: "🍽️", level: 1 },
+  { word: "سال", first: "سا", second: "ل", emoji: "📅", level: 1 },
+  { word: "شاد", first: "شا", second: "د", emoji: "😊", level: 1 },
+  { word: "توت", first: "تو", second: "ت", emoji: "🫐", level: 1 },
+  { word: "توپ", first: "تو", second: "پ", emoji: "⚽", level: 1 },
+  { word: "موش", first: "مو", second: "ش", emoji: "🐭", level: 1 },
+  { word: "سوت", first: "سو", second: "ت", emoji: "📯", level: 1 },
+  { word: "دود", first: "دو", second: "د", emoji: "🌫️", level: 1 },
+  { word: "نور", first: "نو", second: "ر", emoji: "💡", level: 1 },
+  { word: "دور", first: "دو", second: "ر", emoji: "🔭", level: 1 },
+  { word: "سیب", first: "سی", second: "ب", emoji: "🍎", level: 1 },
+  { word: "شیر", first: "شی", second: "ر", emoji: "🦁", level: 1 },
+  { word: "فیل", first: "فی", second: "ل", emoji: "🐘", level: 1 },
+  { word: "میز", first: "می", second: "ز", emoji: "🪑", level: 1 },
+  { word: "تیز", first: "تی", second: "ز", emoji: "✂️", level: 1 },
+  { word: "سگ", first: "سَ", second: "گ", emoji: "🐶", level: 2 },
+  { word: "گل", first: "گُ", second: "ل", emoji: "🌸", level: 2 },
+  { word: "بز", first: "بُ", second: "ز", emoji: "🐐", level: 2 },
+  { word: "در", first: "دَ", second: "ر", emoji: "🚪", level: 2 },
+  { word: "سر", first: "سَ", second: "ر", emoji: "🙂", level: 2 },
+  { word: "پر", first: "پَ", second: "ر", emoji: "🪶", level: 2 },
+  { word: "دل", first: "دِ", second: "ل", emoji: "❤️", level: 2 },
+  { word: "یخ", first: "یَ", second: "خ", emoji: "🧊", level: 2 },
+  { word: "کف", first: "کَ", second: "ف", emoji: "🫧", level: 2 },
+  { word: "لب", first: "لَ", second: "ب", emoji: "👄", level: 2 },
+];
+
+export type SpotDiffPair = {
+  same: string;
+  diff: string;
+  emoji?: string;
+  level: 1 | 2 | 3;
+};
+
+/** Pairs of similar-looking Persian words for "find the different word" */
+export const SPOT_DIFF_WORD_PAIRS: SpotDiffPair[] = [
+  // Level 1: clear dot / letter differences
+  { same: "بابا", diff: "پاپا", emoji: "👨", level: 1 },
+  { same: "نان", diff: "بان", emoji: "🍞", level: 1 },
+  { same: "سیب", diff: "شیر", emoji: "🍎", level: 1 },
+  { same: "توت", diff: "نوت", emoji: "🫐", level: 1 },
+  { same: "مار", diff: "بار", emoji: "🐍", level: 1 },
+  { same: "گل", diff: "دل", emoji: "🌸", level: 1 },
+  { same: "ماه", diff: "شاه", emoji: "🌙", level: 1 },
+  { same: "موش", diff: "گوش", emoji: "🐭", level: 1 },
+  { same: "فیل", diff: "میل", emoji: "🐘", level: 1 },
+  { same: "شیر", diff: "تیر", emoji: "🦁", level: 1 },
+  { same: "سوت", diff: "توت", emoji: "📯", level: 1 },
+  { same: "توپ", diff: "توت", emoji: "⚽", level: 1 },
+  { same: "سگ", diff: "تگ", emoji: "🐶", level: 1 },
+  { same: "کفش", diff: "بفش", emoji: "👟", level: 1 },
+  // Level 2: subtle single-letter or dot differences
+  { same: "باد", diff: "بار", emoji: "💨", level: 2 },
+  { same: "سبد", diff: "شبد", emoji: "🧺", level: 2 },
+  { same: "تاب", diff: "ناب", emoji: "🎠", level: 2 },
+  { same: "برف", diff: "پرف", emoji: "❄️", level: 2 },
+  { same: "چتر", diff: "جتر", emoji: "☂️", level: 2 },
+  { same: "کتاب", diff: "گتاب", emoji: "📚", level: 2 },
+  { same: "مداد", diff: "بداد", emoji: "✏️", level: 2 },
+  { same: "درخت", diff: "درجت", emoji: "🌳", level: 2 },
+  { same: "خروس", diff: "خروش", emoji: "🐓", level: 2 },
+  { same: "زنبور", diff: "رنبور", emoji: "🐝", level: 2 },
+  { same: "جوجه", diff: "چوچه", emoji: "🐥", level: 2 },
+  { same: "خانه", diff: "جانه", emoji: "🏠", level: 2 },
+  { same: "شانه", diff: "سانه", emoji: "🪮", level: 2 },
+  { same: "ماهی", diff: "شاهی", emoji: "🐟", level: 2 },
+  { same: "سینی", diff: "بینی", emoji: "🍽️", level: 2 },
+  { same: "پدر", diff: "بدر", emoji: "👨", level: 2 },
+  // Level 3: homophone / very subtle visual differences
+  { same: "صابون", diff: "سابون", emoji: "🧼", level: 3 },
+  { same: "حیاط", diff: "حیات", emoji: "🏫", level: 3 },
+  { same: "ظرف", diff: "ضرف", emoji: "🥣", level: 3 },
+  { same: "باغ", diff: "باق", emoji: "🏡", level: 3 },
+  { same: "عسل", diff: "عصل", emoji: "🍯", level: 3 },
+  { same: "حلزون", diff: "هلزون", emoji: "🐌", level: 3 },
+  { same: "طوطی", diff: "توتی", emoji: "🦜", level: 3 },
+  { same: "ذرّت", diff: "زرّت", emoji: "🌽", level: 3 },
+  { same: "صبح", diff: "سبح", emoji: "🌅", level: 3 },
+  { same: "قاشق", diff: "غاشق", emoji: "🥄", level: 3 },
+  { same: "ستاره", diff: "سباره", emoji: "⭐", level: 3 },
+  { same: "پروانه", diff: "پرواره", emoji: "🦋", level: 3 },
+  { same: "مدرسه", diff: "مدرشه", emoji: "🏫", level: 3 },
+  { same: "سنجاب", diff: "سنجاپ", emoji: "🐿️", level: 3 },
+  { same: "آفتاب", diff: "آقتاب", emoji: "☀️", level: 3 },
+];
+
+export const KHWA_WORDS = [
+  "خواب",
+  "خواهر",
+  "خواستن",
+  "خواندن",
+  "خوار",
+  "خواهش",
+  "خوابگاه",
+  "خوابیدن",
+  "خواننده",
+  "خواسته",
+  "خواربار",
+  "خواب‌آلو",
+];
 export const NON_KHWA_WORDS = [
   "خروس",
   "خرس",
@@ -1569,6 +1965,11 @@ export const NON_KHWA_WORDS = [
   "خدا",
   "خنده",
   "خیس",
+  "خیابان",
+  "خاطره",
+  "خوشحال",
+  "خالی",
+  "خرما",
 ];
 
 export const SENTENCE_TRAIN_BANK: { words: string[]; emoji: string }[] = [
@@ -1582,4 +1983,10 @@ export const SENTENCE_TRAIN_BANK: { words: string[]; emoji: string }[] = [
   { words: ["پرنده", "آواز", "خواند"], emoji: "🐦" },
   { words: ["خورشید", "نور", "داد"], emoji: "☀️" },
   { words: ["کودک", "شاد", "خندید"], emoji: "😄" },
+  { words: ["سنجاب", "فندق", "خورد"], emoji: "🐿️" },
+  { words: ["باد", "پاییزی", "وزید"], emoji: "🍂" },
+  { words: ["گربه", "آرام", "خوابید"], emoji: "🐱" },
+  { words: ["پدر", "گل", "کاشت"], emoji: "🌷" },
+  { words: ["خرگوش", "تند", "دوید"], emoji: "🐰" },
+  { words: ["ما", "دست", "زدیم"], emoji: "👏" },
 ];

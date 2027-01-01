@@ -2,6 +2,8 @@
 
 import type { EffectiveDifficulty } from "./difficulty";
 import {
+  COMBINATION_CONSONANTS,
+  COMBINATION_WORD_ITEMS,
   END_E_WORDS,
   FORM_QUESTIONS,
   HOMOPHONE_ITEMS,
@@ -21,7 +23,11 @@ import {
   SENTENCE_TRAIN_BANK,
   SHORT_VOWEL_ITEMS,
   SPELLING_CHOICE_ITEMS,
+  SPOT_DIFF_WORD_PAIRS,
   TASHDID_WORDS,
+  TWO_PART_COMB_ITEMS,
+  VOWEL_META,
+  type VowelKey,
   WORD_BANK,
   type WordItem,
 } from "./farsi-data";
@@ -57,6 +63,13 @@ export type MatchPair = {
 export type InteractivePayload =
   | { kind: "match_pairs"; pairs: MatchPair[] }
   | { kind: "word_builder"; target: string; emoji: string; tiles: string[] }
+  | {
+      kind: "comb_builder";
+      targetParts: string[];
+      targetWord: string;
+      emoji: string;
+      tiles: string[];
+    }
   | { kind: "sentence_train"; targetWords: string[]; shuffled: string[]; emoji: string };
 
 export type Question = {
@@ -69,6 +82,10 @@ export type Question = {
   options: string[];
   answer: string;
   explain: string;
+  /** When true, options represent a grid where only one card is different (use index-safe styling) */
+  spotDiff?: boolean;
+  /** Optional row of cells for combination-table puzzles */
+  tableCells?: string[];
   interactive?: InteractivePayload;
 };
 
@@ -76,6 +93,7 @@ export const INTERACTIVE_MODES = new Set([
   "lab_match",
   "lab_word_builder",
   "lab_sentence_train",
+  "cmb_builder",
   "g3f_match",
   "g3f_word_builder",
   "g3f_sentence_train",
@@ -475,11 +493,205 @@ function genSplChoose(): Question {
   return {
     mode: "spl_choose",
     badge: "🎯 کدام املا درست است؟",
-    prompt: `املای درست «${item.correct}» کدام است؟`,
+    prompt: "به شکل نگاه کن! کدام املا درست نوشته شده است؟",
     emoji: item.emoji,
     options: shuffle([item.correct, ...item.wrong]),
     answer: item.correct,
     explain: `املای درست: «${item.correct}»`,
+  };
+}
+
+function genSplSpotDiff(diff: EffectiveDifficulty): Question {
+  const pool =
+    diff === "easy"
+      ? SPOT_DIFF_WORD_PAIRS.filter((p) => p.level === 1)
+      : diff === "medium"
+        ? SPOT_DIFF_WORD_PAIRS.filter((p) => p.level <= 2)
+        : SPOT_DIFF_WORD_PAIRS;
+  const pair = pick(pool.length > 0 ? pool : SPOT_DIFF_WORD_PAIRS);
+  const count = diff === "easy" ? 6 : diff === "medium" ? 6 : 9;
+  const flip = Math.random() < 0.35;
+  const sameWord = flip ? pair.diff : pair.same;
+  const oddWord = flip ? pair.same : pair.diff;
+  const items = Array.from({ length: count - 1 }, () => sameWord);
+  items.push(oddWord);
+  return {
+    mode: "spl_spot_diff",
+    badge: "👀 کلمه‌ی متفاوت",
+    prompt: "کدام کلمه با بقیه متفاوت است؟ سریع پیدایش کن!",
+    emoji: pair.emoji,
+    options: shuffle(items),
+    answer: oddWord,
+    spotDiff: true,
+    explain: `کلمه‌ی متفاوت «${oddWord}» بود؛ بقیه همه «${sameWord}» بودند!`,
+  };
+}
+
+// ── COMBINATIONS GENERATORS (شهر ترکیبات) ──────────────────
+
+function consonantsForDiff(diff: EffectiveDifficulty) {
+  if (diff === "easy") return COMBINATION_CONSONANTS.filter((c) => c.level === 1);
+  if (diff === "medium") return COMBINATION_CONSONANTS.filter((c) => c.level <= 2);
+  return COMBINATION_CONSONANTS;
+}
+
+function genCmbVowelJoin(diff: EffectiveDifficulty): Question {
+  const pool = consonantsForDiff(diff);
+  const c = pick(pool);
+  const v = pick(VOWEL_META);
+  const answer = c.forms[v.key];
+  const sameConsonant = VOWEL_META.map((vm) => c.forms[vm.key]);
+  const otherConsonant = pick(pool.filter((x) => x.char !== c.char));
+  const candidates = [...sameConsonant, otherConsonant.forms[v.key]];
+  return {
+    mode: "cmb_vowel_join",
+    badge: "➕ ترکیب نشانه و صدا",
+    prompt: `اگر «${c.char}» را با صدای «${v.symbol}» ترکیب کنیم چه می‌شود؟`,
+    highlight: `${c.char}  +  ${v.symbol}  =  ❓`,
+    subHighlight: v.isLong ? "مصوت بلند" : "مصوت کوتاه",
+    options: makeOptions(answer, candidates, 4),
+    answer,
+    explain: `ترکیب «${c.char}» + «${v.symbol}» می‌شود «${answer}»!`,
+  };
+}
+
+function genCmbSplit(diff: EffectiveDifficulty): Question {
+  const pool = consonantsForDiff(diff);
+  const c = pick(pool);
+  const v = pick(VOWEL_META);
+  const combined = c.forms[v.key];
+  const answer = `${c.char} + ${v.symbol}`;
+  const distractors = new Set<string>([answer]);
+  const sameConsonantSplits = shuffle(VOWEL_META.filter((vm) => vm.key !== v.key));
+  for (const vm of sameConsonantSplits) {
+    if (distractors.size >= 3) break;
+    distractors.add(`${c.char} + ${vm.symbol}`);
+  }
+  const otherC = pick(pool.filter((x) => x.char !== c.char));
+  distractors.add(`${otherC.char} + ${v.symbol}`);
+  return {
+    mode: "cmb_split",
+    badge: "✂️ تکه‌تکه کردن ترکیب",
+    prompt: `ترکیب «${combined}» از کدام نشانه و کدام صدا ساخته شده است؟`,
+    highlight: combined,
+    subHighlight: v.isLong ? "با مصوت بلند" : "با مصوت کوتاه",
+    options: shuffle([...distractors]),
+    answer,
+    explain: `«${combined}» از «${c.char} + ${v.symbol}» ساخته شده است.`,
+  };
+}
+
+function genCmbTwoPart(diff: EffectiveDifficulty): Question {
+  const pool =
+    diff === "easy" ? TWO_PART_COMB_ITEMS.filter((x) => x.level === 1) : TWO_PART_COMB_ITEMS;
+  const item = pick(pool.length > 0 ? pool : TWO_PART_COMB_ITEMS);
+  const allWords = TWO_PART_COMB_ITEMS.map((x) => x.word);
+  return {
+    mode: "cmb_two_part",
+    badge: "🔗 ترکیب دو بخش کوتاه",
+    prompt: "اگر این دو بخش را به هم بچسبانیم چه کلمه‌ای ساخته می‌شود؟",
+    emoji: item.emoji,
+    highlight: `${item.first}  +  ${item.second}  =  ❓`,
+    options: makeOptions(item.word, allWords, 4),
+    answer: item.word,
+    explain: `${item.first} + ${item.second} = «${item.word}»!`,
+  };
+}
+
+function genCmbBuildWord(diff: EffectiveDifficulty): Question {
+  const pool =
+    diff === "easy"
+      ? COMBINATION_WORD_ITEMS.filter((x) => x.level === 1)
+      : diff === "medium"
+        ? COMBINATION_WORD_ITEMS.filter((x) => x.level <= 2)
+        : COMBINATION_WORD_ITEMS;
+  const item = pick(pool.length > 0 ? pool : COMBINATION_WORD_ITEMS);
+  const allWords = COMBINATION_WORD_ITEMS.map((x) => x.word);
+  return {
+    mode: "cmb_build_word",
+    badge: "🏗️ ترکیب‌سازی کلمه‌ها",
+    prompt: "از ترکیب این بخش‌ها کدام کلمه ساخته می‌شود؟",
+    emoji: item.emoji,
+    highlight: item.parts.join("  +  "),
+    options: makeOptions(item.word, allWords, 4),
+    answer: item.word,
+    explain: `${item.parts.join(" + ")} = «${item.word}»!`,
+  };
+}
+
+function genCmbTableMissing(diff: EffectiveDifficulty): Question {
+  const pool = consonantsForDiff(diff);
+  const rowMode = Math.random() < 0.55;
+
+  if (rowMode) {
+    // Fixed consonant, all 6 vowel forms in a row
+    const c = pick(pool);
+    const missingIdx = randInt(0, VOWEL_META.length - 1);
+    const missingVowel: VowelKey = VOWEL_META[missingIdx]!.key;
+    const answer = c.forms[missingVowel];
+    const tableCells = VOWEL_META.map((vm, i) => (i === missingIdx ? "❓" : c.forms[vm.key]));
+    const otherC = pick(pool.filter((x) => x.char !== c.char));
+    const candidates = [...VOWEL_META.map((vm) => c.forms[vm.key]), otherC.forms[missingVowel]];
+    return {
+      mode: "cmb_table_missing",
+      badge: "🔢 جدول ترکیبات",
+      prompt: `در ردیف ترکیبات نشانه‌ی «${c.char}»، جای علامت سوال چه ترکیبی است؟`,
+      tableCells,
+      subHighlight: `صداهای: ${VOWEL_META.map((v) => v.symbol).join(" ، ")}`,
+      options: makeOptions(answer, candidates, 4),
+      answer,
+      explain: `در ردیف «${c.char}»، ترکیب درست «${answer}» (${c.char} + ${VOWEL_META[missingIdx]!.symbol}) است!`,
+    };
+  }
+
+  // Fixed vowel, 5 consonants in a column
+  const v = pick(VOWEL_META);
+  const chosen = shuffle(pool).slice(0, 5);
+  const missingIdx = randInt(0, chosen.length - 1);
+  const missingC = chosen[missingIdx]!;
+  const answer = missingC.forms[v.key];
+  const tableCells = chosen.map((c, i) => (i === missingIdx ? "❓" : c.forms[v.key]));
+  const distractors = VOWEL_META.map((vm) => missingC.forms[vm.key]);
+  return {
+    mode: "cmb_table_missing",
+    badge: "🔢 جدول ترکیبات",
+    prompt: `همه‌ی این ترکیب‌ها با صدای «${v.symbol}» هستند! جای خالی برای «${missingC.char}» چیست؟`,
+    tableCells,
+    subHighlight: `نشانه‌های: ${chosen.map((c) => c.char).join(" ، ")}`,
+    options: makeOptions(answer, distractors, 4),
+    answer,
+    explain: `ترکیب «${missingC.char}» با «${v.symbol}» می‌شود «${answer}»!`,
+  };
+}
+
+function genCmbBuilder(diff: EffectiveDifficulty): Question {
+  const pool =
+    diff === "easy"
+      ? COMBINATION_WORD_ITEMS.filter((x) => x.level === 1 && x.parts.length === 2)
+      : diff === "medium"
+        ? COMBINATION_WORD_ITEMS.filter((x) => x.level <= 2)
+        : COMBINATION_WORD_ITEMS;
+  const item = pick(pool.length > 0 ? pool : COMBINATION_WORD_ITEMS);
+  const allParts = COMBINATION_WORD_ITEMS.flatMap((x) => x.parts).filter(
+    (p) => !item.parts.includes(p),
+  );
+  const extras = shuffle([...new Set(allParts)]).slice(0, 2);
+  const tiles = shuffle([...item.parts, ...extras]);
+  return {
+    mode: "cmb_builder",
+    badge: "🧱 سازنده‌ی ترکیبات",
+    prompt: "روی کارت‌های ترکیبی به ترتیب بزن تا کلمه‌ی درست ساخته شود!",
+    emoji: item.emoji,
+    options: [],
+    answer: item.word,
+    explain: `آفرین! با ترکیب «${item.parts.join(" + ")}» کلمه‌ی «${item.word}» ساخته شد!`,
+    interactive: {
+      kind: "comb_builder",
+      targetParts: item.parts,
+      targetWord: item.word,
+      emoji: item.emoji,
+      tiles,
+    },
   };
 }
 
@@ -907,6 +1119,11 @@ const STANDARD_MODES = [
   "vow_long",
   "vow_end_e",
   "vow_tashdid",
+  "cmb_vowel_join",
+  "cmb_split",
+  "cmb_two_part",
+  "cmb_build_word",
+  "cmb_table_missing",
   "syl_count",
   "syl_combine",
   "syl_first",
@@ -920,6 +1137,7 @@ const STANDARD_MODES = [
   "sen_pronoun",
   "spl_pairs",
   "spl_choose",
+  "spl_spot_diff",
   "spl_khwa",
 ];
 
@@ -989,8 +1207,22 @@ export function makeWorldQuestion(modeKey: string, diff: EffectiveDifficulty = "
       return genSplPairs();
     case "spl_choose":
       return genSplChoose();
+    case "spl_spot_diff":
+      return genSplSpotDiff(diff);
     case "spl_khwa":
       return genSplKhwa();
+    case "cmb_vowel_join":
+      return genCmbVowelJoin(diff);
+    case "cmb_split":
+      return genCmbSplit(diff);
+    case "cmb_two_part":
+      return genCmbTwoPart(diff);
+    case "cmb_build_word":
+      return genCmbBuildWord(diff);
+    case "cmb_table_missing":
+      return genCmbTableMissing(diff);
+    case "cmb_builder":
+      return genCmbBuilder(diff);
     case "lab_match":
       return genLabMatch(diff);
     case "lab_word_builder":
@@ -1046,19 +1278,123 @@ export function makeWorldQuestion(modeKey: string, diff: EffectiveDifficulty = "
   }
 }
 
+export function getQuestionSignature(q: Question): string {
+  if (q.interactive) {
+    if (q.interactive.kind === "match_pairs") {
+      return `${q.mode}:${q.interactive.pairs
+        .map((p) => p.id)
+        .sort()
+        .join("|")}`;
+    }
+    if (q.interactive.kind === "word_builder") {
+      return `${q.mode}:${q.interactive.target}`;
+    }
+    if (q.interactive.kind === "comb_builder") {
+      return `${q.mode}:${q.interactive.targetWord}`;
+    }
+    return `${q.mode}:${q.interactive.targetWords.join(" ")}`;
+  }
+  return `${q.mode}|${q.prompt}|${q.highlight ?? ""}|${q.answer}`;
+}
+
+const SHARED_HIGHLIGHTS = new Set(["خوا", "ّ", "❓"]);
+
+function getQuestionItemKey(q: Question): string {
+  if (q.interactive) return getQuestionSignature(q);
+  if (q.highlight && !SHARED_HIGHLIGHTS.has(q.highlight)) {
+    return `${q.mode}:hl:${q.highlight}`;
+  }
+  return `${q.mode}:ans:${q.answer}`;
+}
+
 export function buildWorldQuestions(
   modeKey: string,
   diff: EffectiveDifficulty = "medium",
 ): Question[] {
-  const count =
-    modeKey === "farsi_mixed" || modeKey === "g3f_mixed"
-      ? 15
-      : INTERACTIVE_MODES.has(modeKey)
-        ? 5
-        : 10;
+  const isMixed = modeKey === "farsi_mixed" || modeKey === "g3f_mixed";
+  const count = isMixed ? 15 : INTERACTIVE_MODES.has(modeKey) ? 5 : 10;
+
+  if (isMixed) {
+    const modePool = modeKey === "farsi_mixed" ? STANDARD_MODES : G3_STANDARD_MODES;
+    const pickedModes = shuffle(modePool).slice(0, count);
+    const list: Question[] = [];
+    const seenItems = new Set<string>();
+    let prevAns = "";
+    for (const m of pickedModes) {
+      let chosen = makeWorldQuestion(m, diff);
+      for (let attempt = 0; attempt < 25; attempt++) {
+        const next = makeWorldQuestion(m, diff);
+        const itemKey = getQuestionItemKey(next);
+        if (!seenItems.has(itemKey) && next.answer !== prevAns) {
+          chosen = next;
+          break;
+        }
+        if (chosen.answer === prevAns && next.answer !== prevAns) {
+          chosen = next;
+        }
+      }
+      seenItems.add(getQuestionItemKey(chosen));
+      prevAns = chosen.answer;
+      list.push(chosen);
+    }
+    return list;
+  }
+
   const list: Question[] = [];
+  const seenSig = new Set<string>();
+  const seenItem = new Set<string>();
+  let prevSig = "";
+  let prevAns = "";
+  const maxAttempts = 100;
+
   for (let i = 0; i < count; i++) {
-    list.push(makeWorldQuestion(modeKey, diff));
+    let best: Question | null = null;
+    let bestSig = "";
+    let bestItem = "";
+    let bestScore = -1;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      const next = makeWorldQuestion(modeKey, diff);
+      const sig = getQuestionSignature(next);
+      const itemKey = getQuestionItemKey(next);
+      const freshSig = !seenSig.has(sig);
+      const freshItem = !seenItem.has(itemKey);
+      const diffPrevSig = sig !== prevSig;
+      const diffPrevAns = next.answer !== prevAns;
+
+      // Perfect match: unique question, unique target word/item, and different from previous answer.
+      if (freshSig && freshItem && diffPrevSig && diffPrevAns) {
+        best = next;
+        bestSig = sig;
+        bestItem = itemKey;
+        bestScore = 100;
+        break;
+      }
+
+      const score =
+        (diffPrevSig ? 40 : 0) +
+        (freshSig ? 25 : 0) +
+        (freshItem ? 20 : 0) +
+        (diffPrevAns ? 10 : 0);
+      if (score > bestScore) {
+        best = next;
+        bestSig = sig;
+        bestItem = itemKey;
+        bestScore = score;
+      }
+    }
+
+    if (seenSig.has(bestSig)) {
+      seenSig.clear();
+      seenItem.clear();
+    }
+
+    const chosen = best!;
+    seenSig.add(bestSig);
+    seenItem.add(bestItem);
+    prevSig = bestSig;
+    prevAns = chosen.answer;
+    list.push(chosen);
   }
   return list;
 }

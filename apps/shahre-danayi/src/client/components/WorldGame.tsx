@@ -15,6 +15,7 @@ import { fa } from "../game/format";
 import {
   buildWorldQuestions,
   canTypeAnswer,
+  getQuestionSignature,
   INTERACTIVE_MODES,
   isTextQuestion,
   makeWorldQuestion,
@@ -345,7 +346,13 @@ function WorldRound({ worldKey, modeKey, onExit, onBackToMenu, onRestart }: Worl
           if (upcoming) {
             const regenMode =
               worldKey === "mixed" || worldKey === "g1_mixed" ? upcoming.mode : modeKey;
-            copy[qi + 1] = makeWorldQuestion(regenMode, -1, stepped.next);
+            const currentSig = getQuestionSignature(question);
+            let nextQ = makeWorldQuestion(regenMode, -1, stepped.next);
+            for (let attempt = 0; attempt < 20; attempt++) {
+              if (getQuestionSignature(nextQ) !== currentSig) break;
+              nextQ = makeWorldQuestion(regenMode, -1, stepped.next);
+            }
+            copy[qi + 1] = nextQ;
           }
           return copy;
         });

@@ -54,6 +54,17 @@ export type WorldMode = {
   color: string;
 };
 
+export type WorldPacing = {
+  /** ترتیب زمانی در طول سال تحصیلی */
+  order: number;
+  /** بازه‌ی زمانی در تقویم مدرسه (مثل «مهر تا آبان») */
+  period: string;
+  /** فصل یا جایگاه در بودجه‌بندی کتاب */
+  chapter: string;
+  /** کلید بخش پیش‌نیاز در صورت وجود */
+  requires?: string;
+};
+
 export type WorldConfig = {
   grade: Grade;
   subject?: Subject;
@@ -64,6 +75,7 @@ export type WorldConfig = {
   cardDesc: string;
   tag: string;
   color: string;
+  pacing?: WorldPacing;
   modes: WorldMode[];
 };
 
@@ -1010,30 +1022,92 @@ export const WORLDS = {
       },
     ],
   },
+  farsi_combinations: {
+    grade: "1",
+    subject: "farsi",
+    icon: "🧩",
+    title: "شهر ترکیبات",
+    subtitle: "ترکیب نشانه و صدا، جدول ترکیبات، ساخت کلمه و سازنده‌ی ترکیبات ✨",
+    desc: "با ۱۸۶ ترکیب فارسی و ده‌ها کلمه بازی کن؛ ترکیبات را بساز، تکه‌تکه کن و جای خالی جدول را پر کن!",
+    cardDesc: "ترکیب نشانه + صدا، تکه‌تکه کردن، جدول ترکیبات، ساخت کلمه و بازی لمسی!",
+    tag: "۶ بازی متنوع",
+    color: "m6",
+    modes: [
+      {
+        key: "cmb_vowel_join",
+        icon: "➕",
+        title: "ترکیب نشانه و صدا",
+        desc: "یک نشانه را با مصوت بلند یا کوتاه ترکیب کن و جواب درست را بزن!",
+        color: "m1",
+      },
+      {
+        key: "cmb_split",
+        icon: "✂️",
+        title: "تکه‌تکه کردن ترکیب",
+        desc: "بگو این ترکیب از کدام نشانه و کدام صدا ساخته شده است!",
+        color: "m2",
+      },
+      {
+        key: "cmb_two_part",
+        icon: "🔗",
+        title: "ترکیب دو بخش کوتاه",
+        desc: "دو تکه مثل «با + د» را کنار هم بگذار و کلمه‌ی درست را بساز!",
+        color: "m3",
+      },
+      {
+        key: "cmb_build_word",
+        icon: "🏗️",
+        title: "ترکیب‌سازی کلمه‌ها",
+        desc: "بخش‌های ترکیبی را به هم بچسبان تا کلمه‌ی کتاب اول ساخته شود!",
+        color: "m4",
+      },
+      {
+        key: "cmb_table_missing",
+        icon: "🔢",
+        title: "جدول ترکیبات (جای خالی)",
+        desc: "الگوی ردیف یا ستون جدول ترکیبات را کشف کن و خانه‌ی گمشده را پیدا کن!",
+        color: "m5",
+      },
+      {
+        key: "cmb_builder",
+        icon: "🧱",
+        title: "سازنده‌ی ترکیبات",
+        desc: "روی کارت‌های ترکیبی به ترتیب بزن تا کلمه‌ی تصویری ساخته شود!",
+        color: "m6",
+      },
+    ],
+  },
   farsi_spelling: {
     grade: "1",
     subject: "farsi",
     icon: "🔍",
-    title: "راز املا و هم‌آواها",
-    subtitle: "املای درست، نشانه‌های هم‌آوا و خانواده‌ی «خوا» ✨",
-    desc: "راز کلمه‌هایی را که صدای یکسان دارند اما شکل متفاوت کشف کن!",
-    cardDesc: "تشخیص س/ص، ت/ط، ز/ذ/ض/ظ، ه/ح، غ/ق، املای درست و خانواده‌ی «خوا»!",
-    tag: "۳ بخش",
+    title: "املا، هم‌آواها و تفاوت‌یاب",
+    subtitle: "تشخیص املای درست، نشانه‌های هم‌آوا، خانواده‌ی «خوا» و کلمه‌ی متفاوت ✨",
+    desc: "املای درست کلمات را انتخاب کن، راز هم‌آواها را کشف کن و کلمه‌ی متفاوت را پیدا کن!",
+    cardDesc: "کدام املا درست است، دو شکل یک صدا، خانواده‌ی «خوا» و کلمه‌ی متفاوت!",
+    tag: "۴ بخش شاد",
     color: "m1",
     modes: [
+      {
+        key: "spl_choose",
+        icon: "🎯",
+        title: "کدام املا درست است؟",
+        desc: "از بین چند املا، نوشته‌ی درست کلمه را پیدا کن!",
+        color: "m3",
+      },
+      {
+        key: "spl_spot_diff",
+        icon: "👀",
+        title: "کلمه‌ی متفاوت را پیدا کن",
+        desc: "بین چند کلمه‌ی مثل هم، آن یکی را که فرق دارد سریع پیدا کن!",
+        color: "m2",
+      },
       {
         key: "spl_pairs",
         icon: "👯",
         title: "دو شکل، یک صدا",
         desc: "نشانه‌ی درست را برای کلمه‌ی هم‌آوای کتاب اول انتخاب کن!",
         color: "m1",
-      },
-      {
-        key: "spl_choose",
-        icon: "🎯",
-        title: "کدام املا درست است؟",
-        desc: "از بین گزینه‌ها، املای درست کلمه را پیدا کن!",
-        color: "m3",
       },
       {
         key: "spl_khwa",
@@ -1371,6 +1445,7 @@ export const SUBJECTS_BY_GRADE: Record<Grade, Subject[]> = {
 export const FARSI_G1_WORLD_KEYS: WorldKey[] = [
   "farsi_letters",
   "farsi_vowels",
+  "farsi_combinations",
   "farsi_syllables",
   "farsi_vocab",
   "farsi_sentences",
@@ -1394,25 +1469,152 @@ export const WORLD_KEYS_BY_GRADE: Record<Grade, WorldKey[]> = {
     "g1_counting",
     "g1_addition",
     "g1_subtraction",
+    "g1_measure",
     "g1_tens",
     "g1_shapes_clock",
-    "g1_measure",
     "g1_stories",
     "g1_lab",
     "g1_mixed",
   ],
   "3": [
+    "numbers",
+    "clock",
+    "fractions",
     "multiplication",
     "division",
-    "fractions",
-    "clock",
-    "numbers",
     "geometry",
     "data_money",
     "g3_lab",
     "mixed",
   ],
 };
+
+export const WORLD_PACING: Partial<Record<WorldKey, WorldPacing>> = {
+  // ── ریاضی سوم (مهر تا خرداد) ─────────────────────────────
+  numbers: { order: 1, period: "مهر تا آبان", chapter: "فصل ۱ و ۲ • الگوها و عددها" },
+  clock: { order: 2, period: "آبان", chapter: "زمان، ساعت و تقویم" },
+  fractions: { order: 3, period: "آذر", chapter: "فصل ۳ • عددهای کسری" },
+  multiplication: {
+    order: 4,
+    period: "آذر تا دی",
+    chapter: "فصل ۴ • ضرب",
+    requires: "numbers",
+  },
+  division: {
+    order: 5,
+    period: "بهمن",
+    chapter: "فصل ۴ • تقسیم",
+    requires: "multiplication",
+  },
+  geometry: { order: 6, period: "اسفند تا فروردین", chapter: "فصل ۵ • محیط، مساحت و زاویه" },
+  data_money: { order: 7, period: "اردیبهشت", chapter: "فصل ۷ • پول، وزن و نمودار" },
+  g3_lab: { order: 8, period: "همه‌ی سال", chapter: "آزمایشگاه لمسی" },
+  mixed: { order: 9, period: "خرداد", chapter: "مرور کل کتاب" },
+
+  // ── ریاضی اول (مهر تا خرداد) ─────────────────────────────
+  g1_counting: { order: 1, period: "مهر", chapter: "هفته‌های ۱ تا ۴ • شمارش و الگو" },
+  g1_addition: {
+    order: 2,
+    period: "آبان تا آذر",
+    chapter: "هفته‌های ۵ تا ۱۰ • جمع",
+    requires: "g1_counting",
+  },
+  g1_subtraction: {
+    order: 3,
+    period: "آذر تا دی",
+    chapter: "هفته‌های ۱۱ تا ۱۴ • تفریق",
+    requires: "g1_addition",
+  },
+  g1_measure: {
+    order: 4,
+    period: "دی تا بهمن",
+    chapter: "هفته‌های ۱۵ تا ۱۸ • ترتیب و دو برابر",
+    requires: "g1_subtraction",
+  },
+  g1_tens: {
+    order: 5,
+    period: "بهمن",
+    chapter: "هفته‌های ۱۹ تا ۲۲ • ده‌تایی و یکی",
+    requires: "g1_addition",
+  },
+  g1_shapes_clock: {
+    order: 6,
+    period: "اسفند تا فروردین",
+    chapter: "هفته‌های ۲۳ تا ۲۷ • شکل و ساعت",
+  },
+  g1_stories: { order: 7, period: "اردیبهشت", chapter: "هفته‌های ۲۸ تا ۳۲ • داستان و نمودار" },
+  g1_lab: { order: 8, period: "همه‌ی سال", chapter: "کارگاه لمسی" },
+  g1_mixed: { order: 9, period: "خرداد", chapter: "مرور کل کتاب" },
+
+  // ── فارسی اول (مهر تا خرداد) ─────────────────────────────
+  farsi_letters: { order: 1, period: "مهر تا آذر", chapter: "نگاره‌ها و نشانه‌ها" },
+  farsi_vowels: {
+    order: 2,
+    period: "آبان تا دی",
+    chapter: "صداها و حرکت‌ها",
+    requires: "farsi_letters",
+  },
+  farsi_combinations: {
+    order: 3,
+    period: "آذر تا دی",
+    chapter: "جدول ترکیبات و ترکیب‌سازی",
+    requires: "farsi_vowels",
+  },
+  farsi_syllables: {
+    order: 4,
+    period: "دی تا بهمن",
+    chapter: "بخش‌کشی و ترکیب",
+    requires: "farsi_combinations",
+  },
+  farsi_vocab: {
+    order: 5,
+    period: "بهمن تا اسفند",
+    chapter: "واژه‌ها و معنا",
+    requires: "farsi_syllables",
+  },
+  farsi_sentences: {
+    order: 6,
+    period: "اسفند تا فروردین",
+    chapter: "جمله‌سازی و نگارش",
+    requires: "farsi_vocab",
+  },
+  farsi_spelling: {
+    order: 7,
+    period: "اردیبهشت",
+    chapter: "املا، هم‌آواها و تفاوت‌یاب",
+    requires: "farsi_sentences",
+  },
+  farsi_lab: { order: 8, period: "همه‌ی سال", chapter: "آزمایشگاه بازی" },
+  farsi_mixed: { order: 9, period: "خرداد", chapter: "مرور کل کتاب" },
+
+  // ── فارسی سوم (مهر تا خرداد) ─────────────────────────────
+  g3f_words: { order: 1, period: "مهر تا آبان", chapter: "بخش ۱ • گنجینه‌ی واژه‌ها" },
+  g3f_grammar: {
+    order: 2,
+    period: "آذر تا دی",
+    chapter: "بخش ۲ • جمله و دستور",
+    requires: "g3f_words",
+  },
+  g3f_spelling: {
+    order: 3,
+    period: "دی تا بهمن",
+    chapter: "بخش ۳ • املا و هم‌آوا",
+    requires: "g3f_words",
+  },
+  g3f_reading: {
+    order: 4,
+    period: "بهمن تا اسفند",
+    chapter: "بخش ۴ • درک متن و چیستان",
+    requires: "g3f_grammar",
+  },
+  g3f_poetry: { order: 5, period: "فروردین تا اردیبهشت", chapter: "بخش ۵ • شعر و ضرب‌المثل" },
+  g3f_lab: { order: 6, period: "همه‌ی سال", chapter: "آزمایشگاه بازی" },
+  g3f_mixed: { order: 7, period: "خرداد", chapter: "مرور کل کتاب" },
+};
+
+export function getWorldPacing(worldKey: WorldKey): WorldPacing | undefined {
+  return WORLD_PACING[worldKey];
+}
 
 export function getWorldKeys(grade: Grade, subject: Subject): WorldKey[] {
   if (grade === "1" && subject === "farsi") return FARSI_G1_WORLD_KEYS;

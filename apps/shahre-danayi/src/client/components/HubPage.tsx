@@ -5,9 +5,11 @@ import { fa } from "../game/format";
 import {
   getHeroMeta,
   getWorldKeys,
+  getWorldPacing,
   type Grade,
   isMixedWorldKey,
   type Subject,
+  type WorldKey,
   WORLDS,
 } from "../game/worlds";
 import { useProgress } from "../state/progress";
@@ -86,22 +88,65 @@ export function HubPage({ grade, subject, onOpenPicker }: HubPageProps) {
 
       <div className="section-head">
         <h2>{gradeMeta.sectionTitle}</h2>
-        <span>سرزمین دلخواهت را انتخاب کن!</span>
+        <span>به ترتیب بودجه‌بندی کتاب از مهر تا خرداد</span>
       </div>
+
+      <nav className="pacing-roadmap" aria-label="مسیر بودجه‌بندی سال تحصیلی">
+        <div className="pacing-roadmap-head">
+          <span className="pacing-roadmap-title">🗓️ نقشه‌ی سال تحصیلی</span>
+          <span className="pacing-roadmap-hint">روی هر ماه بزن تا مستقیم وارد بخشش شوی</span>
+        </div>
+        <div className="pacing-roadmap-track">
+          {worldKeys.map((worldKey) => {
+            const world = WORLDS[worldKey];
+            const pacing = getWorldPacing(worldKey);
+            if (!pacing) return null;
+            const isMixed = isMixedWorldKey(worldKey);
+            const isYearRound = pacing.period === "همه‌ی سال";
+            return (
+              <Link
+                key={worldKey}
+                href={worldHref(worldKey, grade)}
+                className={`pacing-node${isMixed ? " is-final" : ""}${isYearRound ? " is-bonus" : ""}`}
+                title={`${world.title} — ${pacing.period} (${pacing.chapter})`}
+              >
+                <span className="pacing-node-dot">{isMixed ? "🏁" : fa(pacing.order)}</span>
+                <span className="pacing-node-period">{pacing.period}</span>
+                <span className="pacing-node-label">
+                  {world.icon} {world.title}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
 
       <div className="worlds-grid">
         {worldKeys.map((worldKey) => {
           const world = WORLDS[worldKey];
+          const pacing = getWorldPacing(worldKey);
+          const reqTitle = pacing?.requires ? WORLDS[pacing.requires as WorldKey]?.title : null;
+          const isMixed = isMixedWorldKey(worldKey);
           return (
             <Link
               key={worldKey}
-              className={`mode ${world.color} world-card${isMixedWorldKey(worldKey) ? " world-mixed" : ""}`}
+              className={`mode ${world.color} world-card${isMixed ? " world-mixed" : ""}`}
               href={worldHref(worldKey, grade)}
             >
+              {pacing && (
+                <div className="world-pacing-row">
+                  <span className="world-step-badge">{isMixed ? "🏁" : fa(pacing.order)}</span>
+                  <span className="world-period-pill">📅 {pacing.period}</span>
+                </div>
+              )}
               <div className="emoji">{world.icon}</div>
               <h3>{world.title}</h3>
+              {pacing && <div className="world-chapter">{pacing.chapter}</div>}
               <p>{world.cardDesc}</p>
-              <span className="world-tag">{world.tag}</span>
+              <div className="world-card-footer">
+                <span className="world-tag">{world.tag}</span>
+                {reqTitle && <span className="world-prereq">🔗 پیش‌نیاز: {reqTitle}</span>}
+              </div>
             </Link>
           );
         })}

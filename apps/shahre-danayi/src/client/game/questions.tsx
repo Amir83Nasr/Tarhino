@@ -1958,6 +1958,15 @@ export function makeWorldQuestion(
       { items: ["🌸", "🍀", "🌷", "🌻"], seq: ["🌸", "🍀", "🍀", "🌸", "🍀"], ans: "🍀" },
       { items: ["🟥", "🟨", "🟦", "🟩"], seq: ["🟨", "🟦", "🟨", "🟦", "🟨"], ans: "🟦" },
       { items: ["🍎", "🍌", "🍇", "🍓"], seq: ["🍎", "🍌", "🍇", "🍎", "🍌"], ans: "🍇" },
+      { items: ["🐶", "🐱", "🐰", "🐻"], seq: ["🐶", "🐱", "🐶", "🐱", "🐶"], ans: "🐱" },
+      { items: ["⚽", "🏀", "🎾", "🏐"], seq: ["⚽", "⚽", "🏀", "⚽", "⚽"], ans: "🏀" },
+      { items: ["🚗", "🚌", "🚲", "✈️"], seq: ["🚗", "🚌", "🚲", "🚗", "🚌"], ans: "🚲" },
+      { items: ["💎", "❤️", "🔶", "🟣"], seq: ["💎", "❤️", "❤️", "💎", "❤️"], ans: "❤️" },
+      { items: ["🌞", "🌧️", "🌈", "⛄"], seq: ["🌞", "🌧️", "🌞", "🌧️", "🌞"], ans: "🌧️" },
+      { items: ["🍉", "🍒", "🍍", "🍑"], seq: ["🍉", "🍍", "🍉", "🍍", "🍉"], ans: "🍍" },
+      { items: ["🎈", "🎁", "🎉", "⭐"], seq: ["🎈", "🎁", "🎉", "🎈", "🎁"], ans: "🎉" },
+      { items: ["🐟", "🐢", "🐬", "🐙"], seq: ["🐟", "🐟", "🐢", "🐟", "🐟"], ans: "🐢" },
+      { items: ["🦋", "🐝", "🐞", "🌸"], seq: ["🦋", "🐝", "🐝", "🦋", "🐝"], ans: "🐝" },
     ];
     const picked = sets[rand(0, sets.length - 1)] ?? sets[0]!;
     return {
@@ -2365,6 +2374,146 @@ const VISUAL_THEME_MODES = new Set([
   "g1_odd_even",
 ]);
 
+export function getQuestionSignature(question: Question): string {
+  switch (question.mode) {
+    case "mul_visual":
+    case "mul_challenge":
+    case "mul_speed":
+    case "mul":
+      return `${question.mode}:${question.a}x${question.b}`;
+    case "mul_fill":
+      return `${question.mode}:${question.a}x${question.b}:${question.hideSecond}`;
+    case "mul_ten_hundred":
+      return `${question.mode}:${question.a}x${question.factor}`;
+    case "div_visual":
+    case "div_remainder":
+      return `${question.mode}:${question.dividend}/${question.divisor}`;
+    case "div_family":
+      return `${question.mode}:${question.prod}/${question.shown}`;
+    case "div_quiz":
+      return `${question.mode}:${question.prod}/${question.a}`;
+    case "div_fill":
+      return `${question.mode}:${question.prod}/${question.a}:${question.hideDivisor}`;
+    case "frac_read":
+    case "frac_paint":
+      return `${question.mode}:${question.num}/${question.den}`;
+    case "frac_compare":
+      return `${question.mode}:${question.n1}/${question.d1}:${question.n2}/${question.d2}`;
+    case "frac_add":
+    case "frac_sub":
+      return `${question.mode}:${question.n1}:${question.n2}:${question.den}`;
+    case "frac_equiv":
+      return `${question.mode}:${question.n1}/${question.d1}=${question.n2}/${question.d2}:${question.hideNumerator}`;
+    case "clock_read":
+      return `${question.mode}:${question.h}:${question.min}`;
+    case "clock_24":
+      return `${question.mode}:${question.h}:${question.min}:${question.isAfternoon}`;
+    case "clock_elapsed":
+      return `${question.mode}:${question.h1}:${question.m1}-${question.h2}:${question.m2}`;
+    case "clock_add":
+      return `${question.mode}:${question.h1}:${question.m1}+${question.diff}`;
+    case "clock_cal":
+      return `${question.mode}:${question.promptText}`;
+    case "num_pattern":
+    case "g1_pattern":
+      return `${question.mode}:${question.seq.join(",")}`;
+    case "num_compare":
+    case "g1_compare":
+    case "g1_tens_compare":
+      return `${question.mode}:${question.a}:${question.b}`;
+    case "num_round":
+      return `${question.mode}:${question.value}:${question.unit}`;
+    case "num_add_sub":
+      return `${question.mode}:${question.a}${question.op}${question.b}`;
+    case "num_place":
+      return `${question.mode}:${question.placeParts ? question.placeParts.join("|") : `${question.full}:${question.targetName}`}`;
+    case "geo_perimeter":
+      return `${question.mode}:${question.shape}:${question.sides.join(",")}`;
+    case "geo_area":
+      return `${question.mode}:${question.rows}x${question.cols}`;
+    case "geo_length":
+      return `${question.mode}:${question.value}:${question.fromUnit}`;
+    case "geo_angle":
+      return `${question.mode}:${question.kind}:${question.deg}`;
+    case "geo_symmetry":
+      return `${question.mode}:${question.shape}`;
+    case "money_shop":
+      return `${question.mode}:${question.kind}:${question.items.map((x) => `${x.name}${x.price}`).join(",")}:${question.paid ?? ""}`;
+    case "mass_convert":
+      return `${question.mode}:${question.value}:${question.fromUnit}`;
+    case "chart_read":
+      return `${question.mode}:${question.promptText}:${question.bars.map((b) => b.value).join(",")}`;
+    case "g1_count":
+    case "g1_odd_even":
+    case "g1_tally":
+      return `${question.mode}:${question.count}`;
+    case "g1_add_visual":
+    case "g1_add_quiz":
+      return `${question.mode}:${question.a}+${question.b}`;
+    case "g1_add_fill":
+      return `${question.mode}:${question.a}+${question.b}:${question.hideSecond}`;
+    case "g1_add_three":
+      return `${question.mode}:${question.a}+${question.b}+${question.c}`;
+    case "g1_sub_visual":
+    case "g1_sub_quiz":
+      return `${question.mode}:${question.a}-${question.b}`;
+    case "g1_sub_fill":
+      return `${question.mode}:${question.a}-${question.b}:${question.hideSecond}`;
+    case "g1_sub_ten":
+      return `${question.mode}:${question.a}:${question.askMissing}`;
+    case "g1_tens_read":
+      return `${question.mode}:${question.full}`;
+    case "g1_tens_place":
+      return `${question.mode}:${question.full}:${question.targetName}`;
+    case "g1_tens_add_sub":
+      return `${question.mode}:${question.aTens}${question.op}${question.bTens}`;
+    case "g1_shapes":
+      return `${question.mode}:${question.shape}`;
+    case "g1_shapes_sides":
+      return `${question.mode}:${question.shape}:${question.target}`;
+    case "g1_shape_pattern":
+      return `${question.mode}:${question.seq.join(",")}`;
+    case "g1_clock_full":
+    case "g1_clock_half":
+      return `${question.mode}:${question.h}`;
+    case "g1_before_after":
+      return `${question.mode}:${question.base}:${question.kind}`;
+    case "g1_between":
+      return `${question.mode}:${question.low}:${question.high}`;
+    case "g1_order_pick":
+      return `${question.mode}:${question.kind}:${question.numbers.join(",")}`;
+    case "g1_doubles":
+      return `${question.mode}:${question.n}`;
+    case "g1_numline_add":
+    case "g1_numline_sub":
+      return `${question.mode}:${question.start}:${question.jump}`;
+    case "g1_story":
+      return `${question.mode}:${question.storyText}:${question.a}${question.op}${question.b}`;
+    case "g1_graph":
+      return `${question.mode}:${question.promptText}:${question.rows.map((r) => r.count).join(",")}`;
+    case "g1_measure_len":
+      return `${question.mode}:${question.lengthUnits}:${question.itemName}`;
+    case "g3_match_pairs":
+    case "g1_match_pairs":
+      return `${question.mode}:${question.pairs
+        .map((p) => p.left)
+        .sort()
+        .join("|")}`;
+    case "g3_balance_scale":
+      return `${question.mode}:${question.expr}`;
+    case "g3_clock_builder":
+      return `${question.mode}:${question.targetH}:${question.targetM}`;
+    case "g3_area_builder":
+      return `${question.mode}:${question.targetArea}`;
+    case "g1_ten_builder":
+      return `${question.mode}:${question.frameSize}:${question.target}:${question.prefilled}`;
+    case "g1_order_sort":
+      return `${question.mode}:${question.direction}:${question.numbers.join(",")}`;
+    case "g1_balance_g1":
+      return `${question.mode}:${question.target}:${question.initialRight}`;
+  }
+}
+
 export function buildWorldQuestions(
   mode: string,
   difficulty: EffectiveDifficulty = "medium",
@@ -2384,13 +2533,51 @@ export function buildWorldQuestions(
           ? 6
           : 10;
   const questions: Question[] = [];
+  const seen = new Set<string>();
+  let prevSig = "";
+  let prevAns: number | string | null = null;
   let previousVisualThemeIdx = -1;
+  const maxAttempts = 80;
+
   for (let i = 0; i < count; i++) {
-    const question = makeWorldQuestion(mode, previousVisualThemeIdx, difficulty);
-    if (VISUAL_THEME_MODES.has(question.mode) && "theme" in question) {
-      previousVisualThemeIdx = VISUAL_THEMES.findIndex((t) => t.icon === question.theme.icon);
+    let best: Question | null = null;
+    let bestSig = "";
+    let bestScore = -1;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      const next = makeWorldQuestion(mode, previousVisualThemeIdx, difficulty);
+      const sig = getQuestionSignature(next);
+      const freshSig = !seen.has(sig);
+      const diffPrevSig = sig !== prevSig;
+      const diffPrevAns = prevAns === null || next.ans !== prevAns;
+
+      if (freshSig && diffPrevSig && diffPrevAns) {
+        best = next;
+        bestSig = sig;
+        bestScore = 100;
+        break;
+      }
+
+      const score = (diffPrevSig ? 40 : 0) + (freshSig ? 30 : 0) + (diffPrevAns ? 15 : 0);
+      if (score > bestScore) {
+        best = next;
+        bestSig = sig;
+        bestScore = score;
+      }
     }
-    questions.push(question);
+
+    if (seen.has(bestSig)) {
+      seen.clear();
+    }
+
+    const chosen = best!;
+    seen.add(bestSig);
+    prevSig = bestSig;
+    prevAns = chosen.ans;
+    if (VISUAL_THEME_MODES.has(chosen.mode) && "theme" in chosen) {
+      previousVisualThemeIdx = VISUAL_THEMES.findIndex((t) => t.icon === chosen.theme.icon);
+    }
+    questions.push(chosen);
   }
   return questions;
 }

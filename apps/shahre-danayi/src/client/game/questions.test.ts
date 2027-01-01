@@ -11,11 +11,14 @@ import { fa, pad2, timeFa } from "./format";
 import {
   buildWorldQuestions,
   canTypeAnswer,
+  getQuestionSignature,
   INTERACTIVE_MODES,
   makeWorldQuestion,
   type Question,
 } from "./questions";
 import {
+  getWorldKeys,
+  getWorldPacing,
   getWorldSubject,
   isGrade,
   isWorldKey,
@@ -221,6 +224,54 @@ describe("question generation", () => {
     expect(mixed.map((q) => q.mode)).toEqual([...MIX_MODES]);
     const g1Mixed = buildWorldQuestions("g1_mixed");
     expect(g1Mixed.map((q) => q.mode)).toEqual([...G1_MIX_MODES]);
+  });
+
+  test("avoids duplicate questions in a round and consecutive repeats in speed mode", () => {
+    const checkedModes = [
+      "mul_challenge",
+      "mul_visual",
+      "div_quiz",
+      "frac_read",
+      "clock_read",
+      "g1_doubles",
+      "g1_clock_full",
+      "g1_clock_half",
+      "g1_add_quiz",
+      "g1_sub_quiz",
+    ];
+    for (const mode of checkedModes) {
+      const round = buildWorldQuestions(mode, "medium");
+      const sigs = round.map((q) => getQuestionSignature(q));
+      expect(new Set(sigs).size).toBe(round.length);
+    }
+
+    const speed = buildWorldQuestions("mul_speed", "medium");
+    for (let i = 1; i < speed.length; i++) {
+      expect(getQuestionSignature(speed[i]!)).not.toBe(getQuestionSignature(speed[i - 1]!));
+    }
+  });
+
+  test("defines strictly ordered textbook pacing with valid prerequisites for every track", () => {
+    const tracks = [
+      getWorldKeys("3", "math"),
+      getWorldKeys("1", "math"),
+      getWorldKeys("1", "farsi"),
+      getWorldKeys("3", "farsi"),
+    ];
+    for (const keys of tracks) {
+      keys.forEach((key, idx) => {
+        const pacing = getWorldPacing(key);
+        expect(pacing).toBeDefined();
+        expect(pacing?.order).toBe(idx + 1);
+        expect(pacing?.period.length).toBeGreaterThan(0);
+        expect(pacing?.chapter.length).toBeGreaterThan(0);
+        if (pacing?.requires) {
+          const reqIdx = keys.indexOf(pacing.requires as WorldKey);
+          expect(reqIdx).toBeGreaterThanOrEqual(0);
+          expect(reqIdx).toBeLessThan(idx);
+        }
+      });
+    }
   });
 
   test("keeps Grade 1 addition, subtraction, and tens questions consistent", () => {

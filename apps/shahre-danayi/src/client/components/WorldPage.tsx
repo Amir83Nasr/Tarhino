@@ -6,6 +6,7 @@ import { gameAudio } from "../game/audio";
 import { clearConfetti } from "../game/confetti";
 import { fa } from "../game/format";
 import {
+  getWorldPacing,
   getWorldSubject,
   isMixedWorldKey,
   type WorldConfig,
@@ -34,6 +35,8 @@ function WorldMenu({
 }) {
   const { stars } = useProgress();
   const subject = getWorldSubject(worldKey);
+  const pacing = getWorldPacing(worldKey);
+  const reqTitle = pacing?.requires ? WORLDS[pacing.requires as WorldKey]?.title : null;
 
   return (
     <section className="screen active" id="worldMenuScreen">
@@ -51,6 +54,14 @@ function WorldMenu({
         <span className="game-label" id="worldMenuBadge">
           {world.icon} {world.title}
         </span>
+        {pacing && (
+          <div className="world-menu-pacing">
+            <span className="world-step-badge">{fa(pacing.order)}</span>
+            <span className="world-period-pill">📅 {pacing.period}</span>
+            <span className="world-chapter-pill">📘 {pacing.chapter}</span>
+            {reqTitle && <span className="world-prereq-pill">🔗 پیش‌نیاز: {reqTitle}</span>}
+          </div>
+        )}
         <h2 id="worldMenuHeading" style={{ margin: "14px 0 6px", fontWeight: 900 }}>
           در {world.title} کدام بازی را شروع کنیم؟
         </h2>
@@ -62,13 +73,16 @@ function WorldMenu({
           className={`world-modes${world.modes.length === 5 ? " five" : world.modes.length === 4 ? " four" : ""}`}
           id="worldModesGrid"
         >
-          {world.modes.map((mode) => (
+          {world.modes.map((mode, idx) => (
             <button
               key={mode.key}
               type="button"
               className={`mode ${mode.color}`}
               onClick={() => onStartMode(mode.key)}
             >
+              <span className="mode-step-num" aria-hidden="true">
+                {fa(idx + 1)}
+              </span>
               <div className="emoji">{mode.icon}</div>
               <h3>{mode.title}</h3>
               <p>{mode.desc}</p>

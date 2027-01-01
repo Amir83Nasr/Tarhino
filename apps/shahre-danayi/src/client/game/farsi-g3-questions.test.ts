@@ -11,7 +11,12 @@ import {
   G3_WORD_BANK,
   G3_WORD_FAMILY_ITEMS,
 } from "./farsi-g3-data";
-import { buildWorldQuestions, INTERACTIVE_MODES, makeWorldQuestion } from "./farsi-questions";
+import {
+  buildWorldQuestions,
+  getQuestionSignature,
+  INTERACTIVE_MODES,
+  makeWorldQuestion,
+} from "./farsi-questions";
 import {
   FARSI_G3_WORLD_KEYS,
   getHeroMeta,
@@ -93,9 +98,22 @@ describe("farsi grade 3 question engine", () => {
   });
 
   it("builds 15 mixed review questions and 5 interactive rounds", () => {
-    expect(buildWorldQuestions("g3f_mixed", "medium")).toHaveLength(15);
+    const mixed = buildWorldQuestions("g3f_mixed", "medium");
+    expect(mixed).toHaveLength(15);
+    expect(new Set(mixed.map((q) => q.mode)).size).toBe(15);
     expect(buildWorldQuestions("g3f_match", "medium")).toHaveLength(5);
     expect(buildWorldQuestions("g3f_word_builder", "hard")).toHaveLength(5);
     expect(buildWorldQuestions("g3f_sentence_train", "easy")).toHaveLength(5);
+  });
+
+  it("avoids duplicate questions within a single round for every Grade 3 Persian mode", () => {
+    for (const worldKey of FARSI_G3_WORLD_KEYS) {
+      const world = WORLDS[worldKey];
+      for (const mode of world.modes) {
+        const round = buildWorldQuestions(mode.key, "medium");
+        const sigs = round.map((q) => getQuestionSignature(q));
+        expect(new Set(sigs).size).toBe(round.length);
+      }
+    }
   });
 });

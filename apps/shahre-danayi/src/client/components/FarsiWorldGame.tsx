@@ -214,9 +214,22 @@ function FarsiWorldRound({
           {question.prompt}
         </h2>
 
-        {(question.emoji || question.highlight) && !question.interactive && (
+        {(question.emoji || question.highlight || question.tableCells) && !question.interactive && (
           <div className="sf-stage" dir="rtl">
             {question.emoji && <div className="sf-emoji">{question.emoji}</div>}
+            {question.tableCells && (
+              <div className="sf-comb-table" role="list">
+                {question.tableCells.map((cell, idx) => (
+                  <span
+                    key={`${cell}-${idx}`}
+                    role="listitem"
+                    className={`sf-comb-cell${cell === "❓" ? " missing" : ""}`}
+                  >
+                    {cell}
+                  </span>
+                ))}
+              </div>
+            )}
             {question.highlight && (
               <div
                 className={`sf-highlight${question.mode === "g3f_reading" ? " sf-passage" : ""}`}
@@ -238,11 +251,14 @@ function FarsiWorldRound({
             onComplete={(correct) => handleResult(correct, null)}
           />
         ) : (
-          <div className="options sf-options" dir="rtl">
+          <div
+            className={`options sf-options${question.spotDiff ? " sf-options-spot" : ""}`}
+            dir="rtl"
+          >
             {question.options.map((opt, idx) => {
               const isSelected = selectedIdx === idx;
               const isCorrectOpt = opt === question.answer;
-              let cls = "opt sf-opt";
+              let cls = `opt sf-opt${question.spotDiff ? " sf-opt-spot" : ""}`;
               if (answered) {
                 if (isCorrectOpt) cls += " good";
                 else if (isSelected) cls += " bad";
